@@ -42,21 +42,20 @@ To rebuild the executables after changing the app, run `build_portable.bat` (nee
 - `PDFStudio-Linux-x86_64.tar.gz` - extract and run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if the folder is read-only.
 - `pdfstudio_1.0.0_amd64.deb` - installs to `/opt/pdfstudio`, adds the `pdfstudio` command and a desktop entry (including `.pdf` MIME association), and stores runtime data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`).
 
-The Linux desktop window uses GTK 3 and WebKit2GTK 4.1 through `pywebview`. On Ubuntu 24.04, install the build/runtime dependencies first:
+The Linux desktop window uses the bundled Qt WebEngine (PySide6 + QtPy + pywebview), so the packages do not depend on system WebKit2GTK libraries. On Debian 12 / Ubuntu 24.04, install the build dependencies and run the script:
 
 ```bash
-sudo apt-get install python3 python3-pip python3-gi python3-gi-cairo python3-tk \
-  gir1.2-gtk-3.0 gir1.2-webkit2-4.1 libgtk-3-0t64 libwebkit2gtk-4.1-0
-python3 -m pip install --break-system-packages pyinstaller pywebview pypdf cryptography
+sudo apt-get install python3 python3-pip libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libnss3 libdbus-1-3
+python3 -m pip install --break-system-packages pyinstaller pywebview PySide6 QtPy pypdf cryptography
 cd pdf-editor
 bash build_linux.sh
 ```
 
-If GTK/WebKit2GTK is unavailable, the app falls back to the default browser plus the small control window. The GitHub Actions workflow `.github/workflows/build-linux.yml` runs the tests, builds both packages, and smoke-tests the bundled server and native window under Xvfb.
+If the Qt window cannot start, the app falls back to the default browser. The GitHub Actions workflow `.github/workflows/build-linux.yml` runs the tests, builds both packages, and smoke-tests the bundled server and native window under Xvfb.
 
 ## Run from source
 
-Requires Python 3.8+ and a modern browser (Chrome, Edge, Firefox, Safari). To open the native app window from source, also install `pywebview` (`pip install pywebview`).
+Requires Python 3.8+ and a modern browser (Chrome, Edge, Firefox, Safari). To open the native app window from source, also install `pywebview` (`pip install pywebview`), plus `PySide6` and `QtPy` on Linux (`pip install PySide6 QtPy`).
 
 ```bash
 cd pdf-editor

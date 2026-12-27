@@ -159,6 +159,10 @@ def _install_permission_hook():
 
 
 def run_native_window(url, icon_path, storage_path):
+    if sys.platform.startswith("linux"):
+        # Bundled QtWebEngine cannot use the setuid sandbox; allow unprivileged
+        # user namespaces are also restricted on newer Ubuntu releases.
+        os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
     import webview
 
     webview.settings["ALLOW_DOWNLOADS"] = True

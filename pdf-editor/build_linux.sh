@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build PDF Studio for Linux: onedir app, portable tarball and .deb package.
-# Requirements: Python 3 with PyInstaller, pywebview, pypdf, cryptography,
-# PyGObject (gi) + GTK 3 + WebKit2GTK, dpkg-deb and tar.
+# Requirements: Python 3 with PyInstaller, pywebview, PySide6, QtPy, pypdf,
+# cryptography, dpkg-deb and tar.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,16 +15,19 @@ case "$MACHINE" in
   *) ARCH="$MACHINE" ;;
 esac
 
-if ! "$PYTHON" -c "import PyInstaller, webview" >/dev/null 2>&1; then
-  echo "Missing PyInstaller or pywebview. Install them first: $PYTHON -m pip install pyinstaller pywebview pypdf cryptography" >&2
+if ! "$PYTHON" -c "import PyInstaller, webview, PySide6, qtpy" >/dev/null 2>&1; then
+  echo "Missing build dependencies. Install them first: $PYTHON -m pip install pyinstaller pywebview PySide6 QtPy pypdf cryptography" >&2
   exit 1
 fi
 
 rm -rf build dist/PDFStudio dist/linux-pkg
 
 "$PYTHON" -m PyInstaller --noconfirm --clean --onedir --name PDFStudio \
-  --collect-all webview \
-  --hidden-import gi --hidden-import tkinter \
+  --collect-submodules webview --collect-submodules qtpy \
+  --hidden-import PySide6.QtWebEngineWidgets \
+  --hidden-import PySide6.QtWebEngineCore \
+  --hidden-import PySide6.QtWebChannel \
+  --hidden-import PySide6.QtNetwork \
   --hidden-import pypdf --hidden-import cryptography \
   --add-data "index.html:." --add-data "capture.html:." \
   --add-data "app.ico:." --add-data "app.png:." \
@@ -39,11 +42,11 @@ cp -a dist/PDFStudio "$STAGE/PDFStudio"
 cat > "$STAGE/PDFStudio/README-Linux.txt" <<EOF
 PDF Studio ${VERSION} for Linux (${MACHINE})
 
-Run ./PDFStudio to open the app. If the native GTK/WebKit2GTK window cannot
-start, PDF Studio falls back to your default browser with a small control
-window. Use --headless to run the local server only, or --browser to force
-browser mode. Runtime data is stored in PDFStudio-data beside the executable
-(or in \$XDG_DATA_HOME/PDFStudio/data if that folder is read-only).
+Run ./PDFStudio to open the app. If the bundled Qt WebEngine window cannot
+start, PDF Studio falls back to your default browser. Use --headless to run
+the local server only, or --browser to force browser mode. Runtime data is
+stored in PDFStudio-data beside the executable (or in
+\$XDG_DATA_HOME/PDFStudio/data if that folder is read-only).
 EOF
 tar -C "$STAGE" -czf "dist/PDFStudio-Linux-${MACHINE}.tar.gz" PDFStudio
 
@@ -71,30 +74,13 @@ MimeType=application/pdf;
 StartupWMClass=PDFStudio
 EOF
   SIZE_KB="$(du -sk "$DEB/opt/pdfstudio" | cut -f1)"
-  if dpkg-query -W -f='${Status}' libgtk-3-0t64 2>/dev/null | grep -q "install ok installed"; then
-    GTK_DEP="libgtk-3-0t64"
-  else
-    GTK_DEP="libgtk-3-0"
-  fi
-  if "$PYTHON" -c "import gi; gi.require_version('WebKit2', '4.1')" >/dev/null 2>&1; then
-    WEBKIT_DEP="libwebkit2gtk-4.1-0"
-    GIR_WEBKIT_DEP="gir1.2-webkit2-4.1"
-  else
-    WEBKIT_DEP="libwebkit2gtk-4.0-37"
-    GIR_WEBKIT_DEP="gir1.2-webkit2-4.0"
-  fi
-  if dpkg-query -W -f='${Status}' libgirepository-2.0-0 2>/dev/null | grep -q "install ok installed"; then
-    GIREPO_DEP="libgirepository-2.0-0"
-  else
-    GIREPO_DEP="libgirepository-1.0-1"
-  fi
   cat > "$DEB/DEBIAN/control" <<EOF
 Package: pdfstudio
 Version: ${VERSION}
 Section: office
 Priority: optional
 Architecture: ${ARCH}
-Depends: ${GTK_DEP}, ${WEBKIT_DEP}, ${GIR_WEBKIT_DEP}, ${GIREPO_DEP}
+Depends: libgl1, libegl1, libxkbcommon-x11-0, libxcb-cursor0, libnss3, libdbus-1-3
 Installed-Size: ${SIZE_KB}
 Maintainer: PDF Studio
 Description: Local-first PDF editor, converter, OCR tool and e-signature workspace

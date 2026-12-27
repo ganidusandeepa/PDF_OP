@@ -15,7 +15,7 @@ PDF Studio is a complete desktop app for working with PDFs. It opens in its own 
 | `PDFStudio-Linux-x86_64.tar.gz` | Portable Linux app folder. Extract it, then run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if that folder is read-only. |
 | `pdfstudio_1.0.0_amd64.deb` | Debian/Ubuntu package. Installs to `/opt/pdfstudio`, adds a `pdfstudio` command and a desktop entry, and stores data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`). |
 
-**Requirements:** Windows 10/11, or Linux x86_64 (built on Ubuntu 24.04) with GTK 3 and WebKit2GTK 4.1 for the native window. On Windows the app displays its interface in an embedded Edge WebView2 window (the WebView2 runtime is included with Windows 11 and current Windows 10) — no external browser window is opened. On Linux the native window uses GTK/WebKit2GTK; if those libraries are unavailable, the app falls back to your default browser with a small control window. Pass `--browser` to force browser mode on either platform. The Windows binaries are currently **unsigned**, so Windows SmartScreen may show a warning until they are signed with an Authenticode certificate.
+**Requirements:** Windows 10/11, or Linux x86_64 (glibc 2.34+, e.g. Debian 12/Ubuntu 22.04 or newer) with a desktop session. On Windows the app displays its interface in an embedded Edge WebView2 window (the WebView2 runtime is included with Windows 11 and current Windows 10) — no external browser window is opened. On Linux the native window uses the bundled Qt WebEngine; if it cannot start, the app falls back to your default browser. Pass `--browser` to force browser mode on either platform. The Windows installer is currently **unsigned**, so Windows SmartScreen may show a warning until it is signed with an Authenticode certificate.
 
 ## Features
 
@@ -74,7 +74,7 @@ python app.py          # native desktop window (browser fallback if no webview b
 python server.py       # local server only
 ```
 
-On Linux, install GTK 3, WebKit2GTK 4.1 and PyGObject (`python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-webkit2-4.1` on Ubuntu 24.04) for the native window, then run the same commands with `python3`. To build the Linux tarball and `.deb` package, see `pdf-editor/README.md`.
+On Linux, install `PySide6` and `QtPy` (`pip install pywebview PySide6 QtPy`) for the native Qt WebEngine window, then run the same commands with `python3`. To build the Linux tarball and `.deb` package, see `pdf-editor/README.md`.
 
 Then open <http://localhost:8765/> if you started the server only.
 
@@ -115,7 +115,7 @@ See [`pdf-editor/SECURITY_FIXES.md`](pdf-editor/SECURITY_FIXES.md) for the full 
 - `pdf-editor/dist/` - built binaries (`PDFStudio-Setup.exe` and `PDFStudio.exe` for Windows; Linux tarball and `.deb` built by CI).
 - `pdf-editor/tests/` - Python `unittest` security regression tests.
 
-The UI is built with plain HTML/CSS/JavaScript and vendored libraries (pdf.js, pdf-lib, Tesseract.js, and others), served by a Python standard-library local server. The desktop launcher uses `pywebview` with Edge WebView2 on Windows and GTK/WebKit2GTK on Linux; builds are packaged with PyInstaller.
+The UI is built with plain HTML/CSS/JavaScript and vendored libraries (pdf.js, pdf-lib, Tesseract.js, and others), served by a Python standard-library local server. The desktop launcher uses `pywebview` with Edge WebView2 on Windows and Qt WebEngine on Linux; builds are packaged with PyInstaller.
 
 ## Notes & limitations
 

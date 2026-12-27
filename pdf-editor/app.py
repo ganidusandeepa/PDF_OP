@@ -158,6 +158,239 @@ def _install_permission_hook():
     edgechromium.EdgeChrome.on_webview_ready = patched
 
 
+_WIN_CAPTION_SUBCLASS = {}
+
+
+def _install_windows_caption_subclass(hwnd):
+    """Give the top resize border to the client area and keep maximize inside the work area."""
+    import ctypes
+    from ctypes import wintypes
+
+    if _WIN_CAPTION_SUBCLASS.get("hwnd") == hwnd and _WIN_CAPTION_SUBCLASS.get("proc") is not None:
+        return
+
+    user32 = ctypes.windll.user32
+    comctl32 = ctypes.windll.comctl32
+
+    class _NCCALCSIZE_PARAMS(ctypes.Structure):
+        _fields_ = [("rgrc", wintypes.RECT * 3), ("lppos", ctypes.c_void_p)]
+
+    class _MINMAXINFO(ctypes.Structure):
+        _fields_ = [
+            ("ptReserved", wintypes.POINT),
+            ("ptMaxSize", wintypes.POINT),
+            ("ptMaxPosition", wintypes.POINT),
+            ("ptMinTrackSize", wintypes.POINT),
+            ("ptMaxTrackSize", wintypes.POINT),
+        ]
+
+    class _MONITORINFO(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("rcMonitor", wintypes.RECT),
+            ("rcWork", wintypes.RECT),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    subclass_proc = ctypes.WINFUNCTYPE(
+        ctypes.c_ssize_t,
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+        ctypes.c_size_t,
+        ctypes.c_size_t,
+    )
+    comctl32.SetWindowSubclass.restype = wintypes.BOOL
+    comctl32.SetWindowSubclass.argtypes = [
+        wintypes.HWND, subclass_proc, ctypes.c_size_t, ctypes.c_size_t,
+    ]
+    comctl32.RemoveWindowSubclass.restype = wintypes.BOOL
+    comctl32.RemoveWindowSubclass.argtypes = [wintypes.HWND, subclass_proc, ctypes.c_size_t]
+    comctl32.DefSubclassProc.restype = ctypes.c_ssize_t
+    comctl32.DefSubclassProc.argtypes = [
+        wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+    ]
+    user32.IsZoomed.restype = wintypes.BOOL
+    user32.IsZoomed.argtypes = [wintypes.HWND]
+    user32.MonitorFromWindow.restype = wintypes.HANDLE
+    user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user32.GetMonitorInfoW.restype = wintypes.BOOL
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    user32.GetWindowLongW.restype = ctypes.c_long
+    user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+
+    WM_NCCALCSIZE = 0x0083
+    WM_GETMINMAXINFO = 0x0024
+    WM_NCDESTROY = 0x0082
+    GWL_STYLE = -16
+    WS_THICKFRAME = 0x00040000
+    subclass_id = 0x5053
+
+    def proc(h, msg, wparam, lparam, uid, refdata):
+        if msg == WM_NCCALCSIZE and wparam:
+            params = _NCCALCSIZE_PARAMS.from_address(lparam)
+            top = params.rgrc[0].top
+            result = comctl32.DefSubclassProc(h, msg, wparam, lparam)
+            if not user32.IsZoomed(h):
+                params.rgrc[0].top = top
+            return result
+        if msg == WM_GETMINMAXINFO and (user32.GetWindowLongW(h, GWL_STYLE) & WS_THICKFRAME):
+            result = comctl32.DefSubclassProc(h, msg, wparam, lparam)
+            info = _MONITORINFO()
+            info.cbSize = ctypes.sizeof(_MONITORINFO)
+            monitor = user32.MonitorFromWindow(h, 2)
+            if user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+                mmi = _MINMAXINFO.from_address(lparam)
+                border_x, border_y = -mmi.ptMaxPosition.x, -mmi.ptMaxPosition.y
+                work, bounds = info.rcWork, info.rcMonitor
+                mmi.ptMaxPosition.x = work.left - bounds.left - border_x
+                mmi.ptMaxPosition.y = work.top - bounds.top - border_y
+                mmi.ptMaxSize.x = work.right - work.left + 2 * border_x
+                mmi.ptMaxSize.y = work.bottom - work.top + 2 * border_y
+            return result
+        if msg == WM_NCDESTROY:
+            comctl32.RemoveWindowSubclass(h, callback, subclass_id)
+        return comctl32.DefSubclassProc(h, msg, wparam, lparam)
+
+    callback = subclass_proc(proc)
+    _WIN_CAPTION_SUBCLASS.update(hwnd=hwnd, proc=callback)
+    comctl32.SetWindowSubclass(hwnd, callback, subclass_id, 0)
+
+
+def _strip_windows_caption(window):
+    """Remove the native Windows title bar while keeping the resize frame, shadow and snap."""
+    if not sys.platform.startswith("win"):
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        hwnd = window.native.Handle.ToInt32()
+        GWL_STYLE = -16
+        WS_CAPTION = 0x00C00000
+        WS_THICKFRAME = 0x00040000
+        WS_SYSMENU = 0x00080000
+        WS_MINIMIZEBOX = 0x00020000
+        WS_MAXIMIZEBOX = 0x00010000
+        SWP_FRAMECHANGED = 0x0020
+        SWP_NOACTIVATE = 0x0010
+        SWP_NOZORDER = 0x0004
+        SWP_NOMOVE = 0x0002
+        SWP_NOSIZE = 0x0001
+
+        user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+        user32.GetWindowLongW.restype = ctypes.c_long
+        user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
+        user32.SetWindowLongW.restype = ctypes.c_long
+        user32.SetWindowPos.argtypes = [
+            wintypes.HWND, wintypes.HWND,
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            ctypes.c_uint,
+        ]
+        user32.SetWindowPos.restype = wintypes.BOOL
+
+        _install_windows_caption_subclass(hwnd)
+
+        style = user32.GetWindowLongW(hwnd, GWL_STYLE)
+        new_style = (style & ~WS_CAPTION) | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_THICKFRAME
+        if new_style != style:
+            user32.SetWindowLongW(hwnd, GWL_STYLE, new_style)
+            user32.SetWindowPos(
+                hwnd, None, 0, 0, 0, 0,
+                SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE | SWP_NOSIZE,
+            )
+
+        # Hide the thin DWM border on Windows 11 where supported.
+        try:
+            dwmapi = ctypes.windll.dwmapi
+            DWMWA_BORDER_COLOR = 34
+            DWMWA_COLOR_NONE = 0xFFFFFFFE
+            color = ctypes.c_uint(DWMWA_COLOR_NONE)
+            dwmapi.DwmSetWindowAttribute.argtypes = [
+                wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD,
+            ]
+            dwmapi.DwmSetWindowAttribute.restype = ctypes.c_long
+            dwmapi.DwmSetWindowAttribute(
+                hwnd, DWMWA_BORDER_COLOR, ctypes.byref(color), ctypes.sizeof(color)
+            )
+        except Exception:
+            pass
+        return True
+    except Exception:
+        return False
+
+
+class _WindowControls:
+    """JS bridge for the custom title bar on Windows."""
+
+    def __init__(self):
+        self._window = None
+        self._custom_titlebar = False
+
+    def _apply(self):
+        if self._window is not None:
+            self._custom_titlebar = _strip_windows_caption(self._window)
+
+    def custom_titlebar(self):
+        return self._custom_titlebar
+
+    def is_maximized(self):
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            user32 = ctypes.windll.user32
+            user32.IsZoomed.argtypes = [wintypes.HWND]
+            user32.IsZoomed.restype = wintypes.BOOL
+            return bool(user32.IsZoomed(self._window.native.Handle.ToInt32()))
+        except Exception:
+            return False
+
+    def minimize(self):
+        self._window.minimize()
+
+    def start_resize(self, edge="top"):
+        """Start a native resize loop for an edge given to the client area."""
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            user32 = ctypes.windll.user32
+            hwnd = self._window.native.Handle.ToInt32()
+            hits = {
+                "left": 10, "right": 11, "top": 12, "top-left": 13,
+                "top-right": 14, "bottom": 15, "bottom-left": 16, "bottom-right": 17,
+            }
+            hit = hits.get(str(edge), 12)
+            user32.ReleaseCapture.argtypes = []
+            user32.ReleaseCapture.restype = wintypes.BOOL
+            user32.SendMessageW.argtypes = [
+                wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+            ]
+            user32.SendMessageW.restype = ctypes.c_ssize_t
+
+            def _resize():
+                user32.ReleaseCapture()
+                user32.SendMessageW(hwnd, 0x00A1, hit, 0)
+
+            from System import Action
+            self._window.native.BeginInvoke(Action(_resize))
+        except Exception:
+            pass
+
+    def toggle_maximize(self):
+        if self.is_maximized():
+            self._window.restore()
+        else:
+            self._window.maximize()
+        return self.is_maximized()
+
+    def close(self):
+        self._window.destroy()
+
+
 def run_native_window(url, icon_path, storage_path):
     if sys.platform.startswith("linux"):
         # Bundled QtWebEngine cannot use the setuid sandbox; allow unprivileged
@@ -174,7 +407,8 @@ def run_native_window(url, icon_path, storage_path):
             pass
     _install_permission_hook()
 
-    webview.create_window(
+    controls = _WindowControls() if sys.platform.startswith("win") else None
+    window = webview.create_window(
         "PDF Studio",
         url,
         width=1440,
@@ -182,7 +416,12 @@ def run_native_window(url, icon_path, storage_path):
         min_size=(1024, 700),
         background_color="#f1f5f9",
         text_select=True,
+        js_api=controls,
     )
+    if controls is not None:
+        controls._window = window
+        window.events.before_show += controls._apply
+        window.events.shown += controls._apply
     kwargs = {"private_mode": False, "storage_path": storage_path}
     if sys.platform.startswith("linux"):
         kwargs["gui"] = "qt"

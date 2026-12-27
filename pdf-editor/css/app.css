@@ -87,6 +87,31 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 #layout-select { height: 30px; background: rgba(148, 163, 184, .12); border: 1px solid rgba(148, 163, 184, .2); border-radius: 7px; color: #e2e8f0; font-size: 12px; padding: 0 6px; margin-left: 6px; }
 #layout-select option { color: #0f172a; }
 
+/* ---------- Native window title bar (Windows desktop app) ---------- */
+.pywebview-drag-region { -webkit-user-select: none; user-select: none; }
+.win-controls {
+  display: none; position: sticky; right: 0; z-index: 2;
+  align-self: stretch; align-items: stretch; gap: 0; margin-left: 4px; flex: 0 0 auto;
+  background: linear-gradient(180deg, #111c33, var(--topbar));
+}
+body.native-window .win-controls { display: flex; }
+body.native-window #topbar { padding-right: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+body.native-window #topbar::-webkit-scrollbar { display: none; }
+.win-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 100%; padding: 0; border: none; border-radius: 0;
+  background: transparent; color: var(--topbar-ink);
+  transition: background .12s, color .12s;
+}
+.win-btn:hover { background: rgba(148, 163, 184, .18); color: #fff; }
+.win-btn:active { background: rgba(148, 163, 184, .28); }
+.win-btn.win-close:hover { background: #e81123; color: #fff; }
+.win-btn.win-close:active { background: #c50f1f; }
+.win-btn svg { width: 14px; height: 14px; stroke-width: 1.6; }
+.win-resize-top { display: none; position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 9999; cursor: ns-resize; }
+body.native-window .win-resize-top { display: block; }
+body.native-window.win-maximized .win-resize-top { display: none; }
+
 /* ---------- Toolbar ---------- */
 #toolbar {
   display: flex; align-items: center; gap: 2px; padding: 0 10px; background: var(--panel);
@@ -765,6 +790,10 @@ body.compact input[type="text"], body.compact input[type="number"], body.compact
 @media (max-width: 1520px) {
   #btn-share span, #btn-send-sign span, #btn-export span { display: none; }
   #btn-share, #btn-send-sign, #btn-export { padding: 0 8px; }
+  body.native-window #btn-open span, body.native-window #btn-cloud span,
+  body.native-window #btn-create span, body.native-window #btn-combine span { display: none; }
+  body.native-window #btn-open, body.native-window #btn-cloud,
+  body.native-window #btn-create, body.native-window #btn-combine { padding: 0 8px; }
 }
 
 /* ---------- Customization: extra themes, scale, tool labels, status bar, page background ---------- */
@@ -832,6 +861,10 @@ body.dark.theme-anime #topbar {
   background: linear-gradient(90deg, #2a0f4a 0%, #5b1a7a 45%, #b3247f 100%);
   border-bottom-color: #3d145e;
 }
+body.dark.theme-anime .win-controls { background: #b3247f; }
+body.dark.theme-anime .win-btn:hover { background: rgba(255, 255, 255, .18); }
+body.dark.theme-anime .win-btn:active { background: rgba(255, 255, 255, .28); }
+body.dark.theme-anime .win-btn.win-close:hover { background: #e81123; }
 body.dark.theme-anime .brand-mark {
   background: linear-gradient(135deg, #ff7ac6, #a855f7 55%, #6366f1);
   box-shadow: 0 2px 10px rgba(236, 72, 153, .55);

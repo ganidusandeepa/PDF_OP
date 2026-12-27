@@ -61,6 +61,9 @@
   <symbol id="i-read" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/><path d="M18.5 6.5a8 8 0 010 11"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><rect x="4" y="8" width="12" height="12" rx="1.5"/><path d="M8 8V6a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-2"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
   <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
   <symbol id="i-rotate-left" viewBox="0 0 24 24"><path d="M4 12a8 8 0 102.3-5.7"/><path d="M4 4v5h5"/></symbol>
@@ -109,9 +112,10 @@
   <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.7 9.7 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.8M6.5 7.7A16.6 16.6 0 002 12s4 6 10 6a9.6 9.6 0 004.2-1"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></symbol>
 </svg>
 
+<div class="win-resize-top" id="win-resize-top" aria-hidden="true"></div>
 <div id="app">
   <header id="topbar">
-    <div class="brand" title="PDF Studio">
+    <div class="brand pywebview-drag-region" title="PDF Studio">
       <span class="brand-mark"><svg><use href="#i-sparkle"/></svg></span>
       <span class="brand-name">PDF <b>Studio</b></span>
     </div>
@@ -146,7 +150,7 @@
         <option value="spread-cover">Spread with cover</option>
       </select>
     </div>
-    <div class="tb-spacer"></div>
+    <div class="tb-spacer pywebview-drag-region"></div>
     <div class="tb-group">
       <button class="tb-icon active" id="btn-sidebar" title="Show or hide the Pages panel"><svg><use href="#i-panel-left"/></svg></button>
       <button class="tb-icon active" id="btn-props" title="Show or hide the Properties panel"><svg><use href="#i-panel-right"/></svg></button>
@@ -158,6 +162,11 @@
       <button class="tb-btn" id="btn-send-sign" title="Send for e-signature"><svg><use href="#i-send"/></svg><span>Sign</span></button>
       <button class="tb-btn" id="btn-export" title="Export to Word, Excel, PowerPoint, images, RTF, HTML"><svg><use href="#i-export"/></svg><span>Export</span></button>
       <button class="tb-btn primary" id="btn-save" title="Save PDF (Ctrl+S)"><svg><use href="#i-save"/></svg><span>Save</span></button>
+    </div>
+    <div class="win-controls" id="win-controls" aria-label="Window controls">
+      <button class="win-btn" id="win-min" title="Minimize" aria-label="Minimize"><svg><use href="#i-min"/></svg></button>
+      <button class="win-btn" id="win-max" title="Maximize" aria-label="Maximize"><svg><use href="#i-max"/></svg></button>
+      <button class="win-btn win-close" id="win-close" title="Close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
     </div>
   </header>
 
@@ -316,6 +325,7 @@
 <script src="js/protect.js"></script>
 <script src="js/translate.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/window.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

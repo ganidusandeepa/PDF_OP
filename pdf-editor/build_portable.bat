@@ -33,7 +33,7 @@ if not defined MAKENSIS if exist "nsis\makensis.exe" set "MAKENSIS=nsis\makensis
 if defined MAKENSIS (
   "%MAKENSIS%" /V2 installer.nsi
   if errorlevel 1 exit /b 1
-  echo Built dist\PDFStudio-Setup.exe (NSIS installer)
+  echo Built dist\PDFStudio-Setup.exe [NSIS installer]
 ) else (
   echo NSIS not found - building the fallback installer with PyInstaller.
   py -m PyInstaller --noconfirm --clean --onefile --windowed --name PDFStudio-Setup --icon app.ico ^
@@ -41,7 +41,7 @@ if defined MAKENSIS (
     --add-data "dist\PDFStudio.exe;." --add-data "app.ico;." ^
     installer.py
   if errorlevel 1 exit /b 1
-  echo Built dist\PDFStudio-Setup.exe (fallback installer)
+  echo Built dist\PDFStudio-Setup.exe [fallback installer]
 )
 echo.
 echo Built dist\PDFStudio.exe and dist\PDFStudio-Setup.exe

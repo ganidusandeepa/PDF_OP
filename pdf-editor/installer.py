@@ -20,7 +20,7 @@ import winreg
 APP_NAME = "PDF Studio"
 APP_EXE = "PDF Studio.exe"
 UNINSTALLER = "Uninstall PDF Studio.exe"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFStudio"
 CREATE_NO_WINDOW = 0x08000000
 

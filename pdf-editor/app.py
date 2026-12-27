@@ -310,7 +310,7 @@ def main():
         httpd.shutdown()
         return
 
-    icon_path = os.path.join(server.ROOT, "app.ico")
+    icon_path = os.path.join(server.ROOT, "app.png" if os.name != "nt" else "app.ico")
     storage_path = os.path.join(server.DATA, "webview")
 
     if not args.browser:

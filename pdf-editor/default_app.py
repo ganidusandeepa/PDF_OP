@@ -18,6 +18,7 @@ PROGID = "PDFStudio.pdf"
 APP_KEY = "PDFStudio"
 CAPABILITIES = r"Software\PDFStudio\Capabilities"
 REGISTERED_NAME = "PDFStudio"
+DESKTOP_NAME = "pdfstudio.desktop"
 
 
 def app_command():
@@ -36,7 +37,9 @@ def app_icon():
 
 
 def register_pdf_handler():
-    """Write the per-user registry entries. Returns True on success."""
+    """Register the PDF handler for the current user. Returns True on success."""
+    if sys.platform.startswith("linux"):
+        return _register_linux_handler()
     try:
         import winreg
     except ImportError:
@@ -61,8 +64,52 @@ def register_pdf_handler():
         return False
 
 
+def _register_linux_handler():
+    try:
+        base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+        apps_dir = os.path.join(base, "applications")
+        os.makedirs(apps_dir, exist_ok=True)
+        here = os.path.dirname(os.path.abspath(__file__))
+        root = getattr(sys, "_MEIPASS", here)
+        icon = os.path.join(root, "app.png")
+        if getattr(sys, "frozen", False):
+            exec_line = '"' + os.path.abspath(sys.executable) + '" %F'
+        else:
+            exec_line = '"' + os.path.abspath(sys.executable) + '" "' + os.path.join(here, "app.py") + '" %F'
+        entry = "\n".join([
+            "[Desktop Entry]",
+            "Type=Application",
+            "Name=PDF Studio",
+            "Comment=PDF editor, converter, OCR, forms and e-sign",
+            "Exec=" + exec_line,
+            "Icon=" + icon,
+            "Terminal=false",
+            "Categories=Office;Graphics;",
+            "MimeType=application/pdf;",
+            "StartupWMClass=PDFStudio",
+            "",
+        ])
+        desktop_path = os.path.join(apps_dir, DESKTOP_NAME)
+        with open(desktop_path, "w", encoding="utf-8") as f:
+            f.write(entry)
+        try:
+            subprocess.run(["xdg-mime", "default", DESKTOP_NAME, "application/pdf"],
+                           capture_output=True, timeout=10)
+        except Exception:
+            pass
+        try:
+            subprocess.run(["update-desktop-database", apps_dir], capture_output=True, timeout=10)
+        except Exception:
+            pass
+        return True
+    except Exception:
+        return False
+
+
 def open_default_apps_settings():
     """Open Windows Settings on the PDF Studio default-apps page."""
+    if sys.platform.startswith("linux"):
+        return False
     uri = "ms-settings:defaultapps?registeredAppUser=" + REGISTERED_NAME
     try:
         os.startfile(uri)
@@ -79,4 +126,4 @@ def open_default_apps_settings():
 def set_as_default(open_settings=True):
     registered = register_pdf_handler()
     opened = open_default_apps_settings() if (registered and open_settings) else False
-    return {"ok": registered, "registered": registered, "opened": opened}
+    return {"ok": registered, "registered": registered, "opened": opened, "platform": sys.platform}

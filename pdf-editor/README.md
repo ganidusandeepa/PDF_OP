@@ -33,7 +33,26 @@ Everything is bundled inside the single executable (~29 MB). Runtime data (share
 
 Command-line options for the exe: `--port 8765`, `--lan` (listen on your network for phone capture / LAN sharing — off by default), `--local` (bind `127.0.0.1` only — the default; no firewall prompt), `--host <addr>`, `--browser` (open in the default browser instead of the app window), `--no-browser`, `--headless` (server only; for scripts).
 
-To rebuild the executables after changing the app, run `build_portable.bat` (needs Python + PyInstaller + pywebview, plus NSIS for the standard wizard installer — if NSIS is missing it falls back to the PyInstaller installer; outputs `dist\PDFStudio.exe` and `dist\PDFStudio-Setup.exe`).
+To rebuild the executables after changing the app, run `build_portable.bat` (needs Python + PyInstaller + pywebview, plus NSIS for the standard wizard installer - if NSIS is missing it falls back to the PyInstaller installer; outputs `dist\PDFStudio.exe` and `dist\PDFStudio-Setup.exe`).
+
+## Linux app and packages
+
+`build_linux.sh` builds the same app for Linux (x86_64) using PyInstaller and packages two outputs in `dist/`:
+
+- `PDFStudio-Linux-x86_64.tar.gz` - extract and run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if the folder is read-only.
+- `pdfstudio_1.0.0_amd64.deb` - installs to `/opt/pdfstudio`, adds the `pdfstudio` command and a desktop entry (including `.pdf` MIME association), and stores runtime data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`).
+
+The Linux desktop window uses GTK 3 and WebKit2GTK 4.1 through `pywebview`. On Ubuntu 24.04, install the build/runtime dependencies first:
+
+```bash
+sudo apt-get install python3 python3-pip python3-gi python3-gi-cairo python3-tk \
+  gir1.2-gtk-3.0 gir1.2-webkit2-4.1 libgtk-3-0t64 libwebkit2gtk-4.1-0
+python3 -m pip install --break-system-packages pyinstaller pywebview pypdf cryptography
+cd pdf-editor
+bash build_linux.sh
+```
+
+If GTK/WebKit2GTK is unavailable, the app falls back to the default browser plus the small control window. The GitHub Actions workflow `.github/workflows/build-linux.yml` runs the tests, builds both packages, and smoke-tests the bundled server and native window under Xvfb.
 
 ## Run from source
 
@@ -136,7 +155,7 @@ No internet connection is needed for normal editing. Fetching a web page in **Cr
   - **WebDAV / Nextcloud** — enter the server URL (e.g. `https://your-server/remote.php/dav/files/USERNAME`), username and an app password. Works immediately; `https://` is required for non-local servers.
   - **Google Drive**, **Dropbox**, **OneDrive** — sign in through your normal browser (OAuth 2.0 Authorization Code + PKCE). The app never sees your password. These providers require a one-time OAuth client ID from the provider's developer console; the Connect dialog walks you through it with direct links and a **Copy redirect URI** button, then stores the client ID and starts sign-in. Tokens refresh automatically.
 - **Synced folders** — if you already use OneDrive, Google Drive, Dropbox, iCloud Drive, Box or Nextcloud desktop sync, those folders are detected automatically and listed under *Synced folders*; **Add folder…** adds any folder or network drive (with a native folder picker).
-- **Security:** OAuth tokens, client secrets and WebDAV passwords are encrypted with Windows DPAPI (per-user) in `data/cloud_accounts.json`; sign-in happens in your system browser; all `/api/cloud/*` and `/oauth/*` endpoints only answer requests from this computer (loopback); OAuth flows use a random `state` and PKCE `S256` challenge, and pending flows expire.
+- **Security:** OAuth tokens, client secrets and WebDAV passwords are encrypted with Windows DPAPI (per-user) on Windows, or a per-user key file (`secret.key`, permissions 0600) with Fernet on Linux when `cryptography` is installed, in `data/cloud_accounts.json`; sign-in happens in your system browser; all `/api/cloud/*` and `/oauth/*` endpoints only answer requests from this computer (loopback); OAuth flows use a random `state` and PKCE `S256` challenge, and pending flows expire.
 
 ## Keyboard shortcuts
 
@@ -159,14 +178,16 @@ No internet connection is needed for normal editing. Fetching a web page in **Cr
 index.html          Main app shell
 capture.html        Phone camera capture page
 server.py           Local server: static files, shared review, e-sign, capture, web proxy, SSE, cloud API
-cloud_accounts.py   Direct cloud accounts: OAuth (Google Drive, Dropbox, OneDrive), WebDAV, DPAPI token storage
-app.py              App launcher (server + native app window, browser fallback); entry point for the exe
+cloud_accounts.py   Direct cloud accounts: OAuth (Google Drive, Dropbox, OneDrive), WebDAV, DPAPI/Fernet token storage
+app.py              App launcher (server + native app window, browser fallback); entry point for the exe/Linux binary
 installer.nsi       NSIS installer script (standard setup wizard + uninstaller)
 installer.py        Fallback installer / uninstaller (used when NSIS is not installed)
-app.ico             Application icon
+app.ico             Application icon (Windows)
+app.png             Application icon (Linux window/desktop)
 version_app.txt     Windows version metadata for PDF Studio.exe
 version_setup.txt   Windows version metadata for the fallback installer
 build_portable.bat  Rebuilds dist\PDFStudio.exe and dist\PDFStudio-Setup.exe (NSIS, or PyInstaller fallback)
+build_linux.sh      Builds the Linux app, portable tarball and .deb package
 dist/PDFStudio.exe  Self-contained portable Windows app
 dist/PDFStudio-Setup.exe  Windows installer for PDF Studio
 css/app.css         Styles
@@ -200,7 +221,7 @@ data/               Runtime data created by the server (reviews, signatures, cap
 
 - Documents are processed in your browser and by the local server. Translation sends selected text to an online translation service; **Create → Web Page** fetches the URL you enter on the server; Cloud Drives upload/download only when you use them. Nothing else is uploaded. PDF password protection encrypts locally on this computer (the password is used only to encrypt the file and is never stored or transmitted).
 - The local server stores shared-review sessions, e-signature requests, and phone captures under `data/` on this machine. Deleting those folders clears the history.
-- Cloud Drives: connected-account tokens, client secrets and WebDAV passwords are encrypted with Windows DPAPI (bound to your Windows user) in `data/cloud_accounts.json`; OAuth sign-in happens in your system browser, so PDF Studio never sees your cloud password. All cloud and OAuth endpoints only answer loopback requests whose `Host` is localhost/127.0.0.1 (blocks DNS-rebinding), reject cross-origin POSTs and non-JSON bodies, and send no wildcard CORS headers, so other websites cannot read your cloud files through the local server. OAuth flows use a single-use random `state` + PKCE `S256` and expire after 15 minutes; the callback page is CSP-locked and no-referrer. WebDAV requires `https://` for non-local servers, refuses credential-in-URL and insecure or cross-host redirects, and rejects `..` paths. Disconnecting an account revokes the token at the provider (Google/Dropbox) and deletes its stored credentials. Synced-folder mode reads and writes only inside the detected or user-added folders, and uploads go through your own cloud sync app.
+- Cloud Drives: connected-account tokens, client secrets and WebDAV passwords are encrypted with Windows DPAPI (bound to your Windows user) on Windows, or a per-user key file with Fernet on Linux when `cryptography` is installed, in `data/cloud_accounts.json`; OAuth sign-in happens in your system browser, so PDF Studio never sees your cloud password. All cloud and OAuth endpoints only answer loopback requests whose `Host` is localhost/127.0.0.1 (blocks DNS-rebinding), reject cross-origin POSTs and non-JSON bodies, and send no wildcard CORS headers, so other websites cannot read your cloud files through the local server. OAuth flows use a single-use random `state` + PKCE `S256` and expire after 15 minutes; the callback page is CSP-locked and no-referrer. WebDAV requires `https://` for non-local servers, refuses credential-in-URL and insecure or cross-host redirects, and rejects `..` paths. Disconnecting an account revokes the token at the provider (Google/Dropbox) and deletes its stored credentials. Synced-folder mode reads and writes only inside the detected or user-added folders, and uploads go through your own cloud sync app.
 - The web-page converter fetches the requested URL server-side and inlines its stylesheets and images; scripts are stripped.
 
 ## Notes and limitations

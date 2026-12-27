@@ -1,8 +1,8 @@
 # PDF Studio
 
-**A local-first PDF editor, converter, OCR tool, and e-signature workspace for Windows.**
+**A local-first PDF editor, converter, OCR tool, and e-signature workspace for Windows and Linux.**
 
-PDF Studio is a complete desktop app for working with PDFs. It opens in its own native Windows window and lets you view, review, edit, create, convert, organize, compress, OCR, fill, sign, protect, and collaborate on documents — with no account and no internet connection required for normal editing. Documents stay on your computer unless you use an online feature (translation, web-page conversion, or Cloud Drives).
+PDF Studio is a complete desktop app for working with PDFs. It opens in its own native desktop window and lets you view, review, edit, create, convert, organize, compress, OCR, fill, sign, protect, and collaborate on documents — with no account and no internet connection required for normal editing. Documents stay on your computer unless you use an online feature (translation, web-page conversion, or Cloud Drives).
 
 [Download the latest release](https://github.com/Pramudithapasanjith/PDF_Studio/releases/latest) · [Full documentation](pdf-editor/README.md)
 
@@ -11,9 +11,11 @@ PDF Studio is a complete desktop app for working with PDFs. It opens in its own 
 | File | Description |
 | --- | --- |
 | `PDFStudio-Setup.exe` | Windows setup installer for the current user (no administrator rights needed). Installs to `%LOCALAPPDATA%\Programs\PDF Studio`, creates Desktop and Start Menu shortcuts, and registers an uninstaller. |
-| `PDFStudio.exe` | Portable one-file app. Runtime data is stored in a `PDFStudio-data` folder beside the exe, or in `%LOCALAPPDATA%\PDFStudio\data` if that folder is read-only. |
+| `PDFStudio.exe` | Portable one-file Windows app. Runtime data is stored in a `PDFStudio-data` folder beside the exe, or in `%LOCALAPPDATA%\PDFStudio\data` if that folder is read-only. |
+| `PDFStudio-Linux-x86_64.tar.gz` | Portable Linux app folder. Extract it, then run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if that folder is read-only. |
+| `pdfstudio_1.0.0_amd64.deb` | Debian/Ubuntu package. Installs to `/opt/pdfstudio`, adds a `pdfstudio` command and a desktop entry, and stores data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`). |
 
-**Requirements:** Windows 10/11. The app displays its interface in an embedded Edge WebView2 window (the WebView2 runtime is included with Windows 11 and current Windows 10) — no external browser window is opened. If WebView2 is unavailable, the app falls back to your default browser; pass `--browser` to force that mode. Both binaries are currently **unsigned**, so Windows SmartScreen may show a warning until they are signed with an Authenticode certificate.
+**Requirements:** Windows 10/11, or Linux x86_64 (built on Ubuntu 24.04) with GTK 3 and WebKit2GTK 4.1 for the native window. On Windows the app displays its interface in an embedded Edge WebView2 window (the WebView2 runtime is included with Windows 11 and current Windows 10) — no external browser window is opened. On Linux the native window uses GTK/WebKit2GTK; if those libraries are unavailable, the app falls back to your default browser with a small control window. Pass `--browser` to force browser mode on either platform. The Windows binaries are currently **unsigned**, so Windows SmartScreen may show a warning until they are signed with an Authenticode certificate.
 
 ## Features
 
@@ -68,9 +70,11 @@ Requires Python 3.8+. Install `pywebview` (`pip install pywebview`) to open the 
 
 ```powershell
 cd pdf-editor
-python app.py          # native desktop window (browser fallback if WebView2 is unavailable)
+python app.py          # native desktop window (browser fallback if no webview backend is available)
 python server.py       # local server only
 ```
+
+On Linux, install GTK 3, WebKit2GTK 4.1 and PyGObject (`python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-webkit2-4.1` on Ubuntu 24.04) for the native window, then run the same commands with `python3`. To build the Linux tarball and `.deb` package, see `pdf-editor/README.md`.
 
 Then open <http://localhost:8765/> if you started the server only.
 
@@ -91,7 +95,7 @@ Then open <http://localhost:8765/> if you started the server only.
 
 - **Local by default** — the server and desktop app bind to `127.0.0.1`; LAN access is opt-in with `--lan`.
 - **Online features only when used** — translation sends selected text to an online translation service, web-page conversion fetches the URL you enter, and Cloud Drives upload or download only when you use them. Nothing else is uploaded.
-- **Local data** — shared reviews, e-signature requests, phone captures, and cloud account data live under `data/` (or `%LOCALAPPDATA%\PDFStudio\data` for installed builds). Cloud tokens, client secrets, and WebDAV passwords are encrypted with Windows DPAPI.
+- **Local data** - shared reviews, e-signature requests, phone captures, and cloud account data live under `data/` (or `%LOCALAPPDATA%\PDFStudio\data` for installed Windows builds, `$XDG_DATA_HOME/PDFStudio/data` on Linux). Cloud tokens, client secrets, and WebDAV passwords are encrypted with Windows DPAPI on Windows and a per-user key file (`secret.key`, permissions 0600) with Fernet on Linux when `cryptography` is installed.
 - **Hardening** — input validation and path containment, SSRF protection for URL fetching, allowlist HTML sanitization and a strict Content Security Policy, per-signer e-signature tokens, Host/Origin/JSON request checks, and a safe form-calculation parser.
 - **Upgrading from pre-1.0.0 source builds** — e-signature links created without a signer token must be recreated and resent.
 
@@ -105,12 +109,13 @@ See [`pdf-editor/SECURITY_FIXES.md`](pdf-editor/SECURITY_FIXES.md) for the full 
 
 ## Project layout
 
-- `pdf-editor/` — application source: local server (`server.py`), launcher (`app.py`), web UI (`index.html`, `js/`, `css/`), vendored libraries, tests, and Windows build files.
-- `pdf-editor/README.md` — full feature documentation, keyboard shortcuts, architecture, and limitations.
-- `pdf-editor/dist/` — built Windows binaries (`PDFStudio-Setup.exe` and `PDFStudio.exe`).
-- `pdf-editor/tests/` — Python `unittest` security regression tests.
+- `pdf-editor/` - application source: local server (`server.py`), launcher (`app.py`), web UI (`index.html`, `js/`, `css/`), vendored libraries, tests, and Windows/Linux build files (`build_portable.bat`, `build_linux.sh`).
+- `.github/workflows/build-linux.yml` - CI workflow that tests, builds, smoke-tests, and packages the Linux builds.
+- `pdf-editor/README.md` - full feature documentation, keyboard shortcuts, architecture, and limitations.
+- `pdf-editor/dist/` - built binaries (`PDFStudio-Setup.exe` and `PDFStudio.exe` for Windows; Linux tarball and `.deb` built by CI).
+- `pdf-editor/tests/` - Python `unittest` security regression tests.
 
-The UI is built with plain HTML/CSS/JavaScript and vendored libraries (pdf.js, pdf-lib, Tesseract.js, and others), served by a Python standard-library local server. The desktop launcher uses `pywebview` with Edge WebView2; Windows executables are packaged with PyInstaller.
+The UI is built with plain HTML/CSS/JavaScript and vendored libraries (pdf.js, pdf-lib, Tesseract.js, and others), served by a Python standard-library local server. The desktop launcher uses `pywebview` with Edge WebView2 on Windows and GTK/WebKit2GTK on Linux; builds are packaged with PyInstaller.
 
 ## Notes & limitations
 

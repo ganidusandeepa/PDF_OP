@@ -105,6 +105,31 @@ def _dpapi(data, protect):
         return None
 
 
+def _fernet():
+    if os.name == "nt":
+        return None
+    try:
+        from cryptography.fernet import Fernet
+    except Exception:
+        return None
+    path = os.path.join(DATA, "secret.key")
+    try:
+        with open(path, "rb") as f:
+            key = f.read().strip()
+    except FileNotFoundError:
+        key = Fernet.generate_key()
+        os.makedirs(DATA, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(key)
+    except Exception:
+        return None
+    try:
+        return Fernet(key)
+    except Exception:
+        return None
+
+
 def _seal(text):
     if not text:
         return ""
@@ -114,6 +139,9 @@ def _seal(text):
         return "dpapi:" + base64.b64encode(enc).decode("ascii")
     if os.name == "nt":
         raise CloudError("could not encrypt credentials with Windows DPAPI")
+    f = _fernet()
+    if f is not None:
+        return "fernet:" + f.encrypt(raw).decode("ascii")
     return "b64:" + base64.b64encode(raw).decode("ascii")
 
 
@@ -124,6 +152,9 @@ def _unseal(value):
         if value.startswith("dpapi:"):
             raw = _dpapi(base64.b64decode(value[6:]), False)
             return raw.decode("utf-8") if raw is not None else ""
+        if value.startswith("fernet:"):
+            f = _fernet()
+            return f.decrypt(value[7:].encode("ascii")).decode("utf-8") if f is not None else ""
         if value.startswith("b64:"):
             return base64.b64decode(value[4:]).decode("utf-8")
         return value

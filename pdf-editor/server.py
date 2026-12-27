@@ -36,11 +36,21 @@ import cloud_accounts
 import default_app
 
 FROZEN = getattr(sys, "frozen", False)
+
+
+def _user_data_dir():
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        return os.path.join(base, "PDFStudio", "data")
+    base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+    return os.path.join(base, "PDFStudio", "data")
+
+
 if FROZEN:
     ROOT = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(sys.executable)))
     _exe_dir = os.path.dirname(os.path.abspath(sys.executable))
     if os.path.exists(os.path.join(_exe_dir, "installed.flag")):
-        DATA = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "PDFStudio", "data")
+        DATA = _user_data_dir()
     else:
         DATA = os.path.join(_exe_dir, "PDFStudio-data")
     try:
@@ -50,7 +60,7 @@ if FROZEN:
             _f.write("ok")
         os.remove(_probe)
     except Exception:
-        DATA = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "PDFStudio", "data")
+        DATA = _user_data_dir()
 else:
     ROOT = os.path.dirname(os.path.abspath(__file__))
     DATA = os.path.join(ROOT, "data")
@@ -770,6 +780,20 @@ def _open_system_browser(url):
 
 
 def cloud_pick_folder():
+    if os.name != "nt":
+        commands = [
+            ["zenity", "--file-selection", "--directory", "--title=Select a cloud drive folder"],
+            ["kdialog", "--getexistingdirectory", os.path.expanduser("~")],
+        ]
+        for cmd in commands:
+            try:
+                r = subprocess.run(cmd, capture_output=True, timeout=600)
+                path = r.stdout.decode("utf-8", errors="replace").strip()
+                if path:
+                    return path
+            except Exception:
+                pass
+        return None
     script = (
         "Add-Type -AssemblyName System.Windows.Forms;"
         "$d = New-Object System.Windows.Forms.FolderBrowserDialog;"

@@ -651,12 +651,13 @@
       const res = await fetch('/api/default-app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const data = await res.json();
       if (data && data.ok) {
-        PDFE.toast('Windows Settings opened — select PDF Studio for .pdf and click Set default');
+        const linux = String(data.platform || '').startsWith('linux');
+        PDFE.toast(linux ? 'PDF Studio registered as the default PDF app' : 'Windows Settings opened - select PDF Studio for .pdf and click Set default');
         return true;
       }
       PDFE.toast('Could not register PDF Studio as a PDF app', 'error');
     } catch (e) {
-      PDFE.toast('Could not open Windows default apps settings', 'error');
+      PDFE.toast('Could not open default apps settings', 'error');
     }
     return false;
   }
@@ -775,7 +776,7 @@
       field('Default highlight color', hlRow, 'Used for new highlights.'),
       field('Translation language', transSel, 'Target language for Translate text.'),
       field('Author name', authorInp, 'Shown on annotations and comments.'),
-      field('Default PDF app', el('div', { class: 'field-row' }, [el('button', { class: 'btn sm primary', onclick: () => setDefaultApp() }, [svgIcon('check'), 'Set as default PDF app'])]), 'Registers PDF Studio for .pdf files and opens Windows Settings where you confirm the switch.'),
+      field('Default PDF app', el('div', { class: 'field-row' }, [el('button', { class: 'btn sm primary', onclick: () => setDefaultApp() }, [svgIcon('check'), 'Set as default PDF app'])]), /Win/i.test(navigator.platform || '') ? 'Registers PDF Studio for .pdf files and opens Windows Settings where you confirm the switch.' : 'Registers PDF Studio as the default handler for .pdf files.'),
     );
     t.addPane('defaults', defaultsPane);
 

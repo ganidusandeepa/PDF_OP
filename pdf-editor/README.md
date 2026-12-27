@@ -45,7 +45,7 @@ To rebuild the executables after changing the app, run `build_portable.bat` (nee
 The Linux desktop window uses the bundled Qt WebEngine (PySide6 + QtPy + pywebview), so the packages do not depend on system WebKit2GTK libraries. On Debian 12 / Ubuntu 24.04, install the build dependencies and run the script:
 
 ```bash
-sudo apt-get install python3 python3-pip libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libnss3 libdbus-1-3
+sudo apt-get install python3 python3-dev python3-pip libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libnss3 libdbus-1-3
 python3 -m pip install --break-system-packages pyinstaller pywebview PySide6 QtPy pypdf cryptography
 cd pdf-editor
 bash build_linux.sh

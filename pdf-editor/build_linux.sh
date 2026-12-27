@@ -33,6 +33,7 @@ rm -rf build dist/PDFStudio dist/linux-pkg
   --add-data "app.ico:." --add-data "app.png:." \
   --add-data "css:css" --add-data "js:js" --add-data "vendor:vendor" \
   --add-data "README.md:." app.py
+rm -f PDFStudio.spec
 
 STAGE="dist/linux-pkg"
 mkdir -p "$STAGE"

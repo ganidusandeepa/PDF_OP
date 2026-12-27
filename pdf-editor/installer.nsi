@@ -39,9 +39,13 @@ VIAddVersionKey /LANG=1033 "OriginalFilename" "PDFStudio-Setup.exe"
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
 !define MUI_ABORTWARNING
+!define MUI_WELCOMEFINISHPAGE_BITMAP "installer-assets\welcome.bmp"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_BITMAP "installer-assets\header.bmp"
+!define MUI_HEADERIMAGE_RIGHT
 
 !define MUI_WELCOMEPAGE_TITLE "Welcome to the ${APP_NAME} Setup Wizard"
-!define MUI_WELCOMEPAGE_TEXT "This wizard will guide you through the installation of ${APP_NAME} ${APP_VERSION}.$\r$\n$\r$\n${APP_NAME} is a complete PDF editor: view, edit text and images, annotate, create, convert, compress, OCR, fill forms and e-sign — all running locally on your computer.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "This wizard will guide you through the installation of ${APP_NAME} ${APP_VERSION}.$\r$\n$\r$\n${APP_NAME} is a complete PDF editor: view, edit text and images, annotate, create, convert, compress, OCR, fill forms and e-sign, all running locally on your computer.$\r$\n$\r$\nClick Next to continue."
 
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Setup will install ${APP_NAME} into the following folder.$\r$\n$\r$\nTo install in a different folder, click Browse and select another folder. Click Next to continue."
 !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Destination Folder"

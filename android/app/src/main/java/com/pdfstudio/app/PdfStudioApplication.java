@@ -6,6 +6,9 @@ import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+
 public class PdfStudioApplication extends Application {
     public static final String PREFS = "pdfstudio_prefs";
     public static final String KEY_THEME_MODE = "theme_mode";
@@ -18,6 +21,9 @@ public class PdfStudioApplication extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        if (!Python.isStarted()) {
+            Python.start(new AndroidPlatform(this));
+        }
         applyTheme();
         repository = new LibraryRepository(this);
         engine = new PdfEngine();

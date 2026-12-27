@@ -71,13 +71,30 @@ MimeType=application/pdf;
 StartupWMClass=PDFStudio
 EOF
   SIZE_KB="$(du -sk "$DEB/opt/pdfstudio" | cut -f1)"
+  if dpkg-query -W -f='${Status}' libgtk-3-0t64 2>/dev/null | grep -q "install ok installed"; then
+    GTK_DEP="libgtk-3-0t64"
+  else
+    GTK_DEP="libgtk-3-0"
+  fi
+  if "$PYTHON" -c "import gi; gi.require_version('WebKit2', '4.1')" >/dev/null 2>&1; then
+    WEBKIT_DEP="libwebkit2gtk-4.1-0"
+    GIR_WEBKIT_DEP="gir1.2-webkit2-4.1"
+  else
+    WEBKIT_DEP="libwebkit2gtk-4.0-37"
+    GIR_WEBKIT_DEP="gir1.2-webkit2-4.0"
+  fi
+  if dpkg-query -W -f='${Status}' libgirepository-2.0-0 2>/dev/null | grep -q "install ok installed"; then
+    GIREPO_DEP="libgirepository-2.0-0"
+  else
+    GIREPO_DEP="libgirepository-1.0-1"
+  fi
   cat > "$DEB/DEBIAN/control" <<EOF
 Package: pdfstudio
 Version: ${VERSION}
 Section: office
 Priority: optional
 Architecture: ${ARCH}
-Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37, libgirepository-2.0-0 | libgirepository-1.0-1
+Depends: ${GTK_DEP}, ${WEBKIT_DEP}, ${GIR_WEBKIT_DEP}, ${GIREPO_DEP}
 Installed-Size: ${SIZE_KB}
 Maintainer: PDF Studio
 Description: Local-first PDF editor, converter, OCR tool and e-signature workspace

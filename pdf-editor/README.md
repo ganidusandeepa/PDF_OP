@@ -97,7 +97,7 @@ No internet connection is needed for normal editing. Fetching a web page in **Cr
 
 ### Customize
 - **One-click access:** palette button in the top bar opens **Customize & Settings** (also **More → Customize & settings**), with tabs: Appearance, Layout & defaults, Accessibility, Read aloud, Shortcuts.
-- **Themes:** Light, Dark, System (follows Windows), Sepia, Midnight, Ocean — toggle Light/Dark quickly with the moon/sun button in the top bar.
+- **Themes:** Light, Dark, System (follows Windows), Sepia, Midnight, Ocean, Anime — toggle Light/Dark quickly with the moon/sun button in the top bar.
 - **Accent color:** eight presets (blue, indigo, violet, teal, green, rose, orange, slate) or any custom color — buttons, highlights, active tools and focus rings follow it.
 - **Interface scale:** 85%–125% slider; **Compact** (tighter spacing), **Larger** text and buttons, **High contrast** mode; hide tool labels (icons only) and hide the status bar.
 - **Page background:** Default, White, Dark or Sepia behind the PDF pages.

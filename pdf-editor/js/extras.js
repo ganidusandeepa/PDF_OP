@@ -575,14 +575,14 @@
     if (t === 'system') {
       try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
     }
-    return (t === 'dark' || t === 'midnight' || t === 'ocean') ? 'dark' : 'light';
+    return (t === 'dark' || t === 'midnight' || t === 'ocean' || t === 'anime') ? 'dark' : 'light';
   }
 
   function applyTheme() {
     const t = state.settings.theme || 'light';
     const dark = effectiveTheme() === 'dark';
     document.body.classList.toggle('dark', dark);
-    ['sepia', 'midnight', 'ocean'].forEach((n) => document.body.classList.toggle('theme-' + n, t === n));
+    ['sepia', 'midnight', 'ocean', 'anime'].forEach((n) => document.body.classList.toggle('theme-' + n, t === n));
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
     const btn = document.getElementById('btn-theme');
     if (btn) {
@@ -680,7 +680,7 @@
     /* --- Appearance --- */
     const appearance = el('div');
     const themeSeg = el('div', { class: 'seg wrap' });
-    [['light', 'Light'], ['dark', 'Dark'], ['system', 'System'], ['sepia', 'Sepia'], ['midnight', 'Midnight'], ['ocean', 'Ocean']].forEach(([val, label]) => {
+    [['light', 'Light'], ['dark', 'Dark'], ['system', 'System'], ['sepia', 'Sepia'], ['midnight', 'Midnight'], ['ocean', 'Ocean'], ['anime', 'Anime']].forEach(([val, label]) => {
       const b = el('button', { text: label, class: (state.settings.theme || 'light') === val ? 'active' : '', onclick: () => {
         state.settings.theme = val;
         applySettings();
@@ -729,7 +729,7 @@
     sideChk.input.addEventListener('change', () => { state.settings.hideSidebar = sideChk.input.checked; applySettings(); });
 
     appearance.append(
-      field('Theme', themeSeg, 'Light, Dark, System (follows Windows) or a color palette.'),
+      field('Theme', themeSeg, 'Light, Dark, System (follows Windows), a color palette, or the Anime theme.'),
       field('Accent color', swatchRow),
       field('Interface scale', el('div', { class: 'field-row' }, [scaleInp, scaleVal]), 'Scales the whole interface from 85% to 125%.'),
       field('Page background', bgSeg, 'Background behind the PDF pages.'),

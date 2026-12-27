@@ -809,6 +809,52 @@ body.dark.theme-ocean {
   --topbar: #06121b;
   --topbar-2: #0f2230;
 }
+body.dark.theme-anime {
+  --bg: #140b24;
+  --panel: #1d1133;
+  --panel-2: #261744;
+  --ink: #f6ecff;
+  --ink-2: #dcc8f5;
+  --muted: #a58cc4;
+  --line: #3a2560;
+  --line-2: #513582;
+  --topbar: #1a0b2e;
+  --topbar-2: #2a1247;
+  --topbar-ink: #fdf2ff;
+  --topbar-muted: #c4a5e8;
+  --brand-soft: rgba(236, 72, 153, .18);
+  --brand-ring: rgba(236, 72, 153, .32);
+  --shadow-sm: 0 1px 2px rgba(10, 2, 24, .45), 0 1px 3px rgba(10, 2, 24, .4);
+  --shadow-md: 0 6px 18px rgba(10, 2, 24, .55), 0 2px 6px rgba(10, 2, 24, .45);
+  --shadow-lg: 0 24px 60px rgba(10, 2, 24, .7);
+}
+body.dark.theme-anime #topbar {
+  background: linear-gradient(90deg, #2a0f4a 0%, #5b1a7a 45%, #b3247f 100%);
+  border-bottom-color: #3d145e;
+}
+body.dark.theme-anime .brand-mark {
+  background: linear-gradient(135deg, #ff7ac6, #a855f7 55%, #6366f1);
+  box-shadow: 0 2px 10px rgba(236, 72, 153, .55);
+}
+body.dark.theme-anime .brand-name b { color: #ffb3e0; }
+body.dark.theme-anime .tool-btn.active,
+body.dark.theme-anime .side-tab.active {
+  background: rgba(236, 72, 153, .2);
+  color: #ffc2e8;
+  border-color: #a21caf;
+}
+body.dark.theme-anime .tool-btn.active::after { background: #ec4899; }
+body.dark.theme-anime .side-tab:hover { background: #33205a; }
+body.dark.theme-anime .seg button.active,
+body.dark.theme-anime .tabs button.active { color: #ffb3e0; }
+body.dark.theme-anime .modal-head .modal-icon,
+body.dark.theme-anime .file-item .fi-icon { color: #ffb3e0; }
+body.dark.theme-anime .btn.primary { background: linear-gradient(135deg, #ec4899, #8b5cf6); border-color: #f472b6; }
+body.dark.theme-anime .btn.primary:hover { filter: brightness(1.08); }
+body.dark.theme-anime .tb-btn.primary { background: linear-gradient(135deg, #ec4899, #8b5cf6); border-color: #f472b6; }
+body.dark.theme-anime .tb-btn.primary:hover { filter: brightness(1.08); }
+body.dark.theme-anime .page-wrap { box-shadow: 0 2px 8px rgba(10, 2, 24, .6), 0 12px 34px rgba(88, 28, 135, .45); }
+body.dark.theme-anime .modal-overlay { background: rgba(12, 4, 26, .72); }
 body.no-tool-labels .tool-btn span { display: none; }
 body.no-tool-labels .tool-btn { min-width: 36px; height: 36px; padding: 0 6px; }
 body.no-statusbar #statusbar { display: none; }

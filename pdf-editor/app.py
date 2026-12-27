@@ -184,6 +184,8 @@ def run_native_window(url, icon_path, storage_path):
         text_select=True,
     )
     kwargs = {"private_mode": False, "storage_path": storage_path}
+    if sys.platform.startswith("linux"):
+        kwargs["gui"] = "qt"
     if icon_path and os.path.isfile(icon_path):
         kwargs["icon"] = icon_path
     webview.start(**kwargs)

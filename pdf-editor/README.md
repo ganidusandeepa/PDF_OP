@@ -42,10 +42,12 @@ To rebuild the executables after changing the app, run `build_portable.bat` (nee
 - `PDFStudio-Linux-x86_64.tar.gz` - extract and run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if the folder is read-only.
 - `pdfstudio_1.0.0_amd64.deb` - installs to `/opt/pdfstudio`, adds the `pdfstudio` command and a desktop entry (including `.pdf` MIME association), and stores runtime data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`).
 
-The Linux desktop window uses the bundled Qt WebEngine (PySide6 + QtPy + pywebview), so the packages do not depend on system WebKit2GTK libraries. On Debian 12 / Ubuntu 24.04, install the build dependencies and run the script:
+The Linux desktop window uses the bundled Qt WebEngine (PySide6 + QtPy + pywebview), so the packages do not depend on system WebKit2GTK libraries. Both packages need these system libraries: `libgl1`, `libegl1`, `libxkbcommon-x11-0`, `libxcb-cursor0`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-render-util0`, `libxcb-icccm4`, `libnss3`, `libdbus-1-3` (the `.deb` declares them as dependencies). On Debian 12 / Ubuntu 24.04, install the build dependencies and run the script:
 
 ```bash
-sudo apt-get install python3 python3-dev python3-pip libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libnss3 libdbus-1-3
+sudo apt-get install python3 python3-dev python3-pip libgl1 libegl1 libxkbcommon-x11-0 \
+  libxcb-cursor0 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-icccm4 \
+  libnss3 libdbus-1-3
 python3 -m pip install --break-system-packages pyinstaller pywebview PySide6 QtPy pypdf cryptography
 cd pdf-editor
 bash build_linux.sh

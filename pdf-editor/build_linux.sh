@@ -23,7 +23,7 @@ fi
 rm -rf build dist/PDFStudio dist/linux-pkg
 
 "$PYTHON" -m PyInstaller --noconfirm --clean --onedir --name PDFStudio \
-  --collect-submodules webview --collect-submodules qtpy \
+  --collect-submodules webview \
   --hidden-import PySide6.QtWebEngineWidgets \
   --hidden-import PySide6.QtWebEngineCore \
   --hidden-import PySide6.QtWebChannel \
@@ -48,6 +48,10 @@ start, PDF Studio falls back to your default browser. Use --headless to run
 the local server only, or --browser to force browser mode. Runtime data is
 stored in PDFStudio-data beside the executable (or in
 \$XDG_DATA_HOME/PDFStudio/data if that folder is read-only).
+
+System libraries required: libgl1, libegl1, libxkbcommon-x11-0,
+libxcb-cursor0, libxcb-image0, libxcb-keysyms1, libxcb-render-util0,
+libxcb-icccm4, libnss3, libdbus-1-3.
 EOF
 tar -C "$STAGE" -czf "dist/PDFStudio-Linux-${MACHINE}.tar.gz" PDFStudio
 
@@ -81,7 +85,7 @@ Version: ${VERSION}
 Section: office
 Priority: optional
 Architecture: ${ARCH}
-Depends: libgl1, libegl1, libxkbcommon-x11-0, libxcb-cursor0, libnss3, libdbus-1-3
+Depends: libgl1, libegl1, libxkbcommon-x11-0, libxcb-cursor0, libxcb-image0, libxcb-keysyms1, libxcb-render-util0, libxcb-icccm4, libnss3, libdbus-1-3
 Installed-Size: ${SIZE_KB}
 Maintainer: PDF Studio
 Description: Local-first PDF editor, converter, OCR tool and e-signature workspace

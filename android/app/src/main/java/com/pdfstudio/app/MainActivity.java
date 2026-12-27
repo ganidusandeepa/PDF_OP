@@ -1,425 +1,508 @@
 package com.pdfstudio.app;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
-import android.app.Activity;
-import android.content.ContentValues;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.res.AssetManager;
-import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.provider.MediaStore;
-import android.provider.Settings;
-import android.util.Base64;
-import android.util.Log;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.webkit.JavascriptInterface;
-import android.webkit.PermissionRequest;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.ProgressBar;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.chaquo.python.PyObject;
-import com.chaquo.python.Python;
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity {
-    private static final String TAG = "PDFStudio";
-    private static final int FILE_CHOOSER_REQUEST = 1001;
-    private static final int CAMERA_PERMISSION_REQUEST = 1002;
+/** Native home screen: document library, favorites, tools and settings. */
+public class MainActivity extends AppCompatActivity {
+    private static final int REQ_PICK_PDF = 2001;
+    private static final int REQ_PICK_IMAGES = 2002;
+    private static final int REQ_SCAN = 2003;
+    private static final int REQ_PICK_PDF_FOR_TOOL = 2004;
+    private static final int REQ_CAMERA_PERMISSION = 2005;
+    private static final String STATE_TAB = "tab";
+    private static final String[] TAGS = {"home", "favorites", "tools", "settings"};
 
-    private WebView webView;
-    private ProgressBar progressBar;
-    private TextView errorView;
-    private ValueCallback<Uri[]> pendingFileChooser;
-    private PermissionRequest pendingPermissionRequest;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private BottomNavigationView bottomNav;
+    private View progressOverlay;
+    private TextView progressText;
+    private int currentTab = R.id.nav_home;
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final List<File> scanPages = new ArrayList<>();
+    private File pendingCameraFile;
+    private String pendingToolId;
+    private String pendingToolLabel;
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        bottomNav = findViewById(R.id.bottom_nav);
+        progressOverlay = findViewById(R.id.progress_overlay);
+        progressText = findViewById(R.id.progress_text);
 
-        webView = findViewById(R.id.webview);
-        progressBar = findViewById(R.id.progress);
-        errorView = findViewById(R.id.error_view);
-        configureWebView();
-
-        progressBar.setVisibility(View.VISIBLE);
-        errorView.setVisibility(View.GONE);
-
-        executor.execute(() -> {
-            try {
-                File webDir = new File(getFilesDir(), "web");
-                File dataDir = new File(getFilesDir(), "pdfstudio-data");
-                syncWebAssets(webDir);
-                if (!dataDir.exists() && !dataDir.mkdirs()) {
-                    throw new IOException("Could not create app data directory");
-                }
-                Python py = Python.getInstance();
-                PyObject bridge = py.getModule("android_bridge");
-                Integer port = bridge.callAttr(
-                        "start_server",
-                        webDir.getAbsolutePath(),
-                        dataDir.getAbsolutePath()
-                ).toJava(Integer.class);
-                String url = "http://127.0.0.1:" + port + "/";
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    progressBar.setVisibility(View.GONE);
-                    webView.loadUrl(url);
-                });
-            } catch (Throwable t) {
-                Log.e(TAG, "PDF Studio failed to start", t);
-                runOnUiThread(() -> showError(t));
-            }
-        });
-    }
-
-    private void configureWebView() {
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(true);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setSupportMultipleWindows(false);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        webView.setBackgroundColor(Color.rgb(241, 245, 249));
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-
-        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            WebView.setWebContentsDebuggingEnabled(true);
+        if (savedInstanceState != null) {
+            currentTab = savedInstanceState.getInt(STATE_TAB, R.id.nav_home);
         }
-
-        webView.addJavascriptInterface(new AndroidBridge(), "PDFStudioAndroid");
-
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return handleUrl(request.getUrl());
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return handleUrl(Uri.parse(url));
-            }
+        bottomNav.setOnItemSelectedListener(item -> {
+            switchTab(item.getItemId());
+            return true;
         });
+        bottomNav.getMenu().findItem(currentTab).setChecked(true);
+        switchTab(currentTab);
 
-        webView.setWebChromeClient(new WebChromeClient() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
-            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
-                                             FileChooserParams params) {
-                if (pendingFileChooser != null) {
-                    pendingFileChooser.onReceiveValue(null);
-                }
-                pendingFileChooser = callback;
-                Intent intent;
-                try {
-                    intent = params.createIntent();
-                } catch (Exception e) {
-                    intent = new Intent(Intent.ACTION_GET_CONTENT);
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType("*/*");
-                }
-                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
-                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                }
-                try {
-                    startActivityForResult(Intent.createChooser(intent, "Choose a file"), FILE_CHOOSER_REQUEST);
-                    return true;
-                } catch (Exception e) {
-                    pendingFileChooser = null;
-                    callback.onReceiveValue(null);
-                    Toast.makeText(MainActivity.this, "No file picker available", Toast.LENGTH_SHORT).show();
-                    return false;
-                }
-            }
-
-            @Override
-            public void onPermissionRequest(PermissionRequest request) {
-                boolean wantsVideo = false;
-                for (String resource : request.getResources()) {
-                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
-                        wantsVideo = true;
-                        break;
-                    }
-                }
-                if (!wantsVideo) {
-                    request.deny();
-                    return;
-                }
-                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            public void handleOnBackPressed() {
+                if (currentTab != R.id.nav_home) {
+                    bottomNav.setSelectedItemId(R.id.nav_home);
                 } else {
-                    if (pendingPermissionRequest != null) {
-                        pendingPermissionRequest.deny();
-                    }
-                    pendingPermissionRequest = request;
-                    requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
-                }
-            }
-
-            @Override
-            public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (pendingPermissionRequest == request) {
-                    pendingPermissionRequest = null;
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
                 }
             }
         });
-    }
 
-    private boolean handleUrl(Uri uri) {
-        if (uri == null) return false;
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
-                && ("127.0.0.1".equals(host) || "localhost".equals(host))) {
-            return false;
+        if (savedInstanceState == null) {
+            handleIncomingIntent(getIntent());
         }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, uri));
-        } catch (Exception e) {
-            Log.w(TAG, "Could not open external URL", e);
-        }
-        return true;
     }
 
     @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingIntent(intent);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, currentTab);
+    }
+
+    private String tagFor(int id) {
+        if (id == R.id.nav_favorites) return "favorites";
+        if (id == R.id.nav_tools) return "tools";
+        if (id == R.id.nav_settings) return "settings";
+        return "home";
+    }
+
+    private Fragment createFragment(int id) {
+        if (id == R.id.nav_favorites) return LibraryFragment.newInstance(true);
+        if (id == R.id.nav_tools) return new ToolsFragment();
+        if (id == R.id.nav_settings) return new SettingsFragment();
+        return LibraryFragment.newInstance(false);
+    }
+
+    private void switchTab(int id) {
+        String tag = tagFor(id);
+        FragmentManager fm = getSupportFragmentManager();
+        FragmentTransaction tx = fm.beginTransaction();
+        for (String t : TAGS) {
+            Fragment f = fm.findFragmentByTag(t);
+            if (f != null && !t.equals(tag)) tx.hide(f);
+        }
+        Fragment target = fm.findFragmentByTag(tag);
+        if (target == null) {
+            target = createFragment(id);
+            tx.add(R.id.fragment_container, target, tag);
+        } else {
+            tx.show(target);
+        }
+        tx.commitAllowingStateLoss();
+        currentTab = id;
+    }
+
+    private void handleIncomingIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        Uri uri = null;
+        if (Intent.ACTION_VIEW.equals(action)) {
+            uri = intent.getData();
+        } else if (Intent.ACTION_SEND.equals(action)) {
+            uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (uri == null) uri = intent.getData();
+        }
+        if (uri == null) return;
+        importUriAndOpen(uri, null, null);
+    }
+
+    public void showNewSheet() {
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_new_document, null);
+        sheet.setContentView(view);
+        LinearLayout options = view.findViewById(R.id.new_options);
+        LayoutInflater inflater = LayoutInflater.from(this);
+        addSheetOption(inflater, options, R.drawable.ic_scan, R.string.scan_document,
+                R.string.tool_scan_subtitle, () -> {
+                    sheet.dismiss();
+                    startScan();
+                });
+        addSheetOption(inflater, options, R.drawable.ic_folder, R.string.import_pdf,
+                R.string.tool_import_subtitle, () -> {
+                    sheet.dismiss();
+                    pickPdf();
+                });
+        addSheetOption(inflater, options, R.drawable.ic_blank, R.string.blank_pdf,
+                R.string.tool_blank_subtitle, () -> {
+                    sheet.dismiss();
+                    createBlank();
+                });
+        addSheetOption(inflater, options, R.drawable.ic_text, R.string.text_to_pdf,
+                R.string.tool_text_subtitle, () -> {
+                    sheet.dismiss();
+                    showTextDialog();
+                });
+        addSheetOption(inflater, options, R.drawable.ic_image, R.string.images_to_pdf,
+                R.string.tool_images_subtitle, () -> {
+                    sheet.dismiss();
+                    pickImages();
+                });
+        addSheetOption(inflater, options, R.drawable.ic_open_new, R.string.open_full_editor,
+                R.string.tool_editor_subtitle, () -> {
+                    sheet.dismiss();
+                    ToolLauncher.launchWeb(this, null, "editor", getString(R.string.full_editor));
+                });
+        sheet.show();
+    }
+
+    private void addSheetOption(LayoutInflater inflater, LinearLayout parent, int iconRes,
+                                int titleRes, int subtitleRes, Runnable onClick) {
+        View row = inflater.inflate(R.layout.item_sheet_option, parent, false);
+        ImageView icon = row.findViewById(R.id.option_icon);
+        icon.setImageResource(iconRes);
+        TextView title = row.findViewById(R.id.option_title);
+        title.setText(titleRes);
+        TextView subtitle = row.findViewById(R.id.option_subtitle);
+        subtitle.setText(subtitleRes);
+        subtitle.setVisibility(View.VISIBLE);
+        row.setOnClickListener(v -> onClick.run());
+        parent.addView(row);
+    }
+
+    public void pickPdf() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/pdf");
+        try {
+            startActivityForResult(intent, REQ_PICK_PDF);
+        } catch (Exception e) {
+            toast(getString(R.string.import_failed));
+        }
+    }
+
+    public void pickPdfForTool(String toolId, String toolLabel) {
+        pendingToolId = toolId;
+        pendingToolLabel = toolLabel;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/pdf");
+        try {
+            startActivityForResult(intent, REQ_PICK_PDF_FOR_TOOL);
+        } catch (Exception e) {
+            pendingToolId = null;
+            pendingToolLabel = null;
+            toast(getString(R.string.import_failed));
+        }
+    }
+
+    public void pickImages() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(intent, REQ_PICK_IMAGES);
+        } catch (Exception e) {
+            toast(getString(R.string.import_failed));
+        }
+    }
+
+    public void startScan() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
             return;
         }
-        super.onBackPressed();
+        launchCamera();
+    }
+
+    private void launchCamera() {
+        File dir = new File(getCacheDir(), "scans");
+        if (!dir.exists() && !dir.mkdirs()) {
+            toast(getString(R.string.no_camera));
+            return;
+        }
+        File out = new File(dir, "scan_" + System.currentTimeMillis() + ".jpg");
+        try {
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", out);
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            pendingCameraFile = out;
+            startActivityForResult(intent, REQ_SCAN);
+        } catch (Exception e) {
+            pendingCameraFile = null;
+            toast(getString(R.string.no_camera));
+        }
+    }
+
+    private void askAddAnotherPage() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.add_another_page)
+                .setMessage(getString(R.string.scan_page_number, scanPages.size()))
+                .setPositiveButton(R.string.add_page, (dialog, which) -> launchCamera())
+                .setNegativeButton(R.string.finish, (dialog, which) -> finishScan())
+                .setCancelable(false)
+                .show();
+    }
+
+    private void finishScan() {
+        if (scanPages.isEmpty()) return;
+        final List<File> files = new ArrayList<>(scanPages);
+        scanPages.clear();
+        showBusy(getString(R.string.loading));
+        io.execute(() -> {
+            try {
+                Document d = PdfStudioApplication.get(this).getRepository().createFromImageFiles(files, null);
+                for (File f : files) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+                runOnUiThread(() -> {
+                    hideBusy();
+                    if (isFinishing() || isDestroyed()) return;
+                    openDocument(d.id);
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    hideBusy();
+                    toast(getString(R.string.import_failed) + ": " + message(t));
+                });
+            }
+        });
+    }
+
+    public void createBlank() {
+        showBusy(getString(R.string.loading));
+        io.execute(() -> {
+            try {
+                Document d = PdfStudioApplication.get(this).getRepository().createBlank();
+                runOnUiThread(() -> {
+                    hideBusy();
+                    if (isFinishing() || isDestroyed()) return;
+                    openDocument(d.id);
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    hideBusy();
+                    toast(getString(R.string.import_failed) + ": " + message(t));
+                });
+            }
+        });
+    }
+
+    public void showTextDialog() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = FormatUtils.dp(this, 20);
+        container.setPadding(pad, FormatUtils.dp(this, 8), pad, 0);
+
+        EditText titleInput = new EditText(this);
+        titleInput.setHint(R.string.document_title);
+        titleInput.setSingleLine(true);
+        titleInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        container.addView(titleInput);
+
+        EditText bodyInput = new EditText(this);
+        bodyInput.setHint(R.string.document_text);
+        bodyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        bodyInput.setMinLines(6);
+        bodyInput.setGravity(Gravity.TOP | Gravity.START);
+        container.addView(bodyInput);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.create_from_text)
+                .setView(container)
+                .setPositiveButton(R.string.create, (dialog, which) -> {
+                    String title = titleInput.getText().toString().trim();
+                    String body = bodyInput.getText().toString();
+                    if (body.trim().isEmpty()) return;
+                    createFromText(title, body);
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void createFromText(String title, String body) {
+        showBusy(getString(R.string.loading));
+        io.execute(() -> {
+            try {
+                Document d = PdfStudioApplication.get(this).getRepository().createFromText(title, body);
+                runOnUiThread(() -> {
+                    hideBusy();
+                    if (isFinishing() || isDestroyed()) return;
+                    openDocument(d.id);
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    hideBusy();
+                    toast(getString(R.string.import_failed) + ": " + message(t));
+                });
+            }
+        });
+    }
+
+    public void openDocument(String docId) {
+        Intent intent = new Intent(this, ViewerActivity.class);
+        intent.putExtra(ViewerActivity.EXTRA_DOC_ID, docId);
+        startActivity(intent);
+    }
+
+    private void importUriAndOpen(Uri uri, String toolId, String toolLabel) {
+        showBusy(getString(R.string.loading));
+        io.execute(() -> {
+            try {
+                Document d = PdfStudioApplication.get(this).getRepository().importFromUri(uri);
+                runOnUiThread(() -> {
+                    hideBusy();
+                    if (isFinishing() || isDestroyed()) return;
+                    if (toolId != null) {
+                        ToolLauncher.launchWeb(this, d.id, toolId, toolLabel);
+                    } else {
+                        openDocument(d.id);
+                    }
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    hideBusy();
+                    toast(getString(R.string.import_failed) + ": " + message(t));
+                });
+            }
+        });
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == FILE_CHOOSER_REQUEST) {
-            if (pendingFileChooser != null) {
-                Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
-                pendingFileChooser.onReceiveValue(result);
-                pendingFileChooser = null;
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_PDF) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                importUriAndOpen(data.getData(), null, null);
             }
             return;
         }
-        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_PDF_FOR_TOOL) {
+            String toolId = pendingToolId;
+            String toolLabel = pendingToolLabel;
+            pendingToolId = null;
+            pendingToolLabel = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                importUriAndOpen(data.getData(), toolId, toolLabel);
+            }
+            return;
+        }
+        if (requestCode == REQ_PICK_IMAGES) {
+            if (resultCode != RESULT_OK || data == null) return;
+            final List<Uri> uris = new ArrayList<>();
+            if (data.getClipData() != null) {
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                    uris.add(data.getClipData().getItemAt(i).getUri());
+                }
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
+            }
+            if (uris.isEmpty()) return;
+            showBusy(getString(R.string.loading));
+            io.execute(() -> {
+                try {
+                    Document d = PdfStudioApplication.get(this).getRepository().createFromImages(uris);
+                    runOnUiThread(() -> {
+                        hideBusy();
+                        if (isFinishing() || isDestroyed()) return;
+                        openDocument(d.id);
+                    });
+                } catch (Throwable t) {
+                    runOnUiThread(() -> {
+                        hideBusy();
+                        toast(getString(R.string.import_failed) + ": " + message(t));
+                    });
+                }
+            });
+            return;
+        }
+        if (requestCode == REQ_SCAN) {
+            File captured = pendingCameraFile;
+            pendingCameraFile = null;
+            if (resultCode == RESULT_OK && captured != null && captured.isFile() && captured.length() > 0) {
+                scanPages.add(captured);
+                askAddAnotherPage();
+            } else {
+                if (captured != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    captured.delete();
+                }
+                toast(getString(R.string.scan_cancelled));
+            }
+        }
     }
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == CAMERA_PERMISSION_REQUEST && pendingPermissionRequest != null) {
+        if (requestCode == REQ_CAMERA_PERMISSION) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                pendingPermissionRequest.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                launchCamera();
             } else {
-                pendingPermissionRequest.deny();
+                toast(getString(R.string.camera_permission_needed));
             }
-            pendingPermissionRequest = null;
         }
+    }
+
+    private void showBusy(String text) {
+        if (progressText != null) progressText.setText(text);
+        if (progressOverlay != null) progressOverlay.setVisibility(View.VISIBLE);
+    }
+
+    private void hideBusy() {
+        if (progressOverlay != null) progressOverlay.setVisibility(View.GONE);
+    }
+
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+    }
+
+    private static String message(Throwable t) {
+        String m = t == null ? null : t.getMessage();
+        return (m == null || m.isEmpty()) ? (t == null ? "Unknown error" : t.getClass().getSimpleName()) : m;
     }
 
     @Override
     protected void onDestroy() {
-        if (webView != null) {
-            webView.destroy();
-            webView = null;
-        }
-        executor.execute(() -> {
-            try {
-                if (Python.isStarted()) {
-                    Python.getInstance().getModule("android_bridge").callAttr("stop_server");
-                }
-            } catch (Throwable ignored) {
-            }
-        });
-        executor.shutdown();
+        io.shutdownNow();
         super.onDestroy();
-    }
-
-    private void showError(Throwable t) {
-        if (progressBar != null) progressBar.setVisibility(View.GONE);
-        if (errorView != null) {
-            String message = t.getMessage();
-            if (message == null || message.isEmpty()) message = t.getClass().getSimpleName();
-            errorView.setText("PDF Studio could not start.\n\n" + message);
-            errorView.setVisibility(View.VISIBLE);
-        }
-    }
-
-    private void syncWebAssets(File destination) throws IOException {
-        String version = "unknown";
-        try {
-            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Exception ignored) {
-        }
-        if (version == null) version = "unknown";
-        File stampFile = new File(destination, "web.stamp");
-        if (new File(destination, "index.html").isFile() && stampFile.isFile()) {
-            try {
-                String existing = new String(Files.readAllBytes(stampFile.toPath()), StandardCharsets.UTF_8).trim();
-                if (version.equals(existing)) return;
-            } catch (IOException ignored) {
-            }
-        }
-        deleteRecursive(destination);
-        if (!destination.mkdirs() && !destination.isDirectory()) {
-            throw new IOException("Could not create web asset directory");
-        }
-        copyAssetDir(getAssets(), "web", destination);
-        try (FileOutputStream out = new FileOutputStream(stampFile)) {
-            out.write(version.getBytes(StandardCharsets.UTF_8));
-        }
-    }
-
-    private static void deleteRecursive(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) {
-            for (File child : children) deleteRecursive(child);
-        }
-        //noinspection ResultOfMethodCallIgnored
-        file.delete();
-    }
-
-    private static void copyAssetDir(AssetManager assets, String path, File destination) throws IOException {
-        String[] entries = assets.list(path);
-        if (entries == null) return;
-        for (String entry : entries) {
-            String childPath = path + "/" + entry;
-            String[] childEntries = assets.list(childPath);
-            if (childEntries != null && childEntries.length > 0) {
-                File childDir = new File(destination, entry);
-                if (!childDir.mkdirs() && !childDir.isDirectory()) {
-                    throw new IOException("Could not create asset directory: " + entry);
-                }
-                copyAssetDir(assets, childPath, childDir);
-            } else {
-                File target = new File(destination, entry);
-                try (InputStream in = assets.open(childPath);
-                     OutputStream out = new FileOutputStream(target)) {
-                    byte[] buffer = new byte[8192];
-                    int read;
-                    while ((read = in.read(buffer)) > 0) {
-                        out.write(buffer, 0, read);
-                    }
-                }
-            }
-        }
-    }
-
-    private static String sanitizeName(String raw) {
-        String name = raw == null ? "" : raw.replace('\\', '/');
-        int slash = name.lastIndexOf('/');
-        if (slash >= 0) name = name.substring(slash + 1);
-        name = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
-        if (name.isEmpty() || ".".equals(name) || "..".equals(name)) name = "download";
-        return name;
-    }
-
-    private static File uniqueFile(File dir, String name) {
-        File candidate = new File(dir, name);
-        if (!candidate.exists()) return candidate;
-        int dot = name.lastIndexOf('.');
-        String stem = dot > 0 ? name.substring(0, dot) : name;
-        String ext = dot > 0 ? name.substring(dot) : "";
-        for (int i = 1; i < 1000; i++) {
-            candidate = new File(dir, stem + " (" + i + ")" + ext);
-            if (!candidate.exists()) return candidate;
-        }
-        return new File(dir, System.currentTimeMillis() + "-" + name);
-    }
-
-    private String saveDownload(String rawName, String mime, byte[] data) throws IOException {
-        String name = sanitizeName(rawName);
-        String safeMime = (mime == null || mime.trim().isEmpty()) ? "application/octet-stream" : mime.trim();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Downloads.DISPLAY_NAME, name);
-            values.put(MediaStore.Downloads.MIME_TYPE, safeMime);
-            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-            values.put(MediaStore.Downloads.IS_PENDING, 1);
-            Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) throw new IOException("Could not create Downloads entry");
-            try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                if (out == null) throw new IOException("Could not open Downloads entry");
-                out.write(data);
-            } catch (IOException | RuntimeException e) {
-                getContentResolver().delete(uri, null, null);
-                throw new IOException("Could not write download", e);
-            }
-            values.clear();
-            values.put(MediaStore.Downloads.IS_PENDING, 0);
-            getContentResolver().update(uri, values, null, null);
-            return "Downloads/" + name;
-        }
-        File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        if (dir == null) dir = new File(getFilesDir(), "downloads");
-        if (!dir.exists() && !dir.mkdirs()) throw new IOException("Could not create Downloads folder");
-        File outFile = uniqueFile(dir, name);
-        try (FileOutputStream out = new FileOutputStream(outFile)) {
-            out.write(data);
-        }
-        return outFile.getAbsolutePath();
-    }
-
-    private class AndroidBridge {
-        @JavascriptInterface
-        public void saveBase64(String name, String mime, String base64) {
-            executor.execute(() -> {
-                try {
-                    byte[] data = Base64.decode(base64, Base64.DEFAULT);
-                    String saved = saveDownload(name, mime, data);
-                    runOnUiThread(() -> Toast.makeText(
-                            MainActivity.this, "Saved to " + saved, Toast.LENGTH_LONG).show());
-                } catch (Throwable t) {
-                    Log.e(TAG, "Could not save download", t);
-                    runOnUiThread(() -> Toast.makeText(
-                            MainActivity.this, "Could not save file: " + t.getMessage(), Toast.LENGTH_LONG).show());
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void openDefaultAppsSettings() {
-            runOnUiThread(() -> {
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
-                } catch (Exception e) {
-                    try {
-                        startActivity(new Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.parse("package:" + getPackageName())
-                        ));
-                    } catch (Exception ignored) {
-                        Toast.makeText(MainActivity.this, "Open Android Settings to choose default apps", Toast.LENGTH_LONG).show();
-                    }
-                }
-            });
-        }
     }
 }

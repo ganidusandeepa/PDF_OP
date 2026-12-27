@@ -1,15 +1,16 @@
 # PDF Studio for Android
 
-The Android build packages PDF Studio as a native Android app. A WebView displays the existing PDF Studio interface, while a small embedded Python runtime (Chaquopy) runs the existing local `server.py` on `127.0.0.1`. The app bundles the HTML/CSS/JS and vendored libraries, so normal PDF editing works offline without a separate computer.
+The Android build packages PDF Studio as a native Android app with a Samsung Notes-style Material 3 interface. The home screen is a native library (thumbnails, search, sort, filters, favorites, rename, duplicate, share, delete), and documents open in a native PDF viewer with a custom canvas for pen, highlighter, eraser, and text-note annotations, undo/redo, text search, and page tools (rotate, reorder, duplicate, delete, add blank). Create, scan, and import flows are native as well. Advanced tools (OCR, translate, forms, protect, watermark, compress, e-sign, export, and more) open the bundled full PDF Studio editor in a WebView, while a small embedded Python runtime (Chaquopy) runs `server.py` on `127.0.0.1` and handles PDF annotations, text extraction, merging, and page operations with `pypdf`. The app bundles the HTML/CSS/JS and vendored libraries, so normal PDF editing works offline without a separate computer.
 
 ## Behavior
 
-- Native Android WebView with a bundled local server (no external browser or desktop server required).
-- Generated files (saved PDFs, exports, images, text) are written to **Downloads/PDF Studio** on Android 10+; on Android 8–9 they are saved in the app's Downloads folder.
+- Native Material 3 library, PDF viewer, annotation canvas, and create/scan/import flows; the bundled full editor is used for advanced tools.
+- Native annotations are saved as standard PDF annotations (`Ink` and `FreeText`) that other PDF readers can display; annotations made in the full editor are preserved.
+- Generated files (saved PDFs, exports, images, text) are written to **Downloads/PDF Studio** on Android 10+; on Android 8–9 they are saved in the app's Downloads folder. PDFs saved from the full editor are also added to the in-app library.
 - The Android document picker supplies files to the PDF and image open controls.
 - Camera access is requested when the Scan to PDF camera is used.
-- Settings include an Android-specific **Set as default PDF app** action that opens Android's default-app settings.
-- App data (settings, reviews, signatures, captures, encrypted cloud credentials) stays in the app's private internal storage and is removed when the app is uninstalled.
+- Settings include light/dark/system theme and an Android-specific **Set as default PDF app** action that opens Android's default-app settings.
+- App data (library, settings, reviews, signatures, captures, encrypted cloud credentials) stays in the app's private internal storage and is removed when the app is uninstalled.
 
 ## Install
 

@@ -91,6 +91,23 @@
   }
 
   function downloadBlob(blob, name) {
+    const android = window.PDFStudioAndroid;
+    if (android && android.saveBase64) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const result = String(reader.result || '');
+          const comma = result.indexOf(',');
+          android.saveBase64(name || 'download', blob.type || 'application/octet-stream', comma >= 0 ? result.slice(comma + 1) : result);
+        } catch (e) {
+          console.error('Android save failed', e);
+          PDFE.toast('Could not save file', 'error');
+        }
+      };
+      reader.onerror = () => PDFE.toast('Could not read file for saving', 'error');
+      reader.readAsDataURL(blob);
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = name || 'download';

@@ -62,8 +62,8 @@ if FROZEN:
     except Exception:
         DATA = _user_data_dir()
 else:
-    ROOT = os.path.dirname(os.path.abspath(__file__))
-    DATA = os.path.join(ROOT, "data")
+    ROOT = os.path.abspath(os.environ.get("PDFSTUDIO_ROOT") or os.path.dirname(os.path.abspath(__file__)))
+    DATA = os.path.abspath(os.environ.get("PDFSTUDIO_DATA_DIR") or os.path.join(ROOT, "data"))
 for sub in ("reviews", "signatures", "captures"):
     os.makedirs(os.path.join(DATA, sub), exist_ok=True)
 cloud_accounts.init(DATA)

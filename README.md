@@ -1,6 +1,6 @@
 # PDF Studio
 
-**A local-first PDF editor, converter, OCR tool, and e-signature workspace for Windows and Linux.**
+**A local-first PDF editor, converter, OCR tool, and e-signature workspace for Windows, Linux, and Android.**
 
 PDF Studio is a complete desktop app for working with PDFs. It opens in its own native desktop window and lets you view, review, edit, create, convert, organize, compress, OCR, fill, sign, protect, and collaborate on documents — with no account and no internet connection required for normal editing. Documents stay on your computer unless you use an online feature (translation, web-page conversion, or Cloud Drives).
 
@@ -14,8 +14,9 @@ PDF Studio is a complete desktop app for working with PDFs. It opens in its own 
 | `PDFStudio.exe` | **Windows Portable** — one-file Windows app. Runtime data is stored in a `PDFStudio-data` folder beside the exe, or in `%LOCALAPPDATA%\PDFStudio\data` if that folder is read-only. |
 | `pdfstudio_1.0.0_amd64.deb` | **Linux Setup** — Debian/Ubuntu package. Installs to `/opt/pdfstudio`, adds a `pdfstudio` command and a desktop entry, and stores data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`). |
 | `PDFStudio-Linux-x86_64.tar.gz` | **Linux Portable** — app folder. Extract it, then run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if that folder is read-only. |
+| `PDFStudio-Android.apk` | **Android APK** — installable Android app (Android 8.0+) with the interface and Python backend bundled inside, so no desktop app is needed. Exports are saved to Downloads; app data stays in private app storage. |
 
-**Requirements:** Windows 10/11, or Linux x86_64 (glibc 2.36+, e.g. Debian 12 or Ubuntu 24.04 or newer) with a desktop session. On Windows the app displays its interface in an embedded Edge WebView2 window (the WebView2 runtime is included with Windows 11 and current Windows 10) — no external browser window is opened. On Linux the native window uses the bundled Qt WebEngine; if it cannot start, the app falls back to your default browser. Pass `--browser` to force browser mode on either platform. The `.deb` declares the Linux runtime libraries it needs; if you use the portable tarball, install `libgl1`, `libegl1`, `libxkbcommon-x11-0`, `libxcb-cursor0`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-render-util0`, `libxcb-icccm4`, `libnss3`, and `libdbus-1-3` first. The Windows installer is currently **unsigned**, so Windows SmartScreen may show a warning until it is signed with an Authenticode certificate.
+**Requirements:** Windows 10/11, Linux x86_64 (glibc 2.36+, e.g. Debian 12 or Ubuntu 24.04 or newer) with a desktop session, or Android 8.0+ (API 26) on `arm64-v8a`, `armeabi-v7a`, or `x86_64`. On Windows the app displays its interface in an embedded Edge WebView2 window (the WebView2 runtime is included with Windows 11 and current Windows 10) — no external browser window is opened. On Linux the native window uses the bundled Qt WebEngine; if it cannot start, the app falls back to your default browser. On Android the app runs in a native WebView with an embedded local Python server. Pass `--browser` to force browser mode on Windows or Linux. The `.deb` declares the Linux runtime libraries it needs; if you use the portable tarball, install `libgl1`, `libegl1`, `libxkbcommon-x11-0`, `libxcb-cursor0`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-render-util0`, `libxcb-icccm4`, `libnss3`, and `libdbus-1-3` first. The Windows installer is currently **unsigned**, so Windows SmartScreen may show a warning until it is signed with an Authenticode certificate. The Android APK is signed and can be installed directly after allowing installs from your browser or file manager.
 
 ## Features
 
@@ -74,7 +75,7 @@ python app.py          # native desktop window (browser fallback if no webview b
 python server.py       # local server only
 ```
 
-On Linux, install `PySide6` and `QtPy` (`pip install pywebview PySide6 QtPy`) for the native Qt WebEngine window, then run the same commands with `python3`. To build the Linux tarball and `.deb` package, see `pdf-editor/README.md`.
+On Linux, install `PySide6` and `QtPy` (`pip install pywebview PySide6 QtPy`) for the native Qt WebEngine window, then run the same commands with `python3`. To build the Linux tarball and `.deb` package, see `pdf-editor/README.md`. To build the Android APK, see [`android/README.md`](android/README.md) and run `bash android/build_android.sh`.
 
 Then open <http://localhost:8765/> if you started the server only.
 
@@ -95,7 +96,7 @@ Then open <http://localhost:8765/> if you started the server only.
 
 - **Local by default** — the server and desktop app bind to `127.0.0.1`; LAN access is opt-in with `--lan`.
 - **Online features only when used** — translation sends selected text to an online translation service, web-page conversion fetches the URL you enter, and Cloud Drives upload or download only when you use them. Nothing else is uploaded.
-- **Local data** - shared reviews, e-signature requests, phone captures, and cloud account data live under `data/` (or `%LOCALAPPDATA%\PDFStudio\data` for installed Windows builds, `$XDG_DATA_HOME/PDFStudio/data` on Linux). Cloud tokens, client secrets, and WebDAV passwords are encrypted with Windows DPAPI on Windows and a per-user key file (`secret.key`, permissions 0600) with Fernet on Linux when `cryptography` is installed.
+- **Local data** - shared reviews, e-signature requests, phone captures, and cloud account data live under `data/` (or `%LOCALAPPDATA%\PDFStudio\data` for installed Windows builds, `$XDG_DATA_HOME/PDFStudio/data` on Linux, and private app storage on Android). Cloud tokens, client secrets, and WebDAV passwords are encrypted with Windows DPAPI on Windows, or a per-user key file (`secret.key`, permissions 0600) with Fernet on Linux and Android.
 - **Hardening** — input validation and path containment, SSRF protection for URL fetching, allowlist HTML sanitization and a strict Content Security Policy, per-signer e-signature tokens, Host/Origin/JSON request checks, and a safe form-calculation parser.
 - **Upgrading from pre-1.0.0 source builds** — e-signature links created without a signer token must be recreated and resent.
 
@@ -110,12 +111,13 @@ See [`pdf-editor/SECURITY_FIXES.md`](pdf-editor/SECURITY_FIXES.md) for the full 
 ## Project layout
 
 - `pdf-editor/` - application source: local server (`server.py`), launcher (`app.py`), web UI (`index.html`, `js/`, `css/`), vendored libraries, tests, and Windows/Linux build files (`build_portable.bat`, `build_linux.sh`).
-- `.github/workflows/build-linux.yml` - CI workflow that tests, builds, smoke-tests, and packages the Linux builds.
+- `android/` - Android Gradle project (WebView wrapper + Chaquopy embedded Python server) and `build_android.sh`.
+- `.github/workflows/build-linux.yml` and `.github/workflows/build-android.yml` - CI workflows that test and package the Linux and Android builds.
 - `pdf-editor/README.md` - full feature documentation, keyboard shortcuts, architecture, and limitations.
-- `pdf-editor/dist/` - built binaries (`PDFStudio-Setup.exe` and `PDFStudio.exe` for Windows; Linux tarball and `.deb` built by CI).
+- `pdf-editor/dist/` - built binaries (`PDFStudio-Setup.exe` and `PDFStudio.exe` for Windows, `PDFStudio-Android.apk` for Android; Linux tarball and `.deb` built by the Linux script).
 - `pdf-editor/tests/` - Python `unittest` security regression tests.
 
-The UI is built with plain HTML/CSS/JavaScript and vendored libraries (pdf.js, pdf-lib, Tesseract.js, and others), served by a Python standard-library local server. The desktop launcher uses `pywebview` with Edge WebView2 on Windows and Qt WebEngine on Linux; builds are packaged with PyInstaller.
+The UI is built with plain HTML/CSS/JavaScript and vendored libraries (pdf.js, pdf-lib, Tesseract.js, and others), served by a Python standard-library local server. The desktop launcher uses `pywebview` with Edge WebView2 on Windows and Qt WebEngine on Linux; builds are packaged with PyInstaller. The Android app uses a native WebView and an embedded Chaquopy Python runtime.
 
 ## Notes & limitations
 

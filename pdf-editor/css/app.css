@@ -291,7 +291,7 @@ svg.callout-pointer { position: absolute; overflow: visible; pointer-events: non
 .floating-bar input[type="range"] { width: 70px; accent-color: #38bdf8; }
 
 /* ---------- Empty state ---------- */
-#empty-state { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; overflow: auto; }
+#empty-state { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px; overflow: auto; }
 .empty-card { max-width: 620px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 38px 36px 30px; box-shadow: var(--shadow-md); }
 .empty-icon { width: 58px; height: 58px; border-radius: 16px; margin: 0 auto 14px; background: linear-gradient(135deg, #38bdf8, #2563eb); display: grid; place-items: center; color: #fff; box-shadow: 0 8px 22px rgba(37, 99, 235, .35); }
 .empty-icon svg { width: 30px; height: 30px; stroke-width: 1.8; }
@@ -565,11 +565,16 @@ body.large .props-head, .body.large .panel-head { font-size: 12.5px; }
   .brand-name { display: none; }
 }
 @media (max-width: 640px) {
-  #topbar { gap: 2px; padding: 0 6px; }
-  #toolbar { padding: 0 4px; }
+  #topbar { gap: 2px; padding: 0 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #topbar::-webkit-scrollbar { display: none; }
+  #toolbar { padding: 0 4px; -webkit-overflow-scrolling: touch; }
   .modal-overlay { padding: 10px; }
   .modal { max-height: 94vh; }
   .grid-4 { grid-template-columns: 1fr 1fr; }
+  #empty-state { display: block; padding: 12px; }
+  .empty-card { width: auto; max-width: none; margin: 0; padding: 24px 18px 20px; }
+  .empty-card h1 { font-size: 19px; }
+  .empty-card p { font-size: 12.5px; }
 }
 
 /* ---------- Cloud drives ---------- */

@@ -55,6 +55,12 @@ bash build_linux.sh
 
 If the Qt window cannot start, the app falls back to the default browser. The GitHub Actions workflow `.github/workflows/build-linux.yml` runs the tests, builds both packages, and smoke-tests the bundled server and native window under Xvfb.
 
+## Android app
+
+`android/build_android.sh` builds `pdf-editor/dist/PDFStudio-Android.apk`: a native Android WebView app (Android 8.0+, API 26+) with the web interface and a Chaquopy-embedded Python runtime running `server.py` on `127.0.0.1` inside the app. See [`../android/README.md`](../android/README.md) for requirements, signing options, and install steps.
+
+The Android app bundles Python 3.11, `pypdf`, and `cryptography`, supports `arm64-v8a`, `armeabi-v7a`, and `x86_64`, saves exports to Downloads, uses the Android document picker for PDF/image import, and stores app data in private internal storage. It needs no desktop app or internet connection for normal editing.
+
 ## Run from source
 
 Requires Python 3.8+ and a modern browser (Chrome, Edge, Firefox, Safari). To open the native app window from source, also install `pywebview` (`pip install pywebview`), plus `PySide6` and `QtPy` on Linux (`pip install PySide6 QtPy`).
@@ -191,6 +197,8 @@ build_portable.bat  Rebuilds dist\PDFStudio.exe and dist\PDFStudio-Setup.exe (NS
 build_linux.sh      Builds the Linux app, portable tarball and .deb package
 dist/PDFStudio.exe  Self-contained portable Windows app
 dist/PDFStudio-Setup.exe  Windows installer for PDF Studio
+android/            Android Gradle project (WebView + Chaquopy Python server) and build_android.sh
+dist/PDFStudio-Android.apk  Installable Android app built by android/build_android.sh
 css/app.css         Styles
 js/
   utils.js          DOM helpers, formatting, image/canvas utilities
@@ -221,8 +229,8 @@ data/               Runtime data created by the server (reviews, signatures, cap
 ## Data & privacy
 
 - Documents are processed in your browser and by the local server. Translation sends selected text to an online translation service; **Create → Web Page** fetches the URL you enter on the server; Cloud Drives upload/download only when you use them. Nothing else is uploaded. PDF password protection encrypts locally on this computer (the password is used only to encrypt the file and is never stored or transmitted).
-- The local server stores shared-review sessions, e-signature requests, and phone captures under `data/` on this machine. Deleting those folders clears the history.
-- Cloud Drives: connected-account tokens, client secrets and WebDAV passwords are encrypted with Windows DPAPI (bound to your Windows user) on Windows, or a per-user key file with Fernet on Linux when `cryptography` is installed, in `data/cloud_accounts.json`; OAuth sign-in happens in your system browser, so PDF Studio never sees your cloud password. All cloud and OAuth endpoints only answer loopback requests whose `Host` is localhost/127.0.0.1 (blocks DNS-rebinding), reject cross-origin POSTs and non-JSON bodies, and send no wildcard CORS headers, so other websites cannot read your cloud files through the local server. OAuth flows use a single-use random `state` + PKCE `S256` and expire after 15 minutes; the callback page is CSP-locked and no-referrer. WebDAV requires `https://` for non-local servers, refuses credential-in-URL and insecure or cross-host redirects, and rejects `..` paths. Disconnecting an account revokes the token at the provider (Google/Dropbox) and deletes its stored credentials. Synced-folder mode reads and writes only inside the detected or user-added folders, and uploads go through your own cloud sync app.
+- The local server stores shared-review sessions, e-signature requests, and phone captures under `data/` on this machine (or in private app storage on Android). Deleting those folders clears the history.
+- Cloud Drives: connected-account tokens, client secrets and WebDAV passwords are encrypted with Windows DPAPI (bound to your Windows user) on Windows, or a per-user key file with Fernet on Linux and Android when `cryptography` is installed, in `data/cloud_accounts.json`; OAuth sign-in happens in your system browser, so PDF Studio never sees your cloud password. All cloud and OAuth endpoints only answer loopback requests whose `Host` is localhost/127.0.0.1 (blocks DNS-rebinding), reject cross-origin POSTs and non-JSON bodies, and send no wildcard CORS headers, so other websites cannot read your cloud files through the local server. OAuth flows use a single-use random `state` + PKCE `S256` and expire after 15 minutes; the callback page is CSP-locked and no-referrer. WebDAV requires `https://` for non-local servers, refuses credential-in-URL and insecure or cross-host redirects, and rejects `..` paths. Disconnecting an account revokes the token at the provider (Google/Dropbox) and deletes its stored credentials. Synced-folder mode reads and writes only inside the detected or user-added folders, and uploads go through your own cloud sync app.
 - The web-page converter fetches the requested URL server-side and inlines its stylesheets and images; scripts are stripped.
 
 ## Notes and limitations

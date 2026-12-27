@@ -36,8 +36,14 @@ def app_icon():
     return icon + ",0"
 
 
+def _is_android():
+    return sys.platform == "android" or os.environ.get("PDFSTUDIO_ANDROID") == "1"
+
+
 def register_pdf_handler():
     """Register the PDF handler for the current user. Returns True on success."""
+    if _is_android():
+        return False
     if sys.platform.startswith("linux"):
         return _register_linux_handler()
     try:
@@ -108,7 +114,7 @@ def _register_linux_handler():
 
 def open_default_apps_settings():
     """Open Windows Settings on the PDF Studio default-apps page."""
-    if sys.platform.startswith("linux"):
+    if _is_android() or sys.platform.startswith("linux"):
         return False
     uri = "ms-settings:defaultapps?registeredAppUser=" + REGISTERED_NAME
     try:

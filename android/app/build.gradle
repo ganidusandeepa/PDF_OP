@@ -1,0 +1,105 @@
+plugins {
+    id("com.android.application")
+    id("com.chaquo.python")
+}
+
+def pdfStudioRoot = rootProject.file("../pdf-editor")
+def generatedRoot = layout.buildDirectory.dir("generated").get().asFile
+def generatedPythonDir = new File(generatedRoot, "pdfstudioPython")
+def generatedAssetsDir = new File(generatedRoot, "pdfstudioAssets")
+def releaseKeystore = System.getenv("PDFSTUDIO_KEYSTORE")
+def buildPythonCommand = System.getenv("PDFSTUDIO_BUILD_PYTHON") ?: "python3"
+
+tasks.register("syncPythonSources", Copy) {
+    from(pdfStudioRoot) {
+        include("server.py", "cloud_accounts.py", "default_app.py")
+    }
+    into(generatedPythonDir)
+}
+
+tasks.register("syncWebAssets", Copy) {
+    from(pdfStudioRoot) {
+        include(
+            "index.html",
+            "capture.html",
+            "app.png",
+            "app.ico",
+            "README.md",
+            "css/**",
+            "js/**",
+            "vendor/**",
+        )
+    }
+    into(new File(generatedAssetsDir, "web"))
+}
+
+tasks.matching { it.name.contains("Python") && it.name != "syncPythonSources" }.configureEach {
+    dependsOn("syncPythonSources")
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn("syncWebAssets")
+}
+tasks.named("preBuild").configure {
+    dependsOn("syncPythonSources", "syncWebAssets")
+}
+
+android {
+    namespace "com.pdfstudio.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.pdfstudio.app"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("PDFSTUDIO_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("PDFSTUDIO_KEY_ALIAS") ?: "pdfstudio"
+                keyPassword System.getenv("PDFSTUDIO_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += [generatedAssetsDir]
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        buildPython(buildPythonCommand)
+        pip {
+            install("pypdf==7.4.2")
+            install("cryptography")
+        }
+    }
+    sourceSets {
+        getByName("main") {
+            srcDir(generatedPythonDir)
+        }
+    }
+}

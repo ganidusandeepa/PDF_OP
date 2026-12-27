@@ -647,6 +647,11 @@
   } catch (e) {}
 
   async function setDefaultApp() {
+    if (window.PDFStudioAndroid && window.PDFStudioAndroid.openDefaultAppsSettings) {
+      window.PDFStudioAndroid.openDefaultAppsSettings();
+      PDFE.toast('Choose PDF Studio in Android default apps settings');
+      return true;
+    }
     try {
       const res = await fetch('/api/default-app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const data = await res.json();
@@ -776,7 +781,7 @@
       field('Default highlight color', hlRow, 'Used for new highlights.'),
       field('Translation language', transSel, 'Target language for Translate text.'),
       field('Author name', authorInp, 'Shown on annotations and comments.'),
-      field('Default PDF app', el('div', { class: 'field-row' }, [el('button', { class: 'btn sm primary', onclick: () => setDefaultApp() }, [svgIcon('check'), 'Set as default PDF app'])]), /Win/i.test(navigator.platform || '') ? 'Registers PDF Studio for .pdf files and opens Windows Settings where you confirm the switch.' : 'Registers PDF Studio as the default handler for .pdf files.'),
+      field('Default PDF app', el('div', { class: 'field-row' }, [el('button', { class: 'btn sm primary', onclick: () => setDefaultApp() }, [svgIcon('check'), 'Set as default PDF app'])]), window.PDFStudioAndroid ? 'Opens Android Settings where you choose PDF Studio as the default PDF app.' : /Win/i.test(navigator.platform || '') ? 'Registers PDF Studio for .pdf files and opens Windows Settings where you confirm the switch.' : 'Registers PDF Studio as the default handler for .pdf files.'),
     );
     t.addPane('defaults', defaultsPane);
 

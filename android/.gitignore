@@ -1,0 +1,7 @@
+# Android signing and Gradle build artifacts are not committed.
+android/.gradle/
+android/local.properties
+android/**/build/
+android/*.jks
+android/*.keystore
+android/keystore.properties

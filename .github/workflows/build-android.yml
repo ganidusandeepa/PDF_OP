@@ -1,0 +1,62 @@
+name: Build Android
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run security regression tests
+        working-directory: pdf-editor
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Build Android APK
+        env:
+          PDFSTUDIO_BUILD_PYTHON: python3
+        run: bash android/build_android.sh
+
+      - name: Verify APK metadata and signature
+        run: |
+          set -euo pipefail
+          APK=pdf-editor/dist/PDFStudio-Android.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+
+      - name: Upload Android package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfstudio-android
+          if-no-files-found: warn
+          path: pdf-editor/dist/PDFStudio-Android.apk

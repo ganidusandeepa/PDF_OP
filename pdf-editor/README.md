@@ -37,7 +37,7 @@ To rebuild the executables after changing the app, run `build_portable.bat` (nee
 
 ## Linux app and packages
 
-`build_linux.sh` builds the same app for Linux (x86_64) using PyInstaller and packages two outputs in `dist/`:
+`build_linux.sh` builds the same app for Linux (x86_64, glibc 2.36+) using PyInstaller and packages two outputs in `dist/`:
 
 - `PDFStudio-Linux-x86_64.tar.gz` - extract and run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if the folder is read-only.
 - `pdfstudio_1.0.0_amd64.deb` - installs to `/opt/pdfstudio`, adds the `pdfstudio` command and a desktop entry (including `.pdf` MIME association), and stores runtime data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`).

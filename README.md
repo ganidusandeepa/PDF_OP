@@ -2,7 +2,7 @@
 
 **A local-first PDF editor, converter, OCR tool, and e-signature workspace for Windows.**
 
-PDF Studio combines a complete browser-based PDF workbench with a small local Python server and a native desktop window (via WebView2). View, review, edit, create, convert, organize, compress, OCR, fill, sign, and collaborate on PDFs — with no account and no build step. Documents stay on your computer unless you use an online feature (translation, web-page conversion, or Cloud Drives).
+PDF Studio is a complete desktop app for working with PDFs. It opens in its own native Windows window and lets you view, review, edit, create, convert, organize, compress, OCR, fill, sign, protect, and collaborate on documents — with no account and no internet connection required for normal editing. Documents stay on your computer unless you use an online feature (translation, web-page conversion, or Cloud Drives).
 
 [Download the latest release](https://github.com/Pramudithapasanjith/PDF_Studio/releases/latest) · [Full documentation](pdf-editor/README.md)
 
@@ -13,28 +13,62 @@ PDF Studio combines a complete browser-based PDF workbench with a small local Py
 | `PDFStudio-Setup.exe` | Windows setup installer for the current user (no administrator rights needed). Installs to `%LOCALAPPDATA%\Programs\PDF Studio`, creates Desktop and Start Menu shortcuts, and registers an uninstaller. |
 | `PDFStudio.exe` | Portable one-file app. Runtime data is stored in a `PDFStudio-data` folder beside the exe, or in `%LOCALAPPDATA%\PDFStudio\data` if that folder is read-only. |
 
-Requirements: Windows 10/11 with the Edge WebView2 runtime (the app falls back to your default browser if it is missing). Both binaries are currently **unsigned**, so Windows SmartScreen may show a warning until they are signed with an Authenticode certificate.
+**Requirements:** Windows 10/11. The app displays its interface in an embedded Edge WebView2 window (the WebView2 runtime is included with Windows 11 and current Windows 10) — no external browser window is opened. If WebView2 is unavailable, the app falls back to your default browser; pass `--browser` to force that mode. Both binaries are currently **unsigned**, so Windows SmartScreen may show a warning until they are signed with an Authenticode certificate.
 
 ## Features
 
-- **View & review** — continuous, single-page, and two-page layouts; zoom, thumbnails, bookmarks, search with highlighting, read-aloud, and accessibility options. Add highlights, underlines, notes, freehand drawings, shapes, callouts, links, and images, and save them as real PDF objects.
-- **Edit & organize** — edit text and images directly in the PDF, reorder/rotate/delete/duplicate/extract pages, add headers and footers, Bates numbering, watermarks, links, and bookmarks.
-- **Create & convert** — create PDFs from Office files, images, text/HTML, or a live web page; combine multiple files; export to Word, Excel, PowerPoint, images, RTF, HTML, or plain text.
-- **Scan & OCR** — import scans, build PDFs from phone photos, and add a searchable text layer with bundled Tesseract OCR (English).
-- **Forms & fill** — build forms with text fields, checkboxes, dropdowns, radio groups, and calculation fields; fill forms and save AcroForm values into the PDF.
-- **Sign & e-signature tracking** — draw or type a signature and save it into the PDF; send per-signer links with status tracking (sent / viewed / signed) and an audit trail.
-- **Compress & protect** — rasterizing compression, plus AES-256, AES-128, and RC4-128 password protection with permissions.
-- **Translate** — translate selected PDF or OCR text through an online translation service.
-- **Cloud drives** — connect WebDAV/Nextcloud, Google Drive, Dropbox, or OneDrive directly, or browse folders synced by your desktop cloud app. Tokens and passwords are encrypted with Windows DPAPI.
-- **Customize** — themes (Light, Dark, System, Sepia, Midnight, Ocean), accent colors, interface scale, accessibility options, layout defaults, and keyboard shortcuts.
+### View & review
+- Continuous, single-page, two-page, and two-page-with-cover layouts; zoom, fit-width, fit-page, page thumbnails, and outline/bookmarks panel.
+- Search with highlighted matches, read-aloud, and accessibility toggles (high contrast, larger text).
+- Annotations: highlight, underline, strikethrough, sticky notes, freehand drawing, shapes (rectangle, ellipse, line, arrow), text boxes, callouts with pointers, hyperlinks, and inserted images.
+- Select, move, resize, rotate, restyle, duplicate, delete, and nudge annotations; undo/redo history. Annotations, notes, links, and bookmarks are saved as real PDF objects that other readers can see.
+
+### Edit, create & organize
+- **Direct text editing** — click text on a page to edit it in place. The original text is replaced in the PDF content stream, preserving font, size, color, and rotation; standard PDF fonts and bundled DejaVu fonts are matched.
+- **Direct image editing** — click an embedded image to replace, crop, resize, rotate, or remove it directly in the PDF content.
+- **Create PDFs** — build PDFs from Office files (`.docx`, `.xlsx`/`.csv`, `.pptx`), images, text/HTML, or a live web page.
+- **Combine files** — merge PDFs, Office files, images, and text into one ordered PDF, optionally appending to the open document.
+- **Export** — save the open document as Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), PNG images (`.zip`), rich text (`.rtf`), HTML, or plain text.
+- **Pages** — reorder by drag, rotate, delete, duplicate, extract, and insert blank pages.
+- **Extras** — headers and footers with page-number tokens, Bates numbering, watermarks (text, opacity, angle, color, tile/repeat), hyperlinks, and bookmarks.
+
+### Translate
+- Select text in a PDF or OCR output to open the Translate dialog for that text.
+- Supports Auto-detect plus 28 languages, swap languages, copy result, and Ctrl+Enter to translate; OCR results can be translated directly. Translation uses an online service and requires internet.
+
+### Scan & OCR
+- Import scans or phone photos, crop/rotate them, and build a PDF.
+- OCR with bundled Tesseract (WASM worker, English language data) adds an invisible, searchable text layer over scanned pages.
+
+### Forms & fill
+- Form builder with text fields, checkboxes, dropdowns, radio groups, and calculation fields (expressions such as `qty * price`).
+- Fill mode for completing forms; field values and calculation order are saved into the PDF as AcroForm fields.
+
+### Sign & e-signature tracking
+- Draw or type a signature, place it on a page, and save it into the PDF.
+- Send for signature by placing signature and date fields and sharing per-signer links. Signers review, consent, and sign; the tracker shows sent / viewed / signed status and an audit trail.
+
+### Compress & protect
+- **Compress** — rasterize pages to JPEG at a chosen quality/DPI, optionally in grayscale, with honest before/after size reporting.
+- **Password protection** — set an open password, optional owner password, AES-256, AES-128, or RC4-128 encryption, and permissions for printing, copying, editing, and annotations/forms. Encryption runs locally; passwords are never stored or sent anywhere. Protected PDFs prompt for a password when opened.
+
+### Collaborate, capture & cloud
+- **Shared review** — share a review link (`/r/<id>`) where participants join with a name, add comments and threaded replies, and see annotations sync live.
+- **Phone capture** — scan modal shows a QR code for `/capture/<id>`; a phone on the same network can take a photo that arrives live in the desktop session and can become a PDF page.
+- **Cloud drives** — connect WebDAV/Nextcloud, Google Drive, Dropbox, or OneDrive directly (OAuth 2.0 + PKCE) or browse folders synced by your desktop cloud app. Open files, save to cloud, upload files, and create folders. OAuth tokens, client secrets, and WebDAV passwords are encrypted with Windows DPAPI, and cloud endpoints answer loopback requests only.
+
+### Customize
+- **Customize & Settings** tabs: Appearance, Layout & defaults, Accessibility, Read aloud, and Shortcuts.
+- Themes (Light, Dark, System, Sepia, Midnight, Ocean), eight accent-color presets or a custom color, interface scale (85%–125%), compact/larger text, high contrast, hide tool labels/status bar, and page background options.
+- Defaults for new documents (layout, zoom, startup sidebar, highlight color, translation language, author name), all saved on this computer with a reset-to-defaults option.
 
 ## Run from source
 
-Requires Python 3.8+ and a modern browser. Install `pywebview` (`pip install pywebview`) to open the native app window from source.
+Requires Python 3.8+. Install `pywebview` (`pip install pywebview`) to open the native desktop window from source; the standard-library server can also be run on its own.
 
 ```powershell
 cd pdf-editor
-python app.py          # native app window (falls back to browser)
+python app.py          # native desktop window (browser fallback if WebView2 is unavailable)
 python server.py       # local server only
 ```
 
@@ -75,6 +109,8 @@ See [`pdf-editor/SECURITY_FIXES.md`](pdf-editor/SECURITY_FIXES.md) for the full 
 - `pdf-editor/README.md` — full feature documentation, keyboard shortcuts, architecture, and limitations.
 - `pdf-editor/dist/` — built Windows binaries (`PDFStudio-Setup.exe` and `PDFStudio.exe`).
 - `pdf-editor/tests/` — Python `unittest` security regression tests.
+
+The UI is built with plain HTML/CSS/JavaScript and vendored libraries (pdf.js, pdf-lib, Tesseract.js, and others), served by a Python standard-library local server. The desktop launcher uses `pywebview` with Edge WebView2; Windows executables are packaged with PyInstaller.
 
 ## Notes & limitations
 

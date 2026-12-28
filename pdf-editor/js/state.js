@@ -1,4 +1,4 @@
-/* PDF Studio — document state, history, and PDF save pipeline */
+/* PDF OP — document state, history, and PDF save pipeline */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

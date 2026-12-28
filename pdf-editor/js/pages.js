@@ -1,4 +1,4 @@
-/* PDF Studio — page organizer: reorder, rotate, delete, duplicate, extract, split, insert */
+/* PDF OP — page organizer: reorder, rotate, delete, duplicate, extract, split, insert */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

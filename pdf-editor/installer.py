@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""PDF Studio installer and uninstaller.
+"""PDF OP installer and uninstaller.
 
 Built with PyInstaller as PDFStudio-Setup.exe (embeds PDFStudio.exe).
-Installs per-user to %LOCALAPPDATA%\\Programs\\PDF Studio, creates Desktop
+Installs per-user to %LOCALAPPDATA%\\Programs\\PDF OP, creates Desktop
 and Start Menu shortcuts, and registers an uninstall entry in Settings > Apps.
-The same executable, copied to the install folder as "Uninstall PDF Studio.exe",
+The same executable, copied to the install folder as "Uninstall PDF OP.exe",
 removes everything again.
 """
 
@@ -17,9 +17,9 @@ import threading
 import time
 import winreg
 
-APP_NAME = "PDF Studio"
-APP_EXE = "PDF Studio.exe"
-UNINSTALLER = "Uninstall PDF Studio.exe"
+APP_NAME = "PDF OP"
+APP_EXE = "PDF OP.exe"
+UNINSTALLER = "Uninstall PDF OP.exe"
 VERSION = "1.1.0"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFStudio"
 CREATE_NO_WINDOW = 0x08000000
@@ -138,7 +138,7 @@ def do_install(progress=None):
         if progress:
             progress(msg)
 
-    step("Closing any running PDF Studio…")
+    step("Closing any running PDF OP…")
     kill_running()
     time.sleep(0.4)
 
@@ -147,7 +147,7 @@ def do_install(progress=None):
     target_exe = os.path.join(target_dir, APP_EXE)
     uninstaller_exe = os.path.join(target_dir, UNINSTALLER)
 
-    step("Copying PDF Studio…")
+    step("Copying PDF OP…")
     src_exe = resource("PDFStudio.exe")
     if not os.path.isfile(src_exe):
         raise RuntimeError("Installer is missing its application files.")
@@ -176,7 +176,7 @@ def do_uninstall(remove_data=False, progress=None):
         if progress:
             progress(msg)
 
-    step("Closing PDF Studio…")
+    step("Closing PDF OP…")
     kill_running()
     time.sleep(0.4)
 
@@ -220,7 +220,7 @@ def run_installer_ui():
 
     q = queue.Queue()
     root = tk.Tk()
-    root.title("PDF Studio Setup")
+    root.title("PDF OP Setup")
     root.configure(bg="#f1f5f9")
     root.resizable(False, False)
     try:
@@ -236,13 +236,13 @@ def run_installer_ui():
     header = tk.Frame(root, bg="#0f172a", height=84)
     header.pack(fill="x")
     header.pack_propagate(False)
-    tk.Label(header, text="PDF Studio", font=("Segoe UI", 20, "bold"), fg="white", bg="#0f172a").pack(anchor="w", padx=24, pady=(14, 0))
+    tk.Label(header, text="PDF OP", font=("Segoe UI", 20, "bold"), fg="white", bg="#0f172a").pack(anchor="w", padx=24, pady=(14, 0))
     tk.Label(header, text=f"Version {VERSION}  ·  PDF editor, converter, OCR, forms & e-sign", font=("Segoe UI", 9), fg="#94a3b8", bg="#0f172a").pack(anchor="w", padx=24)
 
     body = tk.Frame(root, bg="#f1f5f9")
     body.pack(fill="both", expand=True, padx=24, pady=16)
 
-    status = tk.Label(body, text="Install PDF Studio for your user account.", font=("Segoe UI", 11, "bold"), fg="#0f172a", bg="#f1f5f9")
+    status = tk.Label(body, text="Install PDF OP for your user account.", font=("Segoe UI", 11, "bold"), fg="#0f172a", bg="#f1f5f9")
     status.pack(anchor="w")
     tk.Label(body, text=install_dir(), font=("Consolas", 9), fg="#475569", bg="#f1f5f9").pack(anchor="w", pady=(4, 0))
     tk.Label(body, text="Adds Desktop and Start Menu shortcuts. No administrator rights needed.", font=("Segoe UI", 9), fg="#64748b", bg="#f1f5f9").pack(anchor="w", pady=(2, 0))
@@ -288,9 +288,9 @@ def run_installer_ui():
                 elif kind == "ok":
                     bar.stop()
                     state["exe"] = val
-                    status.config(text="PDF Studio is installed.")
+                    status.config(text="PDF OP is installed.")
                     detail.config(text="Launch it now, or from the Desktop / Start Menu shortcut.", fg="#16a34a")
-                    install_btn.config(text="Launch PDF Studio", state="normal", command=launch)
+                    install_btn.config(text="Launch PDF OP", state="normal", command=launch)
                     cancel_btn.config(text="Finish", state="normal", command=root.destroy)
                 elif kind == "err":
                     bar.stop()
@@ -325,7 +325,7 @@ def run_uninstaller_ui():
 
     q = queue.Queue()
     root = tk.Tk()
-    root.title("Uninstall PDF Studio")
+    root.title("Uninstall PDF OP")
     root.configure(bg="#f1f5f9")
     root.resizable(False, False)
     try:
@@ -341,15 +341,15 @@ def run_uninstaller_ui():
     header = tk.Frame(root, bg="#0f172a", height=72)
     header.pack(fill="x")
     header.pack_propagate(False)
-    tk.Label(header, text="Uninstall PDF Studio", font=("Segoe UI", 16, "bold"), fg="white", bg="#0f172a").pack(anchor="w", padx=24, pady=(20, 0))
+    tk.Label(header, text="Uninstall PDF OP", font=("Segoe UI", 16, "bold"), fg="white", bg="#0f172a").pack(anchor="w", padx=24, pady=(20, 0))
 
     body = tk.Frame(root, bg="#f1f5f9")
     body.pack(fill="both", expand=True, padx=24, pady=16)
-    status = tk.Label(body, text="Remove PDF Studio from your computer?", font=("Segoe UI", 11, "bold"), fg="#0f172a", bg="#f1f5f9")
+    status = tk.Label(body, text="Remove PDF OP from your computer?", font=("Segoe UI", 11, "bold"), fg="#0f172a", bg="#f1f5f9")
     status.pack(anchor="w")
     keep = tk.BooleanVar(value=False)
     tk.Checkbutton(
-        body, text="Also delete my PDF Studio data (reviews, e-signatures, captures, settings)",
+        body, text="Also delete my PDF OP data (reviews, e-signatures, captures, settings)",
         variable=keep, bg="#f1f5f9", fg="#334155", activebackground="#f1f5f9",
         font=("Segoe UI", 9), wraplength=420, justify="left",
     ).pack(anchor="w", pady=(10, 0))
@@ -386,7 +386,7 @@ def run_uninstaller_ui():
                 elif kind == "ok":
                     bar.stop()
                     result["dir"] = val
-                    status.config(text="PDF Studio has been removed.")
+                    status.config(text="PDF OP has been removed.")
                     detail.config(text="", fg="#16a34a")
                     un_btn.pack_forget()
                     cancel_btn.config(text="Close", state="normal", command=root.destroy)

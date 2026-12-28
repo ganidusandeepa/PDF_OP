@@ -1,4 +1,4 @@
-/* PDF Studio — direct text editing and image editing (in-place, content-stream based) */
+/* PDF OP — direct text editing and image editing (in-place, content-stream based) */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

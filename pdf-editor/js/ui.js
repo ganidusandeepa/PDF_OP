@@ -1,4 +1,4 @@
-/* PDF Studio — UI glue: modals, tabs, menus, toolbar, panels, shortcuts */
+/* PDF OP — UI glue: modals, tabs, menus, toolbar, panels, shortcuts */
 (function () {
   'use strict';
   const PDFE = window.PDFE;
@@ -267,8 +267,8 @@
         { label: 'Customize & settings', icon: 'palette', action: () => PDFE.extras.openAccessibility() },
         { label: 'Keyboard shortcuts', icon: 'info', action: () => PDFE.extras.openAccessibility() },
         { sep: true },
-        { label: 'About PDF Studio', icon: 'sparkle', action: () => {
-          const m = modal({ title: 'About PDF Studio', icon: 'sparkle', width: 'narrow' });
+        { label: 'About PDF OP', icon: 'sparkle', action: () => {
+          const m = modal({ title: 'About PDF OP', icon: 'sparkle', width: 'narrow' });
           m.body.appendChild(el('div', { style: { lineHeight: '1.6', fontSize: '13px' } }, [
             el('p', { style: { marginTop: '0' }, text: 'A complete PDF workspace that runs in your browser. View, annotate, edit text and images, organize pages, OCR scans, build and fill forms, sign, share for review and convert to and from Office formats.' }),
             el('p', { text: 'Your documents stay on this machine. The optional local server (server.py) adds shared review links, e-signature tracking, phone camera capture and web page fetching.' }),

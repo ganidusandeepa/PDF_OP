@@ -1,4 +1,4 @@
-/* PDF Studio — password protection: encrypt on save, remove password, prompt for password on open */
+/* PDF OP — password protection: encrypt on save, remove password, prompt for password on open */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

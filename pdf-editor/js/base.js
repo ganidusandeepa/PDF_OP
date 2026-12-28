@@ -1,4 +1,4 @@
-/* PDF Studio — ensure shared review/sign links resolve assets from the app root. */
+/* PDF OP — ensure shared review/sign links resolve assets from the app root. */
 (function () {
   'use strict';
   if (/^\/(r|s)\//.test(location.pathname)) {

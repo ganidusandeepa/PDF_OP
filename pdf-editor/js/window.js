@@ -1,4 +1,4 @@
-/* PDF Studio — custom window controls for the Windows desktop app */
+/* PDF OP — custom window controls for the Windows desktop app */
 (function () {
   'use strict';
 

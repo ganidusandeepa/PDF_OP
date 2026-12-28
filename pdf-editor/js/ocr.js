@@ -1,4 +1,4 @@
-/* PDF Studio — OCR (tesseract.js) and Scan to PDF (camera, phone, import) */
+/* PDF OP — OCR (tesseract.js) and Scan to PDF (camera, phone, import) */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

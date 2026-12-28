@@ -1,4 +1,4 @@
-# PDF Studio
+# PDF OP
 
 A complete, browser-based PDF editor that runs locally. View, review, edit, create, convert, organize, compress, OCR, fill, sign, and collaborate on PDFs — no build step, no required account, and documents stay on your computer unless you use an online feature (translation, web-page conversion, or Cloud Drives).
 
@@ -6,14 +6,14 @@ Everything is plain HTML/CSS/JavaScript with vendored libraries, served by a sma
 
 ## Install as a Windows app
 
-`dist\PDFStudio-Setup.exe` is a standard Windows installer wizard (NSIS) that installs PDF Studio as a normal per-user application — no administrator rights needed. The wizard walks through:
+`dist\PDFStudio-Setup.exe` is a standard Windows installer wizard (NSIS) that installs PDF OP as a normal per-user application — no administrator rights needed. The wizard walks through:
 
-1. **Welcome** → **Choose Install Location** (defaults to `%LOCALAPPDATA%\Programs\PDF Studio`, with Browse…),
+1. **Welcome** → **Choose Install Location** (defaults to `%LOCALAPPDATA%\Programs\PDF OP`, with Browse…),
 2. **Choose Components** — Desktop shortcut and Start Menu shortcut (both on by default),
 3. **Installing** — copies the app, writes the uninstaller, registers it in Windows Settings → Apps → Installed apps,
-4. **Finish** — with a **Launch PDF Studio** checkbox.
+4. **Finish** — with a **Launch PDF OP** checkbox.
 
-It also adds an **Uninstall PDF Studio** shortcut to the Start Menu. Uninstalling removes the app, shortcuts and registry entry, and asks whether to also delete your PDF Studio data (silent uninstall keeps the data).
+It also adds an **Uninstall PDF OP** shortcut to the Start Menu. Uninstalling removes the app, shortcuts and registry entry, and asks whether to also delete your PDF OP data (silent uninstall keeps the data).
 
 The installed app opens in its own native desktop window (title bar, taskbar icon, no browser tabs or address bar) using the Edge WebView2 runtime that ships with Windows 11 and current Windows 10. Only one window runs at a time — launching the shortcut again brings the open window to the front. Closing the window stops the local server and exits.
 
@@ -23,7 +23,7 @@ Installed-app data (shared reviews, e-signature requests, phone captures, window
 
 `dist\PDFStudio.exe` is the same app as a self-contained portable executable — no Python or install needed. Double-click it and it:
 
-1. starts the local PDF Studio server (picks the next free port if 8765 is busy),
+1. starts the local PDF OP server (picks the next free port if 8765 is busy),
 2. opens the app in its own native desktop window (title bar, taskbar icon, no browser tabs or address bar),
 3. closing the window stops the server and exits the app.
 
@@ -191,12 +191,12 @@ installer.nsi       NSIS installer script (standard setup wizard + uninstaller)
 installer.py        Fallback installer / uninstaller (used when NSIS is not installed)
 app.ico             Application icon (Windows)
 app.png             Application icon (Linux window/desktop)
-version_app.txt     Windows version metadata for PDF Studio.exe
+version_app.txt     Windows version metadata for PDF OP.exe
 version_setup.txt   Windows version metadata for the fallback installer
 build_portable.bat  Rebuilds dist\PDFStudio.exe and dist\PDFStudio-Setup.exe (NSIS, or PyInstaller fallback)
 build_linux.sh      Builds the Linux app, portable tarball and .deb package
 dist/PDFStudio.exe  Self-contained portable Windows app
-dist/PDFStudio-Setup.exe  Windows installer for PDF Studio
+dist/PDFStudio-Setup.exe  Windows installer for PDF OP
 android/            Android Gradle project (WebView + Chaquopy Python server) and build_android.sh
 dist/PDFStudio-Android.apk  Installable Android app built by android/build_android.sh
 css/app.css         Styles
@@ -230,7 +230,7 @@ data/               Runtime data created by the server (reviews, signatures, cap
 
 - Documents are processed in your browser and by the local server. Translation sends selected text to an online translation service; **Create → Web Page** fetches the URL you enter on the server; Cloud Drives upload/download only when you use them. Nothing else is uploaded. PDF password protection encrypts locally on this computer (the password is used only to encrypt the file and is never stored or transmitted).
 - The local server stores shared-review sessions, e-signature requests, and phone captures under `data/` on this machine (or in private app storage on Android). Deleting those folders clears the history.
-- Cloud Drives: connected-account tokens, client secrets and WebDAV passwords are encrypted with Windows DPAPI (bound to your Windows user) on Windows, or a per-user key file with Fernet on Linux and Android when `cryptography` is installed, in `data/cloud_accounts.json`; OAuth sign-in happens in your system browser, so PDF Studio never sees your cloud password. All cloud and OAuth endpoints only answer loopback requests whose `Host` is localhost/127.0.0.1 (blocks DNS-rebinding), reject cross-origin POSTs and non-JSON bodies, and send no wildcard CORS headers, so other websites cannot read your cloud files through the local server. OAuth flows use a single-use random `state` + PKCE `S256` and expire after 15 minutes; the callback page is CSP-locked and no-referrer. WebDAV requires `https://` for non-local servers, refuses credential-in-URL and insecure or cross-host redirects, and rejects `..` paths. Disconnecting an account revokes the token at the provider (Google/Dropbox) and deletes its stored credentials. Synced-folder mode reads and writes only inside the detected or user-added folders, and uploads go through your own cloud sync app.
+- Cloud Drives: connected-account tokens, client secrets and WebDAV passwords are encrypted with Windows DPAPI (bound to your Windows user) on Windows, or a per-user key file with Fernet on Linux and Android when `cryptography` is installed, in `data/cloud_accounts.json`; OAuth sign-in happens in your system browser, so PDF OP never sees your cloud password. All cloud and OAuth endpoints only answer loopback requests whose `Host` is localhost/127.0.0.1 (blocks DNS-rebinding), reject cross-origin POSTs and non-JSON bodies, and send no wildcard CORS headers, so other websites cannot read your cloud files through the local server. OAuth flows use a single-use random `state` + PKCE `S256` and expire after 15 minutes; the callback page is CSP-locked and no-referrer. WebDAV requires `https://` for non-local servers, refuses credential-in-URL and insecure or cross-host redirects, and rejects `..` paths. Disconnecting an account revokes the token at the provider (Google/Dropbox) and deletes its stored credentials. Synced-folder mode reads and writes only inside the detected or user-added folders, and uploads go through your own cloud sync app.
 - The web-page converter fetches the requested URL server-side and inlines its stylesheets and images; scripts are stripped.
 
 ## Notes and limitations

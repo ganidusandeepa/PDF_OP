@@ -1,4 +1,4 @@
-/* PDF Studio — Cloud Drives: direct cloud accounts (Google Drive, Dropbox, OneDrive, WebDAV) and synced local folders — browse, open, save and upload */
+/* PDF OP — Cloud Drives: direct cloud accounts (Google Drive, Dropbox, OneDrive, WebDAV) and synced local folders — browse, open, save and upload */
 (function () {
   'use strict';
   const PDFE = window.PDFE;
@@ -212,7 +212,7 @@
       function showConnectButton() {
         statusBox.innerHTML = '';
         statusBox.appendChild(el('button', { class: 'btn primary', onclick: startOAuth }, [svgIcon('cloud'), 'Connect with ' + k.name]));
-        statusBox.appendChild(el('div', { class: 'cloud-connect-hint', text: 'A browser tab opens for sign-in. PDF Studio never sees your password.' }));
+        statusBox.appendChild(el('div', { class: 'cloud-connect-hint', text: 'A browser tab opens for sign-in. PDF OP never sees your password.' }));
         statusBox.appendChild(el('button', { class: 'btn ghost sm', onclick: showSetupForm }, 'Use a different client ID'));
       }
 
@@ -630,7 +630,7 @@
         return;
       }
       if (!openable) {
-        PDFE.toast('This file type cannot be opened in PDF Studio.', 'warn');
+        PDFE.toast('This file type cannot be opened in PDF OP.', 'warn');
         return;
       }
       openEntry(entry);

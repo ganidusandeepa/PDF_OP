@@ -1,4 +1,4 @@
-/* PDF Studio — application bootstrap */
+/* PDF OP — application bootstrap */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

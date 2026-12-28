@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PDF Studio local server.
+"""PDF OP local server.
 
 Serves the web app and provides the small backend needed for features that
 cannot live in a single browser tab:
@@ -968,7 +968,7 @@ class Handler(BaseHTTPRequestHandler):
         title = "Connected" if ok else "Sign-in problem"
         color = "#16a34a" if ok else "#dc2626"
         page = (
-            "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + title + " — PDF Studio</title>"
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + title + " — PDF OP</title>"
             "<style>body{font-family:'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}"
             ".card{background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.15);padding:34px 38px;max-width:460px;text-align:center}"
             "h1{font-size:20px;margin:0 0 10px;color:" + color + "}p{font-size:14px;line-height:1.55;color:#334155;margin:0 0 18px}"
@@ -1709,7 +1709,7 @@ def make_server(host, port):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="PDF Studio local server")
+    ap = argparse.ArgumentParser(description="PDF OP local server")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--host", default=None, help="bind address (default 127.0.0.1)")
     ap.add_argument("--lan", action="store_true", help="listen on all interfaces for phone capture / LAN review links")
@@ -1722,7 +1722,7 @@ def main():
         print(f"Could not listen on port {args.port}: {e}")
         print("Try another port, e.g.  python server.py --port 8766")
         sys.exit(1)
-    print("PDF Studio running:")
+    print("PDF OP running:")
     print(f"  Local:   http://localhost:{args.port}/")
     if host == "0.0.0.0":
         for ip in lan_ips():

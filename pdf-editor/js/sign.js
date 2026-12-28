@@ -1,4 +1,4 @@
-/* PDF Studio — signatures, Fill & Sign, send for e-signature, signer view, tracking */
+/* PDF OP — signatures, Fill & Sign, send for e-signature, signer view, tracking */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

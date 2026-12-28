@@ -1,4 +1,4 @@
-/* PDF Studio — shared utilities */
+/* PDF OP — shared utilities */
 (function () {
   'use strict';
   const PDFE = window.PDFE = window.PDFE || {};

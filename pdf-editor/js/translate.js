@@ -1,4 +1,4 @@
-/* PDF Studio — translate selected text (PDF text layer or OCR text) via the local server */
+/* PDF OP — translate selected text (PDF text layer or OCR text) via the local server */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

@@ -1,4 +1,4 @@
-/* PDF Studio — local server API client (shared reviews, e-signatures, capture, proxy) */
+/* PDF OP — local server API client (shared reviews, e-signatures, capture, proxy) */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

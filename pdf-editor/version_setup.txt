@@ -12,13 +12,13 @@ VSVersionInfo(
   kids=[
     StringFileInfo([
       StringTable('040904B0', [
-        StringStruct('CompanyName', 'PDF Studio'),
-        StringStruct('FileDescription', 'PDF Studio Setup'),
+        StringStruct('CompanyName', 'PDF OP'),
+        StringStruct('FileDescription', 'PDF OP Setup'),
         StringStruct('FileVersion', '1.1.0'),
         StringStruct('InternalName', 'PDFStudio-Setup'),
-        StringStruct('LegalCopyright', 'PDF Studio'),
+        StringStruct('LegalCopyright', 'PDF OP'),
         StringStruct('OriginalFilename', 'PDFStudio-Setup.exe'),
-        StringStruct('ProductName', 'PDF Studio'),
+        StringStruct('ProductName', 'PDF OP'),
         StringStruct('ProductVersion', '1.1.0')
       ])
     ]),

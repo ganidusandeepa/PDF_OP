@@ -1,4 +1,4 @@
-/* PDF Studio — shared reviews: share links, threaded comments, live annotation sync */
+/* PDF OP — shared reviews: share links, threaded comments, live annotation sync */
 (function () {
   'use strict';
   const PDFE = window.PDFE;
@@ -95,7 +95,7 @@
       const modal = PDFE.ui.modal({ title: 'Share for Review', icon: 'share', width: 'wide' });
       modal.body.appendChild(el('div', { class: 'callout-info warn', style: { marginBottom: '12px' } }, [svgIcon('info'), el('span', { text: 'Shared reviews need the local server. Start it from the project folder, then reload this page:' })]));
       modal.body.appendChild(el('pre', { style: { background: 'var(--panel-2)', border: '1px solid var(--line)', borderRadius: '8px', padding: '10px 12px', fontSize: '12.5px', margin: '0 0 10px' }, text: 'python server.py' }));
-      modal.body.appendChild(el('div', { class: 'prop-hint', text: 'Everything else in PDF Studio works without the server. With the server running you get share links, live comments, threaded replies, e-signature tracking and phone camera capture.' }));
+      modal.body.appendChild(el('div', { class: 'prop-hint', text: 'Everything else in PDF OP works without the server. With the server running you get share links, live comments, threaded replies, e-signature tracking and phone camera capture.' }));
       modal.footer.appendChild(el('button', { class: 'btn primary', text: 'Got it', onclick: modal.close }));
       return;
     }

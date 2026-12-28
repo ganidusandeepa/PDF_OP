@@ -1,6 +1,6 @@
 # Security fixes applied
 
-Fixes applied to this source copy for the issues found in the PDF Studio installer review.
+Fixes applied to this source copy for the issues found in the PDF OP installer review.
 
 ## Fixed
 

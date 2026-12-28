@@ -1,4 +1,4 @@
-/* PDF Studio — export PDFs to Word, Excel, PowerPoint, images, RTF, HTML and text */
+/* PDF OP — export PDFs to Word, Excel, PowerPoint, images, RTF, HTML and text */
 (function () {
   'use strict';
   const PDFE = window.PDFE;
@@ -196,7 +196,7 @@
     await PDFE.loadLib('pptxgen');
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_16x9';
-    pptx.author = state.author || 'PDF Studio';
+    pptx.author = state.author || 'PDF OP';
     pptx.title = baseName();
     const slideW = 13.333, slideH = 7.5;
     for (const p of pages) {

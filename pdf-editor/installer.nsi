@@ -1,15 +1,15 @@
-; PDF Studio installer (NSIS / Modern UI 2)
-; Per-user install: %LOCALAPPDATA%\Programs\PDF Studio
+; PDF OP installer (NSIS / Modern UI 2)
+; Per-user install: %LOCALAPPDATA%\Programs\PDF OP
 ; Build: makensis installer.nsi   (expects dist\PDFStudio.exe to exist)
 
 Unicode True
 RequestExecutionLevel user
 ManifestDPIAware true
 
-!define APP_NAME "PDF Studio"
+!define APP_NAME "PDF OP"
 !define APP_VERSION "1.1.0"
-!define APP_EXE "PDF Studio.exe"
-!define UNINSTALLER "Uninstall PDF Studio.exe"
+!define APP_EXE "PDF OP.exe"
+!define UNINSTALLER "Uninstall PDF OP.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFStudio"
 
 Name "${APP_NAME}"

@@ -46,7 +46,7 @@ jobs:
             }
             if (-not $ok) { throw "headless smoke test failed: server did not start" }
             $index = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8799/ -TimeoutSec 5).Content
-            if ($index -notmatch "PDF Studio") { throw "index.html missing PDF Studio" }
+            if ($index -notmatch "PDF OP") { throw "index.html missing PDF OP" }
             $extras = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8799/js/extras.js -TimeoutSec 5).Content
             if ($extras -notmatch "'anime'") { throw "Anime theme missing from bundled JS" }
             $css = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8799/css/app.css -TimeoutSec 5).Content

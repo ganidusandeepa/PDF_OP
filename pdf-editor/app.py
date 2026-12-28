@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""PDF Studio portable app launcher.
+"""PDF OP portable app launcher.
 
-Starts the local PDF Studio server and opens the app in its own native
+Starts the local PDF OP server and opens the app in its own native
 window (pywebview / Edge WebView2). Falls back to the default browser plus a
 small control window when the native webview is unavailable.
 
@@ -41,7 +41,7 @@ def _focus_existing_window():
                 if n:
                     buf = ctypes.create_unicode_buffer(n + 1)
                     user32.GetWindowTextW(hwnd, buf, n + 1)
-                    if buf.value == "PDF Studio":
+                    if buf.value == "PDF OP":
                         found.append(hwnd)
             return True
 
@@ -409,7 +409,7 @@ def run_native_window(url, icon_path, storage_path):
 
     controls = _WindowControls() if sys.platform.startswith("win") else None
     window = webview.create_window(
-        "PDF Studio",
+        "PDF OP",
         url,
         width=1440,
         height=920,
@@ -434,7 +434,7 @@ def run_browser_control(url, lan):
     try:
         import tkinter as tk
     except Exception:
-        print(f"PDF Studio running at {url}")
+        print(f"PDF OP running at {url}")
         try:
             while True:
                 time.sleep(1)
@@ -443,7 +443,7 @@ def run_browser_control(url, lan):
         return
 
     root = tk.Tk()
-    root.title("PDF Studio")
+    root.title("PDF OP")
     root.geometry("430x250")
     root.resizable(False, False)
     try:
@@ -453,7 +453,7 @@ def run_browser_control(url, lan):
 
     frame = tk.Frame(root, padx=18, pady=16)
     frame.pack(fill="both", expand=True)
-    tk.Label(frame, text="PDF Studio is running", font=("Segoe UI", 14, "bold")).pack(anchor="w")
+    tk.Label(frame, text="PDF OP is running", font=("Segoe UI", 14, "bold")).pack(anchor="w")
     tk.Label(frame, text="Open the app in your browser:", font=("Segoe UI", 9)).pack(anchor="w", pady=(8, 2))
     url_var = tk.StringVar(value=url)
     entry = tk.Entry(frame, textvariable=url_var, font=("Consolas", 10), state="readonly", readonlybackground="#f1f5f9", relief="flat")
@@ -496,7 +496,7 @@ def run_browser_control(url, lan):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="PDF Studio portable app")
+    ap = argparse.ArgumentParser(description="PDF OP portable app")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--local", action="store_true", help="bind to 127.0.0.1 only (the default)")
     ap.add_argument("--lan", action="store_true", help="listen on your network for phone capture / shared links")

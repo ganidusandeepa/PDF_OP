@@ -1,13 +1,13 @@
-"""Register PDF Studio as a PDF handler and open the Windows default-apps page.
+"""Register PDF OP as a PDF handler and open the Windows default-apps page.
 
 Per-user registration (HKCU only, no admin rights needed):
   * ProgID  HKCU\\Software\\Classes\\PDFStudio.pdf  (icon + open command)
   * Capabilities  HKCU\\Software\\PDFStudio\\Capabilities  (FileAssociations\\.pdf)
   * RegisteredApplications  PDFStudio = Software\\PDFStudio\\Capabilities
-  * OpenWithProgids on .pdf so PDF Studio shows in Explorer's "Open with"
+  * OpenWithProgids on .pdf so PDF OP shows in Explorer's "Open with"
 
 Windows 10/11 protect the user's default-app choice, so the final switch is
-made by the person in Settings, which we open straight on the PDF Studio page.
+made by the person in Settings, which we open straight on the PDF OP page.
 """
 
 import os
@@ -59,8 +59,8 @@ def register_pdf_handler():
         setval(winreg.HKEY_CURRENT_USER, r"Software\Classes" + "\\" + PROGID, "FriendlyTypeName", "PDF Document")
         setval(winreg.HKEY_CURRENT_USER, r"Software\Classes" + "\\" + PROGID + r"\DefaultIcon", None, app_icon())
         setval(winreg.HKEY_CURRENT_USER, r"Software\Classes" + "\\" + PROGID + r"\shell\open\command", None, app_command())
-        setval(winreg.HKEY_CURRENT_USER, CAPABILITIES, "ApplicationName", "PDF Studio")
-        setval(winreg.HKEY_CURRENT_USER, CAPABILITIES, "ApplicationDescription", "PDF Studio — PDF editor, OCR, converter and e-sign")
+        setval(winreg.HKEY_CURRENT_USER, CAPABILITIES, "ApplicationName", "PDF OP")
+        setval(winreg.HKEY_CURRENT_USER, CAPABILITIES, "ApplicationDescription", "PDF OP — PDF editor, OCR, converter and e-sign")
         setval(winreg.HKEY_CURRENT_USER, CAPABILITIES, "ApplicationIcon", app_icon())
         setval(winreg.HKEY_CURRENT_USER, CAPABILITIES + r"\FileAssociations", ".pdf", PROGID)
         setval(winreg.HKEY_CURRENT_USER, r"Software\RegisteredApplications", REGISTERED_NAME, CAPABILITIES)
@@ -85,7 +85,7 @@ def _register_linux_handler():
         entry = "\n".join([
             "[Desktop Entry]",
             "Type=Application",
-            "Name=PDF Studio",
+            "Name=PDF OP",
             "Comment=PDF editor, converter, OCR, forms and e-sign",
             "Exec=" + exec_line,
             "Icon=" + icon,
@@ -113,7 +113,7 @@ def _register_linux_handler():
 
 
 def open_default_apps_settings():
-    """Open Windows Settings on the PDF Studio default-apps page."""
+    """Open Windows Settings on the PDF OP default-apps page."""
     if _is_android() or sys.platform.startswith("linux"):
         return False
     uri = "ms-settings:defaultapps?registeredAppUser=" + REGISTERED_NAME

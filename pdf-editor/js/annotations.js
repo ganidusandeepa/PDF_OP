@@ -1,4 +1,4 @@
-/* PDF Studio — annotation layer, tools, selection, inline editing, properties */
+/* PDF OP — annotation layer, tools, selection, inline editing, properties */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

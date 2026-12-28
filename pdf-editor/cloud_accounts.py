@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct cloud accounts for PDF Studio: OAuth 2.0 (Google Drive, Dropbox, OneDrive) and WebDAV.
+"""Direct cloud accounts for PDF OP: OAuth 2.0 (Google Drive, Dropbox, OneDrive) and WebDAV.
 
 Sign-in happens in the system browser with OAuth 2.0 Authorization Code + PKCE;
 the app never sees the account password. Tokens and WebDAV passwords are sealed
@@ -487,9 +487,9 @@ def oauth_finish(params):
     with LOCK:
         flow = _PENDING.get(state)
     if not flow:
-        return False, "This sign-in link has expired or was already used. Start again from PDF Studio."
+        return False, "This sign-in link has expired or was already used. Start again from PDF OP."
     if flow.get("status") != "pending":
-        return False, "This sign-in link was already used. Start again from PDF Studio."
+        return False, "This sign-in link was already used. Start again from PDF OP."
     if error:
         with LOCK:
             flow["status"] = "error"
@@ -514,7 +514,7 @@ def oauth_finish(params):
         with LOCK:
             flow["status"] = "connected"
             flow["account"] = _public_account(acct)
-        return True, "Connected to " + acct["name"] + ((" as " + acct["account"]) if acct["account"] else "") + ". You can close this tab and return to PDF Studio."
+        return True, "Connected to " + acct["name"] + ((" as " + acct["account"]) if acct["account"] else "") + ". You can close this tab and return to PDF OP."
     except Exception as e:
         with LOCK:
             flow["status"] = "error"

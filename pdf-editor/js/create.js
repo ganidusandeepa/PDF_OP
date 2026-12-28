@@ -1,4 +1,4 @@
-/* PDF Studio — create PDFs from Office files, images, web pages and text; combine files */
+/* PDF OP — create PDFs from Office files, images, web pages and text; combine files */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

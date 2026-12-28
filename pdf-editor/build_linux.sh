@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build PDF Studio for Linux: onedir app, portable tarball and .deb package.
+# Build PDF OP for Linux: onedir app, portable tarball and .deb package.
 # Requirements: Python 3 with PyInstaller, pywebview, PySide6, QtPy, pypdf,
 # cryptography, dpkg-deb and tar.
 set -euo pipefail
@@ -41,10 +41,10 @@ mkdir -p "$STAGE"
 # Portable tarball (runtime data stays in PDFStudio-data beside the executable).
 cp -a dist/PDFStudio "$STAGE/PDFStudio"
 cat > "$STAGE/PDFStudio/README-Linux.txt" <<EOF
-PDF Studio ${VERSION} for Linux (${MACHINE})
+PDF OP ${VERSION} for Linux (${MACHINE})
 
 Run ./PDFStudio to open the app. If the bundled Qt WebEngine window cannot
-start, PDF Studio falls back to your default browser. Use --headless to run
+start, PDF OP falls back to your default browser. Use --headless to run
 the local server only, or --browser to force browser mode. Runtime data is
 stored in PDFStudio-data beside the executable (or in
 \$XDG_DATA_HOME/PDFStudio/data if that folder is read-only).
@@ -69,7 +69,7 @@ if command -v dpkg-deb >/dev/null 2>&1; then
   cat > "$DEB/usr/share/applications/pdfstudio.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=PDF Studio
+Name=PDF OP
 Comment=PDF editor, converter, OCR, forms and e-sign
 Exec=/opt/pdfstudio/PDFStudio %F
 Icon=pdfstudio
@@ -87,9 +87,9 @@ Priority: optional
 Architecture: ${ARCH}
 Depends: libgl1, libegl1, libxkbcommon-x11-0, libxcb-cursor0, libxcb-image0, libxcb-keysyms1, libxcb-render-util0, libxcb-icccm4, libnss3, libdbus-1-3
 Installed-Size: ${SIZE_KB}
-Maintainer: PDF Studio
+Maintainer: PDF OP
 Description: Local-first PDF editor, converter, OCR tool and e-signature workspace
- PDF Studio lets you view, edit, annotate, create, convert, compress, OCR,
+ PDF OP lets you view, edit, annotate, create, convert, compress, OCR,
  fill, sign and protect PDFs in a native desktop window. Documents stay on
  your computer unless you use an online feature.
 EOF

@@ -1,4 +1,4 @@
-/* PDF Studio — pdf.js viewer: rendering, zoom, layouts, text layer, search, read aloud */
+/* PDF OP — pdf.js viewer: rendering, zoom, layouts, text layer, search, read aloud */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

@@ -48,7 +48,7 @@ jobs:
             sleep 0.5
           done
           test "$ok" = 1 || { cat /tmp/pdfstudio-headless.log; exit 1; }
-          grep -q "PDF Studio" /tmp/index.html
+          grep -q "PDF OP" /tmp/index.html
           curl -fsS http://127.0.0.1:8799/api/health
           echo "headless smoke test passed"
 

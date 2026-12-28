@@ -1,4 +1,4 @@
-/* PDF Studio — PDF content-stream analysis and in-place element editing (text & images) */
+/* PDF OP — PDF content-stream analysis and in-place element editing (text & images) */
 (function () {
   'use strict';
   const PDFE = window.PDFE;

@@ -1,4 +1,4 @@
-/* PDF Studio — headers/footers, page numbers, Bates numbering, watermarks, compress, bookmarks, accessibility */
+/* PDF OP — headers/footers, page numbers, Bates numbering, watermarks, compress, bookmarks, accessibility */
 (function () {
   'use strict';
   const PDFE = window.PDFE;
@@ -649,7 +649,7 @@
   async function setDefaultApp() {
     if (window.PDFStudioAndroid && window.PDFStudioAndroid.openDefaultAppsSettings) {
       window.PDFStudioAndroid.openDefaultAppsSettings();
-      PDFE.toast('Choose PDF Studio in Android default apps settings');
+      PDFE.toast('Choose PDF OP in Android default apps settings');
       return true;
     }
     try {
@@ -657,10 +657,10 @@
       const data = await res.json();
       if (data && data.ok) {
         const linux = String(data.platform || '').startsWith('linux');
-        PDFE.toast(linux ? 'PDF Studio registered as the default PDF app' : 'Windows Settings opened - select PDF Studio for .pdf and click Set default');
+        PDFE.toast(linux ? 'PDF OP registered as the default PDF app' : 'Windows Settings opened - select PDF OP for .pdf and click Set default');
         return true;
       }
-      PDFE.toast('Could not register PDF Studio as a PDF app', 'error');
+      PDFE.toast('Could not register PDF OP as a PDF app', 'error');
     } catch (e) {
       PDFE.toast('Could not open default apps settings', 'error');
     }
@@ -668,7 +668,7 @@
   }
 
   function openAccessibility() {
-    const modal = PDFE.ui.modal({ title: 'Customize & Settings', subtitle: 'Make PDF Studio look and work the way you like.', icon: 'palette', width: 'wide' });
+    const modal = PDFE.ui.modal({ title: 'Customize & Settings', subtitle: 'Make PDF OP look and work the way you like.', icon: 'palette', width: 'wide' });
     const t = PDFE.ui.tabs([
       { id: 'appearance', label: 'Appearance', icon: 'palette' },
       { id: 'defaults', label: 'Layout & defaults', icon: 'organize' },
@@ -781,7 +781,7 @@
       field('Default highlight color', hlRow, 'Used for new highlights.'),
       field('Translation language', transSel, 'Target language for Translate text.'),
       field('Author name', authorInp, 'Shown on annotations and comments.'),
-      field('Default PDF app', el('div', { class: 'field-row' }, [el('button', { class: 'btn sm primary', onclick: () => setDefaultApp() }, [svgIcon('check'), 'Set as default PDF app'])]), window.PDFStudioAndroid ? 'Opens Android Settings where you choose PDF Studio as the default PDF app.' : /Win/i.test(navigator.platform || '') ? 'Registers PDF Studio for .pdf files and opens Windows Settings where you confirm the switch.' : 'Registers PDF Studio as the default handler for .pdf files.'),
+      field('Default PDF app', el('div', { class: 'field-row' }, [el('button', { class: 'btn sm primary', onclick: () => setDefaultApp() }, [svgIcon('check'), 'Set as default PDF app'])]), window.PDFStudioAndroid ? 'Opens Android Settings where you choose PDF OP as the default PDF app.' : /Win/i.test(navigator.platform || '') ? 'Registers PDF OP for .pdf files and opens Windows Settings where you confirm the switch.' : 'Registers PDF OP as the default handler for .pdf files.'),
     );
     t.addPane('defaults', defaultsPane);
 
@@ -799,7 +799,7 @@
       modal.close();
       openAccessibility();
     } }, [svgIcon('refresh'), 'Reset to defaults']);
-    access.append(hc.el, lg.el, cp.el, el('div', { class: 'field-row', style: { marginTop: '10px' } }, [resetBtn]), el('div', { class: 'prop-hint', text: 'All customization is saved on this computer and restored every time PDF Studio starts.' }));
+    access.append(hc.el, lg.el, cp.el, el('div', { class: 'field-row', style: { marginTop: '10px' } }, [resetBtn]), el('div', { class: 'prop-hint', text: 'All customization is saved on this computer and restored every time PDF OP starts.' }));
     t.addPane('access', access);
 
     /* --- Read aloud --- */

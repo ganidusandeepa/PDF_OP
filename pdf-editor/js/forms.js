@@ -1,4 +1,4 @@
-/* PDF Studio — forms: builder tools, fill mode, field list, Fill & Sign */
+/* PDF OP — forms: builder tools, fill mode, field list, Fill & Sign */
 (function () {
   'use strict';
   const PDFE = window.PDFE;
@@ -105,7 +105,7 @@
       }
     }
     if (built.length) {
-      list.appendChild(el('div', { class: 'panel-head', style: { padding: '10px 4px 4px' }, text: 'Built in PDF Studio' }));
+      list.appendChild(el('div', { class: 'panel-head', style: { padding: '10px 4px 4px' }, text: 'Built in PDF OP' }));
       for (const a of built) {
         const icon = { text: 'textfield', checkbox: 'checkbox', dropdown: 'dropdown', radio: 'radio', date: 'calendar', calc: 'calc' }[a.fieldType] || 'forms';
         const row = el('div', { class: 'fl-item', title: 'Select field on page ' + a.page, onclick: () => { PDFE.viewer.goToPage(a.page); PDFE.setTool('select'); PDFE.selectAnnotation(a.id); } });

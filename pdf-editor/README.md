@@ -6,7 +6,7 @@ Everything is plain HTML/CSS/JavaScript with vendored libraries, served by a sma
 
 ## Install as a Windows app
 
-`dist\PDFStudio-Setup.exe` is a standard Windows installer wizard (NSIS) that installs PDF OP as a normal per-user application — no administrator rights needed. The wizard walks through:
+`dist\PDF-OP-Setup.exe` is a standard Windows installer wizard (NSIS) that installs PDF OP as a normal per-user application - no administrator rights needed. The wizard walks through:
 
 1. **Welcome** → **Choose Install Location** (defaults to `%LOCALAPPDATA%\Programs\PDF OP`, with Browse…),
 2. **Choose Components** — Desktop shortcut and Start Menu shortcut (both on by default),
@@ -21,7 +21,7 @@ Installed-app data (shared reviews, e-signature requests, phone captures, window
 
 ## Portable app (Windows .exe)
 
-`dist\PDFStudio.exe` is the same app as a self-contained portable executable — no Python or install needed. Double-click it and it:
+`dist\PDF-OP.exe` is the same app as a self-contained portable executable - no Python or install needed. Double-click it and it:
 
 1. starts the local PDF OP server (picks the next free port if 8765 is busy),
 2. opens the app in its own native desktop window (title bar, taskbar icon, no browser tabs or address bar),
@@ -33,14 +33,14 @@ Everything is bundled inside the single executable (~29 MB). Runtime data (share
 
 Command-line options for the exe: `--port 8765`, `--lan` (listen on your network for phone capture / LAN sharing — off by default), `--local` (bind `127.0.0.1` only — the default; no firewall prompt), `--host <addr>`, `--browser` (open in the default browser instead of the app window), `--no-browser`, `--headless` (server only; for scripts).
 
-To rebuild the executables after changing the app, run `build_portable.bat` (needs Python + PyInstaller + pywebview, plus NSIS for the standard wizard installer - if NSIS is missing it falls back to the PyInstaller installer; outputs `dist\PDFStudio.exe` and `dist\PDFStudio-Setup.exe`).
+To rebuild the executables after changing the app, run `build_portable.bat` (needs Python + PyInstaller + pywebview, plus NSIS for the standard wizard installer - if NSIS is missing it falls back to the PyInstaller installer; outputs `dist\PDF-OP.exe` and `dist\PDF-OP-Setup.exe`).
 
 ## Linux app and packages
 
 `build_linux.sh` builds the same app for Linux (x86_64, glibc 2.36+) using PyInstaller and packages two outputs in `dist/`:
 
-- `PDFStudio-Linux-x86_64.tar.gz` - extract and run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if the folder is read-only.
-- `pdfstudio_1.0.0_amd64.deb` - installs to `/opt/pdfstudio`, adds the `pdfstudio` command and a desktop entry (including `.pdf` MIME association), and stores runtime data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`).
+- `PDF-OP-Linux-x86_64.tar.gz` - extract and run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if the folder is read-only.
+- `pdf-op_1.1.0_amd64.deb` - installs to `/opt/pdfstudio`, adds the `pdfstudio` command and a desktop entry (including `.pdf` MIME association), and stores runtime data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`).
 
 The Linux desktop window uses the bundled Qt WebEngine (PySide6 + QtPy + pywebview), so the packages do not depend on system WebKit2GTK libraries. Both packages need these system libraries: `libgl1`, `libegl1`, `libxkbcommon-x11-0`, `libxcb-cursor0`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-render-util0`, `libxcb-icccm4`, `libnss3`, `libdbus-1-3` (the `.deb` declares them as dependencies). On Debian 12 / Ubuntu 24.04, install the build dependencies and run the script:
 
@@ -193,10 +193,10 @@ app.ico             Application icon (Windows)
 app.png             Application icon (Linux window/desktop)
 version_app.txt     Windows version metadata for PDF OP.exe
 version_setup.txt   Windows version metadata for the fallback installer
-build_portable.bat  Rebuilds dist\PDFStudio.exe and dist\PDFStudio-Setup.exe (NSIS, or PyInstaller fallback)
+build_portable.bat  Rebuilds dist\PDF-OP.exe and dist\PDF-OP-Setup.exe (NSIS, or PyInstaller fallback)
 build_linux.sh      Builds the Linux app, portable tarball and .deb package
-dist/PDFStudio.exe  Self-contained portable Windows app
-dist/PDFStudio-Setup.exe  Windows installer for PDF OP
+dist/PDF-OP.exe  Self-contained portable Windows app
+dist/PDF-OP-Setup.exe  Windows installer for PDF OP
 android/            Android Gradle project (WebView + Chaquopy Python server) and build_android.sh
 dist/PDFStudio-Android.apk  Installable Android app built by android/build_android.sh
 css/app.css         Styles

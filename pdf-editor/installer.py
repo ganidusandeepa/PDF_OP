@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PDF OP installer and uninstaller.
 
-Built with PyInstaller as PDFStudio-Setup.exe (embeds PDFStudio.exe).
+Built with PyInstaller as PDF-OP-Setup.exe (embeds PDF-OP.exe).
 Installs per-user to %LOCALAPPDATA%\\Programs\\PDF OP, creates Desktop
 and Start Menu shortcuts, and registers an uninstall entry in Settings > Apps.
 The same executable, copied to the install folder as "Uninstall PDF OP.exe",
@@ -89,7 +89,7 @@ def remove_file(path):
 
 
 def kill_running():
-    for image in (APP_EXE, "PDFStudio.exe"):
+    for image in (APP_EXE, "PDF-OP.exe", "PDFStudio.exe"):
         try:
             subprocess.run(
                 ["taskkill", "/IM", image, "/F"],
@@ -148,7 +148,7 @@ def do_install(progress=None):
     uninstaller_exe = os.path.join(target_dir, UNINSTALLER)
 
     step("Copying PDF OP…")
-    src_exe = resource("PDFStudio.exe")
+    src_exe = resource("PDF-OP.exe")
     if not os.path.isfile(src_exe):
         raise RuntimeError("Installer is missing its application files.")
     shutil.copyfile(src_exe, target_exe)

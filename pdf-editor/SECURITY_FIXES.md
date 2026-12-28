@@ -53,4 +53,4 @@ Browser checks performed with headless Edge against the local server:
 ## Not done here
 
 - Original source path was left untouched (lane restriction). Copy the changed files above into your source tree.
-- The Windows installer/exe was not rebuilt. Rebuild with the original `build_portable.bat` on a machine with NSIS to produce the per-user `PDFStudio-Setup.exe`. Code signing still requires your own Authenticode certificate.
+- The Windows installer/exe was not rebuilt. Rebuild with the original `build_portable.bat` on a machine with NSIS to produce the per-user `PDF-OP-Setup.exe`. Code signing still requires your own Authenticode certificate.

@@ -34,7 +34,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $p = Start-Process -FilePath "dist\PDFStudio.exe" -ArgumentList "--headless","--port","8799" -PassThru
+          $p = Start-Process -FilePath "dist\PDF-OP.exe" -ArgumentList "--headless","--port","8799" -PassThru
           try {
             $ok = $false
             for ($i = 0; $i -lt 60; $i++) {
@@ -63,8 +63,8 @@ jobs:
           name: pdfstudio-windows
           if-no-files-found: warn
           path: |
-            pdf-editor/dist/PDFStudio.exe
-            pdf-editor/dist/PDFStudio-Setup.exe
+            pdf-editor/dist/PDF-OP.exe
+            pdf-editor/dist/PDF-OP-Setup.exe
 
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -72,5 +72,5 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            pdf-editor/dist/PDFStudio.exe
-            pdf-editor/dist/PDFStudio-Setup.exe
+            pdf-editor/dist/PDF-OP.exe
+            pdf-editor/dist/PDF-OP-Setup.exe

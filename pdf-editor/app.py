@@ -5,7 +5,8 @@ Starts the local PDF OP server and opens the app in its own native
 window (pywebview / Edge WebView2). Falls back to the default browser plus a
 small control window when the native webview is unavailable.
 
-Frozen with PyInstaller this becomes PDFStudio.exe.
+Frozen with PyInstaller this becomes PDF-OP.exe on Windows, PDFStudio on Linux,
+or the installer's internal PDFStudio.exe.
 """
 
 import argparse

@@ -15,9 +15,9 @@ VSVersionInfo(
         StringStruct('CompanyName', 'PDF OP'),
         StringStruct('FileDescription', 'PDF OP Setup'),
         StringStruct('FileVersion', '1.1.0'),
-        StringStruct('InternalName', 'PDFStudio-Setup'),
+        StringStruct('InternalName', 'PDF-OP-Setup'),
         StringStruct('LegalCopyright', 'PDF OP'),
-        StringStruct('OriginalFilename', 'PDFStudio-Setup.exe'),
+        StringStruct('OriginalFilename', 'PDF-OP-Setup.exe'),
         StringStruct('ProductName', 'PDF OP'),
         StringStruct('ProductVersion', '1.1.0')
       ])

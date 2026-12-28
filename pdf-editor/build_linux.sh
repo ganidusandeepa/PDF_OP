@@ -53,7 +53,7 @@ System libraries required: libgl1, libegl1, libxkbcommon-x11-0,
 libxcb-cursor0, libxcb-image0, libxcb-keysyms1, libxcb-render-util0,
 libxcb-icccm4, libnss3, libdbus-1-3.
 EOF
-tar -C "$STAGE" -czf "dist/PDFStudio-Linux-${MACHINE}.tar.gz" PDFStudio
+tar -C "$STAGE" -czf "dist/PDF-OP-Linux-${MACHINE}.tar.gz" PDFStudio
 
 # Debian package (installs under /opt/pdfstudio with desktop integration).
 if command -v dpkg-deb >/dev/null 2>&1; then
@@ -94,7 +94,7 @@ Description: Local-first PDF editor, converter, OCR tool and e-signature workspa
  your computer unless you use an online feature.
 EOF
   (cd "$DEB" && find . -type f -print0 | xargs -0 md5sum > DEBIAN/md5sums)
-  dpkg-deb --build --root-owner-group "$DEB" "dist/pdfstudio_${VERSION}_${ARCH}.deb" >/dev/null
+  dpkg-deb --build --root-owner-group "$DEB" "dist/pdf-op_${VERSION}_${ARCH}.deb" >/dev/null
 else
   echo "dpkg-deb not found - skipping .deb package" >&2
 fi
@@ -102,4 +102,4 @@ fi
 rm -rf "$STAGE" build
 
 echo "Built Linux packages:"
-ls -lh dist/PDFStudio-Linux-*.tar.gz dist/pdfstudio_*_*.deb 2>/dev/null || true
+ls -lh dist/PDF-OP-Linux-*.tar.gz dist/pdf-op_*_*.deb 2>/dev/null || true

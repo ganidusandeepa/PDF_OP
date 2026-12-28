@@ -87,5 +87,5 @@ jobs:
           name: pdfstudio-linux-x86_64
           if-no-files-found: warn
           path: |
-            pdf-editor/dist/PDFStudio-Linux-*.tar.gz
-            pdf-editor/dist/pdfstudio_*_amd64.deb
+            pdf-editor/dist/PDF-OP-Linux-*.tar.gz
+            pdf-editor/dist/pdf-op_*_amd64.deb

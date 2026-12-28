@@ -18,7 +18,7 @@ py -m PyInstaller --noconfirm --clean --onedir --windowed --name PDFStudio --ico
   app.py
 if errorlevel 1 exit /b 1
 
-py -m PyInstaller --noconfirm --clean --onefile --windowed --name PDFStudio --icon app.ico ^
+py -m PyInstaller --noconfirm --clean --onefile --windowed --name PDF-OP --icon app.ico ^
   --version-file version_app.txt --collect-submodules webview --hidden-import clr --hidden-import tkinter ^
   --add-data "index.html;." --add-data "capture.html;." --add-data "app.ico;." ^
   --add-data "css;css" --add-data "js;js" --add-data "vendor;vendor" --add-data "README.md;." ^
@@ -33,15 +33,15 @@ if not defined MAKENSIS if exist "nsis\makensis.exe" set "MAKENSIS=nsis\makensis
 if defined MAKENSIS (
   "%MAKENSIS%" /V2 installer.nsi
   if errorlevel 1 exit /b 1
-  echo Built dist\PDFStudio-Setup.exe [NSIS installer]
+  echo Built dist\PDF-OP-Setup.exe [NSIS installer]
 ) else (
   echo NSIS not found - building the fallback installer with PyInstaller.
-  py -m PyInstaller --noconfirm --clean --onefile --windowed --name PDFStudio-Setup --icon app.ico ^
+  py -m PyInstaller --noconfirm --clean --onefile --windowed --name PDF-OP-Setup --icon app.ico ^
     --version-file version_setup.txt ^
-    --add-data "dist\PDFStudio.exe;." --add-data "app.ico;." ^
+    --add-data "dist\PDF-OP.exe;." --add-data "app.ico;." ^
     installer.py
   if errorlevel 1 exit /b 1
-  echo Built dist\PDFStudio-Setup.exe [fallback installer]
+  echo Built dist\PDF-OP-Setup.exe [fallback installer]
 )
 echo.
-echo Built dist\PDFStudio.exe and dist\PDFStudio-Setup.exe
+echo Built dist\PDF-OP.exe and dist\PDF-OP-Setup.exe

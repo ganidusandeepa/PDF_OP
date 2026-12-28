@@ -1,6 +1,6 @@
 ; PDF OP installer (NSIS / Modern UI 2)
 ; Per-user install: %LOCALAPPDATA%\Programs\PDF OP
-; Build: makensis installer.nsi   (expects dist\PDFStudio.exe to exist)
+; Build: makensis installer.nsi   (expects dist\PDFStudio\ to exist)
 
 Unicode True
 RequestExecutionLevel user
@@ -15,7 +15,7 @@ ManifestDPIAware true
 Name "${APP_NAME}"
 Caption "${APP_NAME} Setup"
 BrandingText "${APP_NAME} ${APP_VERSION} Setup"
-OutFile "dist\PDFStudio-Setup.exe"
+OutFile "dist\PDF-OP-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APP_NAME}"
 InstallDirRegKey HKCU "Software\PDFStudio" "InstallDir"
 Icon "app.ico"
@@ -31,7 +31,7 @@ VIAddVersionKey /LANG=1033 "FileVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=1033 "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=1033 "CompanyName" "${APP_NAME}"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "${APP_NAME}"
-VIAddVersionKey /LANG=1033 "OriginalFilename" "PDFStudio-Setup.exe"
+VIAddVersionKey /LANG=1033 "OriginalFilename" "PDF-OP-Setup.exe"
 
 !include "MUI2.nsh"
 !include "FileFunc.nsh"

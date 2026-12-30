@@ -497,6 +497,7 @@
   }
 
   // ---------- Summary stats ----------
+  var latestRelease = allReleases[0];
   var totalAssets = 0;
   var totalDownloads = 0;
   var platformCounts = {};
@@ -512,21 +513,26 @@
 
   if (statsRow) {
     statsRow.hidden = false;
-    [
+    var stats = [
       { label: "Releases", value: allReleases.length },
       { label: "Downloads", value: totalAssets },
-      { label: "Platforms", value: platformTotal },
-      { label: "Total downloads", value: totalDownloads }
-    ].forEach(function (item) {
+      { label: "Platforms", value: platformTotal }
+    ];
+    if (totalDownloads > 0) {
+      stats.push({ label: "Total downloads", value: totalDownloads });
+    } else {
+      stats.push({ label: "Latest release", value: latestRelease.tag || latestRelease.name });
+    }
+    stats.forEach(function (item) {
       var card = el("div", "stat-card");
-      card.appendChild(el("div", "stat-value", Number(item.value).toLocaleString()));
+      var value = typeof item.value === "number" ? item.value.toLocaleString() : String(item.value);
+      card.appendChild(el("div", "stat-value", value));
       card.appendChild(el("div", "stat-label", item.label));
       statsRow.appendChild(card);
     });
   }
 
   // ---------- Hero download ----------
-  var latestRelease = allReleases[0];
   if (statusText) statusText.textContent = "Updated " + fmtRelative(data.generatedAt || latestRelease.published);
   if (latestMeta) {
     latestMeta.textContent = "Latest " + (latestRelease.tag || latestRelease.name) + (latestRelease.published ? " · " + fmtDate(latestRelease.published) : "");
@@ -829,7 +835,7 @@
   // ---------- Footer ----------
   if (footer && firstRepo) {
     footer.hidden = false;
-    footerNote.textContent = "Release data updated " + fmtFullDate(data.generatedAt) + " · Sourced from GitHub Releases.";
+    footerNote.textContent = "Release data updated " + fmtFullDate(data.generatedAt) + " · Compiled from tagged releases and release notes.";
     var base = "https://github.com/" + firstRepo.owner + "/" + firstRepo.repo;
     [
       { label: "GitHub repository", href: base },

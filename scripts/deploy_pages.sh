@@ -24,6 +24,16 @@ cd "$ROOT/pdf-editor"
 cp 404.html _headers _redirects home.html index.html privacy.html support.html \
    robots.txt sitemap.xml editor-preview.png "$STAGE/pdf-op/"
 cp -R css js vendor "$STAGE/pdf-op/"
+# Cloudflare Pages redirects /index.html to / unless a rewrite rule handles it.
+# The /index.html rewrite targets /editor/, so mirror the editor shell there.
+mkdir -p "$STAGE/pdf-op/editor"
+cp index.html "$STAGE/pdf-op/editor/index.html"
+
+# Cloudflare Pages can keep removed files cached for up to seven days. Upload
+# harmless placeholders at old source paths so previously cached Python source
+# is replaced instead of staying downloadable.
+cp 404.html "$STAGE/pdf-op/server.py"
+cp 404.html "$STAGE/pdf-op/app.py"
 
 export WRANGLER_HIDE_BANNER=true
 $WRANGLER pages deploy "$STAGE/pdf-op" \

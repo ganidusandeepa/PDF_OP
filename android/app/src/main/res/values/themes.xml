@@ -39,6 +39,10 @@
         <item name="pdfFavorite">@color/favorite</item>
         <item name="pdfDanger">@color/danger</item>
         <item name="pdfSuccess">@color/success</item>
+        <item name="pdfGlass">@color/glass</item>
+        <item name="pdfGlassStrong">@color/glass_strong</item>
+        <item name="pdfGlassStroke">@color/glass_stroke</item>
+        <item name="pdfGlassHighlight">@color/glass_highlight</item>
     </style>
 
     <style name="Theme.PDFStudio.Viewer" parent="Theme.PDFStudio">
@@ -110,6 +114,10 @@
         <item name="pdfFavorite">#D97706</item>
         <item name="pdfDanger">#B91C1C</item>
         <item name="pdfSuccess">#15803D</item>
+        <item name="pdfGlass">#B8FFFFFF</item>
+        <item name="pdfGlassStrong">#E6FFFFFF</item>
+        <item name="pdfGlassStroke">#1F0F172A</item>
+        <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Sakura" parent="">
         <item name="colorPrimary">#DB2777</item>
@@ -149,6 +157,10 @@
         <item name="pdfFavorite">#F59E0B</item>
         <item name="pdfDanger">#BE123C</item>
         <item name="pdfSuccess">#059669</item>
+        <item name="pdfGlass">#B8FFFFFF</item>
+        <item name="pdfGlassStrong">#E6FFFFFF</item>
+        <item name="pdfGlassStroke">#1F0F172A</item>
+        <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Mint" parent="">
         <item name="colorPrimary">#059669</item>
@@ -188,6 +200,10 @@
         <item name="pdfFavorite">#F59E0B</item>
         <item name="pdfDanger">#DC2626</item>
         <item name="pdfSuccess">#10B981</item>
+        <item name="pdfGlass">#B8FFFFFF</item>
+        <item name="pdfGlassStrong">#E6FFFFFF</item>
+        <item name="pdfGlassStroke">#1F0F172A</item>
+        <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Lavender" parent="">
         <item name="colorPrimary">#7C3AED</item>
@@ -227,6 +243,10 @@
         <item name="pdfFavorite">#F59E0B</item>
         <item name="pdfDanger">#DC2626</item>
         <item name="pdfSuccess">#059669</item>
+        <item name="pdfGlass">#B8FFFFFF</item>
+        <item name="pdfGlassStrong">#E6FFFFFF</item>
+        <item name="pdfGlassStroke">#1F0F172A</item>
+        <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Arctic" parent="">
         <item name="colorPrimary">#0284C7</item>
@@ -266,6 +286,10 @@
         <item name="pdfFavorite">#F59E0B</item>
         <item name="pdfDanger">#DC2626</item>
         <item name="pdfSuccess">#059669</item>
+        <item name="pdfGlass">#B8FFFFFF</item>
+        <item name="pdfGlassStrong">#E6FFFFFF</item>
+        <item name="pdfGlassStroke">#1F0F172A</item>
+        <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Sunset" parent="">
         <item name="colorPrimary">#EA580C</item>
@@ -305,6 +329,10 @@
         <item name="pdfFavorite">#D97706</item>
         <item name="pdfDanger">#DC2626</item>
         <item name="pdfSuccess">#059669</item>
+        <item name="pdfGlass">#B8FFFFFF</item>
+        <item name="pdfGlassStrong">#E6FFFFFF</item>
+        <item name="pdfGlassStroke">#1F0F172A</item>
+        <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Midnight" parent="">
         <item name="colorPrimary">#818CF8</item>
@@ -344,6 +372,10 @@
         <item name="pdfFavorite">#FBBF24</item>
         <item name="pdfDanger">#F87171</item>
         <item name="pdfSuccess">#34D399</item>
+        <item name="pdfGlass">#B80B0F17</item>
+        <item name="pdfGlassStrong">#E6111722</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Ocean" parent="">
         <item name="colorPrimary">#38BDF8</item>
@@ -383,6 +415,10 @@
         <item name="pdfFavorite">#FBBF24</item>
         <item name="pdfDanger">#F87171</item>
         <item name="pdfSuccess">#34D399</item>
+        <item name="pdfGlass">#B80F2230</item>
+        <item name="pdfGlassStrong">#E6143042</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Nord" parent="">
         <item name="colorPrimary">#88C0D0</item>
@@ -422,6 +458,10 @@
         <item name="pdfFavorite">#EBCB8B</item>
         <item name="pdfDanger">#BF616A</item>
         <item name="pdfSuccess">#A3BE8C</item>
+        <item name="pdfGlass">#B82E3440</item>
+        <item name="pdfGlassStrong">#E6353C4A</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Forest" parent="">
         <item name="colorPrimary">#34D399</item>
@@ -461,6 +501,10 @@
         <item name="pdfFavorite">#FBBF24</item>
         <item name="pdfDanger">#F87171</item>
         <item name="pdfSuccess">#34D399</item>
+        <item name="pdfGlass">#B80C1F16</item>
+        <item name="pdfGlassStrong">#E6112B1F</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Ember" parent="">
         <item name="colorPrimary">#FB923C</item>
@@ -500,6 +544,10 @@
         <item name="pdfFavorite">#FBBF24</item>
         <item name="pdfDanger">#F87171</item>
         <item name="pdfSuccess">#34D399</item>
+        <item name="pdfGlass">#B824130B</item>
+        <item name="pdfGlassStrong">#E62F1A10</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Royal" parent="">
         <item name="colorPrimary">#818CF8</item>
@@ -539,6 +587,10 @@
         <item name="pdfFavorite">#FBBF24</item>
         <item name="pdfDanger">#F87171</item>
         <item name="pdfSuccess">#34D399</item>
+        <item name="pdfGlass">#B811112B</item>
+        <item name="pdfGlassStrong">#E618183A</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Anime" parent="">
         <item name="colorPrimary">#EC4899</item>
@@ -578,6 +630,10 @@
         <item name="pdfFavorite">#FBBF24</item>
         <item name="pdfDanger">#F87171</item>
         <item name="pdfSuccess">#34D399</item>
+        <item name="pdfGlass">#B81D1133</item>
+        <item name="pdfGlassStrong">#E6261744</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Cyber" parent="">
         <item name="colorPrimary">#22D3EE</item>
@@ -617,6 +673,10 @@
         <item name="pdfFavorite">#FDE047</item>
         <item name="pdfDanger">#FB7185</item>
         <item name="pdfSuccess">#4ADE80</item>
+        <item name="pdfGlass">#B80B1322</item>
+        <item name="pdfGlassStrong">#E6101B30</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Espresso" parent="">
         <item name="colorPrimary">#D4A373</item>
@@ -656,5 +716,9 @@
         <item name="pdfFavorite">#FBBF24</item>
         <item name="pdfDanger">#F87171</item>
         <item name="pdfSuccess">#34D399</item>
+        <item name="pdfGlass">#B81E1612</item>
+        <item name="pdfGlassStrong">#E6281D17</item>
+        <item name="pdfGlassStroke">#26FFFFFF</item>
+        <item name="pdfGlassHighlight">#1FFFFFFF</item>
     </style>
 </resources>

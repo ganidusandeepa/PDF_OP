@@ -14,4 +14,8 @@
     <color name="favorite">#FBBF24</color>
     <color name="danger">#F87171</color>
     <color name="success">#34D399</color>
+    <color name="glass">#B8161D29</color>
+    <color name="glass_strong">#E61A2230</color>
+    <color name="glass_stroke">#26FFFFFF</color>
+    <color name="glass_highlight">#1FFFFFFF</color>
 </resources>

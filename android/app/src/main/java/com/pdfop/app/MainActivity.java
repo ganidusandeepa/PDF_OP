@@ -1,6 +1,7 @@
 package com.pdfop.app;
 
 import android.Manifest;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -31,6 +32,9 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -43,6 +47,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_SCAN = 2003;
     private static final int REQ_PICK_PDF_FOR_TOOL = 2004;
     private static final int REQ_CAMERA_PERMISSION = 2005;
+    private static final int REQ_PICK_COMBINE = 2006;
+    private static final int REQ_CREATE_CLOUD_DOC = 2007;
     private static final String STATE_TAB = "tab";
     private static final String[] TAGS = {"home", "favorites", "tools", "settings"};
 
@@ -55,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
     private File pendingCameraFile;
     private String pendingToolId;
     private String pendingToolLabel;
+    private String pendingCloudDocId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -143,6 +150,20 @@ public class MainActivity extends AppCompatActivity {
         currentTab = id;
     }
 
+    /** Switch to Settings and open the expandable Customize theme section. */
+    public void showCustomize() {
+        getSharedPreferences(PdfStudioApplication.PREFS, MODE_PRIVATE)
+                .edit().putBoolean("customize_expanded", true).apply();
+        if (currentTab != R.id.nav_settings) {
+            bottomNav.setSelectedItemId(R.id.nav_settings);
+        }
+        getSupportFragmentManager().executePendingTransactions();
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag("settings");
+        if (fragment instanceof SettingsFragment) {
+            ((SettingsFragment) fragment).expandCustomize();
+        }
+    }
+
     private void handleIncomingIntent(Intent intent) {
         if (intent == null) return;
         String action = intent.getAction();
@@ -191,7 +212,7 @@ public class MainActivity extends AppCompatActivity {
         addSheetOption(inflater, options, R.drawable.ic_open_new, R.string.open_full_editor,
                 R.string.tool_editor_subtitle, () -> {
                     sheet.dismiss();
-                    ToolLauncher.launchWeb(this, null, "editor", getString(R.string.full_editor));
+                    pickPdf();
                 });
         sheet.show();
     }
@@ -384,9 +405,122 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void openDocument(String docId) {
+        openDocument(docId, null);
+    }
+
+    public void openDocument(String docId, String toolId) {
         Intent intent = new Intent(this, ViewerActivity.class);
         intent.putExtra(ViewerActivity.EXTRA_DOC_ID, docId);
+        if (toolId != null && !"editor".equals(toolId)) {
+            intent.putExtra(ViewerActivity.EXTRA_TOOL, toolId);
+        }
         startActivity(intent);
+    }
+
+    public void pickCombine() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/pdf");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(intent, REQ_PICK_COMBINE);
+        } catch (Exception e) {
+            toast(getString(R.string.import_failed));
+        }
+    }
+
+    public void showCloudSheet() {
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_new_document, null);
+        sheet.setContentView(view);
+        LinearLayout options = view.findViewById(R.id.new_options);
+        LayoutInflater inflater = LayoutInflater.from(this);
+        addSheetOption(inflater, options, R.drawable.ic_cloud, R.string.cloud_import,
+                R.string.tool_cloud_subtitle, () -> {
+                    sheet.dismiss();
+                    pickPdf();
+                });
+        addSheetOption(inflater, options, R.drawable.ic_export, R.string.cloud_export,
+                R.string.tool_cloud_subtitle, () -> {
+                    sheet.dismiss();
+                    pickDocumentForCloudExport();
+                });
+        sheet.show();
+    }
+
+    private void pickDocumentForCloudExport() {
+        final List<Document> docs = PdfStudioApplication.get(this).getRepository().list();
+        if (docs.isEmpty()) {
+            toast(getString(R.string.empty_title));
+            return;
+        }
+        String[] titles = new String[docs.size()];
+        for (int i = 0; i < docs.size(); i++) titles[i] = docs.get(i).title;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.choose_document)
+                .setItems(titles, (dialog, which) -> {
+                    Document d = docs.get(which);
+                    pendingCloudDocId = d.id;
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/pdf");
+                    intent.putExtra(Intent.EXTRA_TITLE, FileSaver.sanitizeName(d.title + ".pdf"));
+                    try {
+                        startActivityForResult(intent, REQ_CREATE_CLOUD_DOC);
+                    } catch (Exception e) {
+                        pendingCloudDocId = null;
+                        toast(getString(R.string.cloud_export_failed));
+                    }
+                })
+                .show();
+    }
+
+    private void combineUris(List<Uri> uris) {
+        if (uris.size() < 2) {
+            toast(getString(R.string.combine_none));
+            return;
+        }
+        showBusy(getString(R.string.combine_running));
+        io.execute(() -> {
+            List<File> temps = new ArrayList<>();
+            File out = null;
+            try {
+                for (Uri uri : uris) {
+                    File tmp = File.createTempFile("combine", ".pdf", getCacheDir());
+                    try (InputStream in = getContentResolver().openInputStream(uri);
+                         FileOutputStream fos = new FileOutputStream(tmp)) {
+                        if (in == null) throw new IllegalStateException("Could not open file");
+                        FileSaver.copy(in, fos);
+                    }
+                    temps.add(tmp);
+                }
+                out = new File(getCacheDir(), "combined_" + System.nanoTime() + ".pdf");
+                int pages = PdfStudioApplication.get(this).getEngine().mergePdfs(out, temps);
+                Document d = PdfStudioApplication.get(this).getRepository()
+                        .importFromPath(out, "Combined");
+                final int pageCount = pages;
+                runOnUiThread(() -> {
+                    hideBusy();
+                    if (isFinishing() || isDestroyed()) return;
+                    toast(getString(R.string.combine_done, pageCount));
+                    openDocument(d.id);
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    hideBusy();
+                    toast(getString(R.string.import_failed) + ": " + message(t));
+                });
+            } finally {
+                for (File f : temps) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+                if (out != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    out.delete();
+                }
+            }
+        });
     }
 
     private void importUriAndOpen(Uri uri, String toolId, String toolLabel) {
@@ -397,11 +531,7 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     hideBusy();
                     if (isFinishing() || isDestroyed()) return;
-                    if (toolId != null) {
-                        ToolLauncher.launchWeb(this, d.id, toolId, toolLabel);
-                    } else {
-                        openDocument(d.id);
-                    }
+                    openDocument(d.id, toolId);
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
@@ -455,6 +585,49 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         hideBusy();
                         toast(getString(R.string.import_failed) + ": " + message(t));
+                    });
+                }
+            });
+            return;
+        }
+        if (requestCode == REQ_PICK_COMBINE) {
+            if (resultCode != RESULT_OK || data == null) return;
+            final List<Uri> uris = new ArrayList<>();
+            if (data.getClipData() != null) {
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                    uris.add(data.getClipData().getItemAt(i).getUri());
+                }
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
+            }
+            combineUris(uris);
+            return;
+        }
+        if (requestCode == REQ_CREATE_CLOUD_DOC) {
+            final String docId = pendingCloudDocId;
+            pendingCloudDocId = null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || docId == null) return;
+            final Uri target = data.getData();
+            showBusy(getString(R.string.cloud_export_running));
+            io.execute(() -> {
+                try {
+                    File source = PdfStudioApplication.get(this).getRepository().getFile(docId);
+                    if (source == null || !source.isFile()) throw new IllegalStateException("Document missing");
+                    ContentResolver resolver = getContentResolver();
+                    try (InputStream in = new java.io.FileInputStream(source);
+                         OutputStream out = resolver.openOutputStream(target)) {
+                        if (out == null) throw new IllegalStateException("Could not open destination");
+                        FileSaver.copy(in, out);
+                    }
+                    runOnUiThread(() -> {
+                        hideBusy();
+                        toast(getString(R.string.cloud_export_done));
+                    });
+                } catch (Throwable t) {
+                    final String msg = message(t);
+                    runOnUiThread(() -> {
+                        hideBusy();
+                        toast(getString(R.string.cloud_export_failed) + ": " + msg);
                     });
                 }
             });

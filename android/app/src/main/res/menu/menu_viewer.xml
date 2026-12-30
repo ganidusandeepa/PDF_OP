@@ -17,10 +17,6 @@
         android:icon="@drawable/ic_share"
         android:title="@string/share" />
     <item
-        android:id="@+id/action_full_editor"
-        android:icon="@drawable/ic_open_new"
-        android:title="@string/open_in_full_editor" />
-    <item
         android:id="@+id/action_page_actions"
         android:icon="@drawable/ic_pages"
         android:title="@string/page_actions" />

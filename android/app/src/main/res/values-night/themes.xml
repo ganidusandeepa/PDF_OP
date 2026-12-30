@@ -39,6 +39,10 @@
         <item name="pdfFavorite">@color/favorite</item>
         <item name="pdfDanger">@color/danger</item>
         <item name="pdfSuccess">@color/success</item>
+        <item name="pdfGlass">@color/glass</item>
+        <item name="pdfGlassStrong">@color/glass_strong</item>
+        <item name="pdfGlassStroke">@color/glass_stroke</item>
+        <item name="pdfGlassHighlight">@color/glass_highlight</item>
     </style>
 
     <style name="Theme.PDFStudio.Viewer" parent="Theme.PDFStudio">

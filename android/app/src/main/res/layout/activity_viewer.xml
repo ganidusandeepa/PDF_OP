@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/pdfViewerBg">
+    android:background="@drawable/bg_viewer_backdrop">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,8 +14,8 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:background="?attr/pdfSurfaceContainer"
-            android:elevation="2dp"
+            android:background="@drawable/bg_glass_bar"
+            android:elevation="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="4dp"
@@ -64,6 +64,26 @@
                 app:tint="?attr/pdfInk" />
 
             <ImageButton
+                android:id="@+id/btn_save"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/save"
+                android:padding="12dp"
+                android:src="@drawable/ic_save"
+                app:tint="?attr/pdfInk" />
+
+            <ImageButton
+                android:id="@+id/btn_share"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/share"
+                android:padding="12dp"
+                android:src="@drawable/ic_share"
+                app:tint="?attr/pdfInk" />
+
+            <ImageButton
                 android:id="@+id/btn_more"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -104,7 +124,7 @@
             android:id="@+id/options_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?attr/pdfSurfaceContainer"
+            android:background="@drawable/bg_glass_bar"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="8dp"
@@ -130,7 +150,8 @@
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?attr/pdfSurfaceContainer"
+            android:background="@drawable/bg_glass_bar"
+            android:elevation="3dp"
             android:scrollbars="none">
 
             <LinearLayout

@@ -15,7 +15,9 @@ import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.widget.OverScroller;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -24,15 +26,18 @@ import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.Iterator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Native PDF page canvas: renders pages with {@link PdfRenderer} and supports
- * pan/zoom plus pen, highlighter, eraser and text note annotations.
+ * Native PDF canvas with continuous vertical page scrolling, pinch zoom and
+ * pen, highlighter, eraser and text note annotations.
  *
  * Annotation coordinates are stored in displayed page space (PDF points,
  * origin bottom-left, y up) which matches the Python bridge.
@@ -83,6 +88,16 @@ public class PdfCanvasView extends View {
         }
     }
 
+    private static class PageSlot {
+        int index;
+        float width = 595f;
+        float height = 842f;
+        float top = 0f;
+        Bitmap bitmap;
+        boolean loading;
+        boolean failed;
+    }
+
     private static final int MODE_NONE = 0;
     private static final int MODE_PAN = 1;
     private static final int MODE_DRAW = 2;
@@ -93,6 +108,7 @@ public class PdfCanvasView extends View {
     private static final float NOTE_PADDING = 6f;
     private static final float NOTE_LINE_SPACING = 1.35f;
     private static final float HIGHLIGHT_OPACITY = 0.35f;
+    private static final float PAGE_GAP = 12f;
 
     private final ExecutorService renderExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -102,17 +118,19 @@ public class PdfCanvasView extends View {
     private int pageCount;
     private int currentPage;
     private volatile int renderGeneration;
-    private Bitmap pageBitmap;
-    private float pageWidth = 595f;
-    private float pageHeight = 842f;
+    private final List<PageSlot> pages = new ArrayList<>();
+    private float maxPageWidth = 595f;
+    private float totalHeight = 842f;
     private float scale = 1f;
     private float fitScale = 1f;
     private float tx;
     private float ty;
     private boolean needsFit = true;
+    private float lastViewportWidth;
+    private float lastViewportHeight;
 
     private final List<Annotation> annotations = new ArrayList<>();
-    private final List<float[]> pageTextRects = new ArrayList<>();
+    private final Map<Integer, List<float[]>> pageTextRects = new HashMap<>();
     private final Deque<List<Annotation>> undoStack = new ArrayDeque<>();
     private final Deque<List<Annotation>> redoStack = new ArrayDeque<>();
 
@@ -131,17 +149,29 @@ public class PdfCanvasView extends View {
     private float lastY;
     private boolean moved;
     private List<PointF> activeStroke;
+    private int activePage;
     private boolean eraseChanged;
     private float pinchStartDist = 1f;
     private float pinchStartScale = 1f;
-    private float pinchPageX;
-    private float pinchPageY;
+    private float pinchDocX;
+    private float pinchDocY;
     private long lastTapTime;
     private float lastTapX;
     private float lastTapY;
 
+    private OverScroller scroller;
+    private VelocityTracker velocityTracker;
+    private int lastFlingX;
+    private int lastFlingY;
+
+    // Origin of the page currently being drawn (pixels).
+    private float originX;
+    private float originY;
+    private float originPageHeight;
+
     private final Paint pagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint placeholderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint noteBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint noteBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -157,8 +187,11 @@ public class PdfCanvasView extends View {
         super(context, attrs);
         viewerBg = Themes.color(context, R.attr.pdfViewerBg);
         touchSlop = FormatUtils.dp(context, 6);
+        scroller = new OverScroller(context);
         shadowPaint.setColor(0x22000000);
         shadowPaint.setStyle(Paint.Style.FILL);
+        placeholderPaint.setColor(0xFFFFFFFF);
+        placeholderPaint.setStyle(Paint.Style.FILL);
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setStrokeCap(Paint.Cap.ROUND);
         strokePaint.setStrokeJoin(Paint.Join.ROUND);
@@ -181,16 +214,22 @@ public class PdfCanvasView extends View {
     public boolean openDocument(File file) {
         this.file = file;
         renderGeneration++;
-        pageBitmap = null;
+        recycleAllPages();
+        pages.clear();
         annotations.clear();
         pageTextRects.clear();
         undoStack.clear();
         redoStack.clear();
         activeStroke = null;
         touchMode = MODE_NONE;
+        if (scroller != null) scroller.abortAnimation();
         currentPage = 0;
         pageCount = 0;
         needsFit = true;
+        maxPageWidth = 595f;
+        totalHeight = 842f;
+        lastViewportWidth = 0f;
+        lastViewportHeight = 0f;
 
         ParcelFileDescriptor pfd = null;
         PdfRenderer renderer = null;
@@ -198,14 +237,17 @@ public class PdfCanvasView extends View {
             pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
             renderer = new PdfRenderer(pfd);
             pageCount = renderer.getPageCount();
-            if (pageCount > 0) {
-                PdfRenderer.Page page = renderer.openPage(0);
+            for (int i = 0; i < pageCount; i++) {
+                PageSlot slot = new PageSlot();
+                slot.index = i;
+                PdfRenderer.Page page = renderer.openPage(i);
                 try {
-                    pageWidth = Math.max(1f, page.getWidth());
-                    pageHeight = Math.max(1f, page.getHeight());
+                    slot.width = Math.max(1f, page.getWidth());
+                    slot.height = Math.max(1f, page.getHeight());
                 } finally {
                     page.close();
                 }
+                pages.add(slot);
             }
         } catch (Throwable t) {
             pageCount = 0;
@@ -227,8 +269,41 @@ public class PdfCanvasView extends View {
             invalidate();
             return false;
         }
-        loadPage(0);
+        recomputeLayout();
+        if (getWidth() > 0 && getHeight() > 0) {
+            fitWidth();
+            needsFit = false;
+            lastViewportWidth = getWidth();
+            lastViewportHeight = getHeight();
+        }
+        if (listener != null) listener.onPageChanged(0, pageCount);
+        ensureVisibleRendered();
+        invalidate();
         return true;
+    }
+
+    private void recomputeLayout() {
+        maxPageWidth = 1f;
+        float y = 0f;
+        for (int i = 0; i < pages.size(); i++) {
+            PageSlot slot = pages.get(i);
+            slot.top = y;
+            maxPageWidth = Math.max(maxPageWidth, slot.width);
+            y += slot.height;
+            if (i < pages.size() - 1) y += PAGE_GAP;
+        }
+        totalHeight = Math.max(1f, y);
+    }
+
+    private void recycleAllPages() {
+        for (PageSlot slot : pages) {
+            if (slot.bitmap != null) {
+                slot.bitmap.recycle();
+                slot.bitmap = null;
+            }
+            slot.loading = false;
+            slot.failed = false;
+        }
     }
 
     public int getPageCount() {
@@ -240,30 +315,54 @@ public class PdfCanvasView extends View {
     }
 
     public void goToPage(int index) {
-        if (index < 0 || index >= pageCount || index == currentPage) return;
-        loadPage(index);
+        if (index < 0 || index >= pageCount) return;
+        if (scroller != null) scroller.abortAnimation();
+        PageSlot slot = pages.get(index);
+        float top = ty + slot.top * scale;
+        ty += dp(10f) - top;
+        clampTranslation();
+        setCurrentPage(index, true);
+        ensureVisibleRendered();
+        invalidate();
     }
 
-    private void loadPage(int index) {
-        if (file == null || index < 0 || index >= pageCount) return;
+    private void setCurrentPage(int index, boolean notify) {
+        if (index < 0 || index >= pageCount) return;
+        if (index == currentPage) return;
         currentPage = index;
-        pageBitmap = null;
-        pageTextRects.clear();
-        activeStroke = null;
-        touchMode = MODE_NONE;
-        needsFit = true;
-        final int gen = ++renderGeneration;
-        int targetWidth = getWidth() > 0 ? getWidth() * 2 : 1400;
-        targetWidth = Math.max(1000, Math.min(2000, targetWidth));
+        evictDistantPages();
+        if (notify && listener != null) listener.onPageChanged(currentPage, pageCount);
+    }
+
+    private void evictDistantPages() {
+        for (PageSlot slot : pages) {
+            if (slot.bitmap != null && Math.abs(slot.index - currentPage) > 2) {
+                slot.bitmap.recycle();
+                slot.bitmap = null;
+            }
+        }
+    }
+
+    private void requestRender(int index) {
+        if (file == null || index < 0 || index >= pages.size()) return;
+        final PageSlot slot = pages.get(index);
+        if (slot.bitmap != null || slot.loading || slot.failed) return;
+        slot.loading = true;
+        final int gen = renderGeneration;
+        int targetWidth = getWidth() > 0 ? Math.round(getWidth() * 1.5f) : 1200;
+        targetWidth = Math.max(900, Math.min(1600, targetWidth));
         final int renderWidth = targetWidth;
         final File source = file;
         final int pageIndex = index;
-
-        if (listener != null) listener.onPageChanged(currentPage, pageCount);
-        invalidate();
-
         renderExecutor.execute(() -> {
-            if (gen != renderGeneration) return;
+            if (gen != renderGeneration) {
+                mainHandler.post(() -> {
+                    if (pageIndex < pages.size() && pages.get(pageIndex) == slot) {
+                        slot.loading = false;
+                    }
+                });
+                return;
+            }
             Bitmap bmp = null;
             float w = 0f;
             float h = 0f;
@@ -272,18 +371,19 @@ public class PdfCanvasView extends View {
             try {
                 pfd = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY);
                 renderer = new PdfRenderer(pfd);
-                if (pageIndex >= renderer.getPageCount()) return;
-                PdfRenderer.Page page = renderer.openPage(pageIndex);
-                try {
-                    w = Math.max(1f, page.getWidth());
-                    h = Math.max(1f, page.getHeight());
-                    int bw = Math.max(64, renderWidth);
-                    int bh = Math.max(64, Math.round(bw * h / w));
-                    bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                    bmp.eraseColor(Color.WHITE);
-                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                } finally {
-                    page.close();
+                if (pageIndex < renderer.getPageCount()) {
+                    PdfRenderer.Page page = renderer.openPage(pageIndex);
+                    try {
+                        w = Math.max(1f, page.getWidth());
+                        h = Math.max(1f, page.getHeight());
+                        int bw = Math.max(64, renderWidth);
+                        int bh = Math.max(64, Math.round(bw * h / w));
+                        bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                        bmp.eraseColor(Color.WHITE);
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                    } finally {
+                        page.close();
+                    }
                 }
             } catch (Throwable t) {
                 bmp = null;
@@ -305,18 +405,62 @@ public class PdfCanvasView extends View {
             final float fw = w;
             final float fh = h;
             mainHandler.post(() -> {
-                if (gen != renderGeneration) return;
-                if (result == null) return;
-                pageBitmap = result;
-                pageWidth = fw;
-                pageHeight = fh;
-                if (needsFit && getWidth() > 0 && getHeight() > 0) {
-                    fitPage();
-                    needsFit = false;
+                if (gen != renderGeneration) {
+                    if (result != null) result.recycle();
+                    if (pageIndex < pages.size() && pages.get(pageIndex) == slot) {
+                        slot.loading = false;
+                    }
+                    return;
+                }
+                if (pageIndex < pages.size()) {
+                    PageSlot current = pages.get(pageIndex);
+                    current.loading = false;
+                    if (result == null) {
+                        current.failed = true;
+                        return;
+                    }
+                    if (current.bitmap != null) current.bitmap.recycle();
+                    current.bitmap = result;
+                    if (fw > 0 && fh > 0 && (Math.abs(current.width - fw) > 0.01f
+                            || Math.abs(current.height - fh) > 0.01f)) {
+                        current.width = fw;
+                        current.height = fh;
+                        recomputeLayout();
+                    }
                 }
                 invalidate();
             });
         });
+    }
+
+    private int[] visibleRange() {
+        if (pages.isEmpty() || getHeight() <= 0) return new int[]{0, -1};
+        float topDoc = (-ty) / Math.max(0.001f, scale);
+        float bottomDoc = (getHeight() - ty) / Math.max(0.001f, scale);
+        int first = -1;
+        int last = -1;
+        for (int i = 0; i < pages.size(); i++) {
+            PageSlot slot = pages.get(i);
+            if (slot.top + slot.height >= topDoc && slot.top <= bottomDoc) {
+                if (first < 0) first = i;
+                last = i;
+            }
+        }
+        if (first < 0) {
+            first = Math.max(0, Math.min(pages.size() - 1, currentPage));
+            last = first;
+        }
+        return new int[]{first, last};
+    }
+
+    private void ensureVisibleRendered() {
+        if (file == null || pages.isEmpty()) return;
+        int[] range = visibleRange();
+        for (int i = range[0]; i <= range[1]; i++) requestRender(i);
+        int before = Math.max(0, range[0] - 1);
+        int after = Math.min(pages.size() - 1, range[1] + 1);
+        requestRender(before);
+        requestRender(after);
     }
 
     /* ------------------------------------------------------------------ */
@@ -325,8 +469,11 @@ public class PdfCanvasView extends View {
 
     /** Text run rectangles (displayed page coords) used to snap highlights to text. */
     public void setPageTextRects(List<float[]> rects) {
-        pageTextRects.clear();
-        if (rects != null) pageTextRects.addAll(rects);
+        if (rects == null || rects.isEmpty()) {
+            pageTextRects.remove(currentPage);
+        } else {
+            pageTextRects.put(currentPage, new ArrayList<>(rects));
+        }
     }
 
     public String getTool() {
@@ -458,6 +605,8 @@ public class PdfCanvasView extends View {
         if (text == null) text = "";
         String trimmed = text.trim();
         if (trimmed.isEmpty()) return;
+        PageSlot slot = pageAt(currentPage);
+        if (slot == null) return;
         pushUndo();
         Annotation a = new Annotation();
         a.page = currentPage;
@@ -467,7 +616,7 @@ public class PdfCanvasView extends View {
         a.width = 1f;
         a.text = trimmed;
         a.fontSize = 12f;
-        a.rect = computeTextRect(x, y, trimmed, a.fontSize);
+        a.rect = computeTextRect(x, y, trimmed, a.fontSize, slot.width, slot.height);
         annotations.add(a);
         notifyChanged();
         invalidate();
@@ -477,43 +626,47 @@ public class PdfCanvasView extends View {
         if (annotation == null) return;
         String trimmed = text == null ? "" : text.trim();
         if (trimmed.isEmpty()) return;
+        PageSlot slot = pageAt(annotation.page);
+        float w = slot == null ? maxPageWidth : slot.width;
+        float h = slot == null ? 842f : slot.height;
         pushUndo();
         annotation.text = trimmed;
         float left = annotation.rect[0];
         float top = annotation.rect[3];
-        float[] rect = computeTextRect(left, top, trimmed, annotation.fontSize);
+        float[] rect = computeTextRect(left, top, trimmed, annotation.fontSize, w, h);
         annotation.rect = rect;
         notifyChanged();
         invalidate();
     }
 
-    private float[] computeTextRect(float x, float y, String text, float fontSize) {
+    private float[] computeTextRect(float x, float y, String text, float fontSize,
+                                    float pageW, float pageH) {
         Paint measure = new Paint(Paint.ANTI_ALIAS_FLAG);
         measure.setTextSize(fontSize);
         measure.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL));
         float maxTextWidth = NOTE_WIDTH - NOTE_PADDING * 2f;
         List<String> lines = wrapText(text, measure, maxTextWidth);
         float height = Math.max(30f, lines.size() * fontSize * NOTE_LINE_SPACING + NOTE_PADDING * 2f);
-        float left = Math.max(0f, Math.min(x, Math.max(0f, pageWidth - NOTE_WIDTH)));
-        float top = Math.max(height, Math.min(y, pageHeight));
+        float left = Math.max(0f, Math.min(x, Math.max(0f, pageW - NOTE_WIDTH)));
+        float top = Math.max(height, Math.min(y, pageH));
         float bottom = Math.max(0f, top - height);
         return new float[]{left, bottom, left + NOTE_WIDTH, top};
     }
 
-    private Annotation hitTestText(float px, float py) {
+    private Annotation hitTestText(int page, float px, float py) {
         for (int i = annotations.size() - 1; i >= 0; i--) {
             Annotation a = annotations.get(i);
-            if (a.page != currentPage || !"text".equals(a.type) || a.rect == null) continue;
+            if (a.page != page || !"text".equals(a.type) || a.rect == null) continue;
             if (px >= a.rect[0] && px <= a.rect[2] && py >= a.rect[1] && py <= a.rect[3]) return a;
         }
         return null;
     }
 
-    private void eraseAt(float px, float py) {
+    private void eraseAt(int page, float px, float py) {
         List<Annotation> hits = new ArrayList<>();
         float radius = Math.max(eraserWidth * 0.5f, 6f);
         for (Annotation a : annotations) {
-            if (a.page != currentPage) continue;
+            if (a.page != page) continue;
             if ("text".equals(a.type)) {
                 if (a.rect != null && px >= a.rect[0] - 4f && px <= a.rect[2] + 4f
                         && py >= a.rect[1] - 4f && py <= a.rect[3] + 4f) {
@@ -679,62 +832,132 @@ public class PdfCanvasView extends View {
         return value * getResources().getDisplayMetrics().density;
     }
 
-    private void fitPage() {
-        if (getWidth() <= 0 || getHeight() <= 0 || pageWidth <= 0 || pageHeight <= 0) return;
+    private PageSlot pageAt(int index) {
+        if (index < 0 || index >= pages.size()) return null;
+        return pages.get(index);
+    }
+
+    private float pageLeft(int index) {
+        PageSlot slot = pageAt(index);
+        if (slot == null) return tx;
+        return tx + (maxPageWidth - slot.width) * 0.5f * scale;
+    }
+
+    private float pageTopPx(int index) {
+        PageSlot slot = pageAt(index);
+        if (slot == null) return ty;
+        return ty + slot.top * scale;
+    }
+
+    private void fitWidth() {
+        if (getWidth() <= 0 || getHeight() <= 0 || maxPageWidth <= 0) return;
         float pad = dp(10f);
         float availW = Math.max(1f, getWidth() - pad * 2f);
-        float availH = Math.max(1f, getHeight() - pad * 2f);
-        fitScale = Math.min(availW / pageWidth, availH / pageHeight);
+        fitScale = availW / maxPageWidth;
         scale = fitScale;
-        tx = (getWidth() - pageWidth * scale) / 2f;
-        ty = (getHeight() - pageHeight * scale) / 2f;
-        invalidate();
-    }
-
-    private void clampTranslation() {
-        float pw = pageWidth * scale;
-        float ph = pageHeight * scale;
-        if (pw <= getWidth()) {
-            tx = (getWidth() - pw) / 2f;
-        } else {
-            tx = Math.min(0f, Math.max(getWidth() - pw, tx));
-        }
-        if (ph <= getHeight()) {
-            ty = (getHeight() - ph) / 2f;
-        } else {
-            ty = Math.min(0f, Math.max(getHeight() - ph, ty));
-        }
-    }
-
-    private void zoomTo(float newScale, float focusX, float focusY) {
-        float minScale = fitScale * 0.7f;
-        float maxScale = fitScale * 8f;
-        newScale = Math.max(minScale, Math.min(maxScale, newScale));
-        float pageX = (focusX - tx) / scale;
-        float pageY = pageHeight - (focusY - ty) / scale;
-        scale = newScale;
-        tx = focusX - pageX * scale;
-        ty = focusY - (pageHeight - pageY) * scale;
+        tx = (getWidth() - maxPageWidth * scale) / 2f;
+        ty = pad;
         clampTranslation();
         invalidate();
     }
 
-    private float toPageX(float screenX) {
-        return (screenX - tx) / scale;
+    private void clampTranslation() {
+        float contentW = maxPageWidth * scale;
+        float contentH = totalHeight * scale;
+        if (contentW <= getWidth()) {
+            tx = (getWidth() - contentW) / 2f;
+        } else {
+            tx = Math.min(0f, Math.max(getWidth() - contentW, tx));
+        }
+        if (contentH <= getHeight()) {
+            ty = (getHeight() - contentH) / 2f;
+        } else {
+            ty = Math.min(0f, Math.max(getHeight() - contentH, ty));
+        }
     }
 
-    private float toPageY(float screenY) {
-        return pageHeight - (screenY - ty) / scale;
+    private void zoomTo(float newScale, float focusX, float focusY) {
+        if (fitScale <= 0) return;
+        float minScale = fitScale * 0.7f;
+        float maxScale = fitScale * 8f;
+        newScale = Math.max(minScale, Math.min(maxScale, newScale));
+        float docX = (focusX - tx) / scale;
+        float docY = (focusY - ty) / scale;
+        scale = newScale;
+        tx = focusX - docX * scale;
+        ty = focusY - docY * scale;
+        clampTranslation();
+        updateCurrentPageFromScroll();
+        ensureVisibleRendered();
+        invalidate();
+    }
+
+    private int pageAtScreen(float screenY) {
+        if (pages.isEmpty()) return -1;
+        float docY = (screenY - ty) / Math.max(0.001f, scale);
+        int nearest = 0;
+        float nearestDist = Float.MAX_VALUE;
+        for (int i = 0; i < pages.size(); i++) {
+            PageSlot slot = pages.get(i);
+            if (docY >= slot.top && docY <= slot.top + slot.height) return i;
+            float dist = docY < slot.top ? slot.top - docY : docY - (slot.top + slot.height);
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearest = i;
+            }
+        }
+        return nearest;
+    }
+
+    private float toPageX(float screenX, int page) {
+        return (screenX - pageLeft(page)) / scale;
+    }
+
+    private float toPageY(float screenY, int page) {
+        PageSlot slot = pageAt(page);
+        float h = slot == null ? 842f : slot.height;
+        return h - (screenY - pageTopPx(page)) / scale;
+    }
+
+    private boolean insidePage(float screenX, float screenY, int page) {
+        PageSlot slot = pageAt(page);
+        if (slot == null) return false;
+        float left = pageLeft(page);
+        float top = pageTopPx(page);
+        return screenX >= left && screenX <= left + slot.width * scale
+                && screenY >= top && screenY <= top + slot.height * scale;
+    }
+
+    private void updateCurrentPageFromScroll() {
+        if (pages.isEmpty() || getHeight() <= 0) return;
+        int page = pageAtScreen(getHeight() * 0.5f);
+        if (page >= 0 && page != currentPage) {
+            currentPage = page;
+            evictDistantPages();
+            if (listener != null) listener.onPageChanged(currentPage, pageCount);
+        }
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (needsFit && pageWidth > 0 && pageHeight > 0 && w > 0 && h > 0) {
-            fitPage();
+        if (needsFit && maxPageWidth > 0 && w > 0 && h > 0) {
+            fitWidth();
             needsFit = false;
-        } else {
+            lastViewportWidth = w;
+            lastViewportHeight = h;
+            ensureVisibleRendered();
+        } else if (w > 0 && h > 0) {
+            // Keep the current reading position when the viewport changes.
+            if (lastViewportWidth > 0 && lastViewportHeight > 0 && scale > 0) {
+                ty += (h - lastViewportHeight) * 0.5f;
+            }
             clampTranslation();
+            updateCurrentPageFromScroll();
+            ensureVisibleRendered();
+            invalidate();
+            lastViewportWidth = w;
+            lastViewportHeight = h;
         }
     }
 
@@ -746,20 +969,34 @@ public class PdfCanvasView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         canvas.drawColor(viewerBg);
-        if (pageBitmap == null || pageWidth <= 0 || pageHeight <= 0) return;
-
-        RectF pageRect = new RectF(tx, ty, tx + pageWidth * scale, ty + pageHeight * scale);
+        if (pages.isEmpty() || scale <= 0) return;
+        ensureVisibleRendered();
+        int[] range = visibleRange();
         float shadow = dp(3f);
-        canvas.drawRect(pageRect.left + shadow, pageRect.top + shadow,
-                pageRect.right + shadow, pageRect.bottom + shadow, shadowPaint);
-        canvas.drawBitmap(pageBitmap, null, pageRect, pagePaint);
+        for (int i = range[0]; i <= range[1]; i++) {
+            PageSlot slot = pages.get(i);
+            float left = pageLeft(i);
+            float top = pageTopPx(i);
+            RectF pageRect = new RectF(left, top, left + slot.width * scale,
+                    top + slot.height * scale);
+            canvas.drawRect(pageRect.left + shadow, pageRect.top + shadow,
+                    pageRect.right + shadow, pageRect.bottom + shadow, shadowPaint);
+            if (slot.bitmap != null) {
+                canvas.drawBitmap(slot.bitmap, null, pageRect, pagePaint);
+            } else {
+                canvas.drawRect(pageRect, placeholderPaint);
+            }
 
-        for (Annotation a : annotations) {
-            if (a.page != currentPage) continue;
-            drawAnnotation(canvas, a);
-        }
-        if (activeStroke != null && !activeStroke.isEmpty()) {
-            drawStroke(canvas, activeStroke, toolColor(), toolOpacity(), toolWidth());
+            originX = left;
+            originY = top;
+            originPageHeight = slot.height;
+            for (Annotation a : annotations) {
+                if (a.page != i) continue;
+                drawAnnotation(canvas, a);
+            }
+            if (activeStroke != null && !activeStroke.isEmpty() && activePage == i) {
+                drawStroke(canvas, activeStroke, toolColor(), toolOpacity(), toolWidth());
+            }
         }
     }
 
@@ -780,37 +1017,37 @@ public class PdfCanvasView extends View {
         strokePaint.setStrokeWidth(Math.max(1f, widthPt * scale));
         if (stroke.size() == 1) {
             PointF p = stroke.get(0);
-            float sx = tx + p.x * scale;
-            float sy = ty + (pageHeight - p.y) * scale;
+            float sx = originX + p.x * scale;
+            float sy = originY + (originPageHeight - p.y) * scale;
             strokePaint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(sx, sy, Math.max(1f, widthPt * scale * 0.5f), strokePaint);
             strokePaint.setStyle(Paint.Style.STROKE);
             return;
         }
         Path path = new Path();
-        float sx0 = tx + stroke.get(0).x * scale;
-        float sy0 = ty + (pageHeight - stroke.get(0).y) * scale;
+        float sx0 = originX + stroke.get(0).x * scale;
+        float sy0 = originY + (originPageHeight - stroke.get(0).y) * scale;
         path.moveTo(sx0, sy0);
         for (int i = 1; i < stroke.size() - 1; i++) {
             PointF cur = stroke.get(i);
             PointF next = stroke.get(i + 1);
-            float cx = tx + cur.x * scale;
-            float cy = ty + (pageHeight - cur.y) * scale;
-            float mx = (cx + tx + next.x * scale) * 0.5f;
-            float my = (cy + ty + (pageHeight - next.y) * scale) * 0.5f;
+            float cx = originX + cur.x * scale;
+            float cy = originY + (originPageHeight - cur.y) * scale;
+            float mx = (cx + originX + next.x * scale) * 0.5f;
+            float my = (cy + originY + (originPageHeight - next.y) * scale) * 0.5f;
             path.quadTo(cx, cy, mx, my);
         }
         PointF last = stroke.get(stroke.size() - 1);
-        path.lineTo(tx + last.x * scale, ty + (pageHeight - last.y) * scale);
+        path.lineTo(originX + last.x * scale, originY + (originPageHeight - last.y) * scale);
         canvas.drawPath(path, strokePaint);
     }
 
     private void drawTextAnnotation(Canvas canvas, Annotation a) {
         if (a.rect == null || a.rect.length < 4) return;
-        float left = tx + a.rect[0] * scale;
-        float right = tx + a.rect[2] * scale;
-        float top = ty + (pageHeight - a.rect[3]) * scale;
-        float bottom = ty + (pageHeight - a.rect[1]) * scale;
+        float left = originX + a.rect[0] * scale;
+        float right = originX + a.rect[2] * scale;
+        float top = originY + (originPageHeight - a.rect[3]) * scale;
+        float bottom = originY + (originPageHeight - a.rect[1]) * scale;
         if (right <= left || bottom <= top) return;
         float radius = Math.max(dp(3f), 4f * scale);
         RectF rect = new RectF(left, top, right, bottom);
@@ -867,7 +1104,7 @@ public class PdfCanvasView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (pageBitmap == null && pageCount == 0) return false;
+        if (pageCount == 0 || pages.isEmpty()) return false;
         int action = event.getActionMasked();
         switch (action) {
             case MotionEvent.ACTION_DOWN: {
@@ -875,18 +1112,39 @@ public class PdfCanvasView extends View {
                 downY = lastY = event.getY();
                 moved = false;
                 eraseChanged = false;
+                if (scroller != null && !scroller.isFinished()) {
+                    scroller.abortAnimation();
+                }
+                if (velocityTracker == null) velocityTracker = VelocityTracker.obtain();
+                else velocityTracker.clear();
+                velocityTracker.addMovement(event);
                 if ("pan".equals(tool)) {
                     touchMode = MODE_PAN;
                 } else if ("eraser".equals(tool)) {
-                    touchMode = MODE_ERASE;
-                    eraseAt(toPageX(downX), toPageY(downY));
+                    int page = pageAtScreen(downY);
+                    if (page >= 0 && insidePage(downX, downY, page)) {
+                        touchMode = MODE_ERASE;
+                        if (page != currentPage) setCurrentPage(page, true);
+                        eraseAt(page, toPageX(downX, page), toPageY(downY, page));
+                    } else {
+                        touchMode = MODE_PAN;
+                    }
                 } else if ("pen".equals(tool) || "highlight".equals(tool)) {
-                    touchMode = MODE_DRAW;
-                    activeStroke = new ArrayList<>();
-                    activeStroke.add(new PointF(toPageX(downX), toPageY(downY)));
-                    invalidate();
+                    int page = pageAtScreen(downY);
+                    if (page >= 0 && insidePage(downX, downY, page)) {
+                        touchMode = MODE_DRAW;
+                        activePage = page;
+                        if (page != currentPage) setCurrentPage(page, true);
+                        activeStroke = new ArrayList<>();
+                        activeStroke.add(new PointF(toPageX(downX, page), toPageY(downY, page)));
+                        invalidate();
+                    } else {
+                        touchMode = MODE_PAN;
+                    }
                 } else {
-                    touchMode = MODE_NONE;
+                    // Text/image tools still allow dragging to scroll; a short tap is
+                    // handled on ACTION_UP once movement stays within touch slop.
+                    touchMode = MODE_PAN;
                 }
                 return true;
             }
@@ -899,6 +1157,7 @@ public class PdfCanvasView extends View {
                 return true;
             }
             case MotionEvent.ACTION_MOVE: {
+                if (velocityTracker != null) velocityTracker.addMovement(event);
                 if (event.getPointerCount() >= 2) {
                     if (touchMode != MODE_PINCH) {
                         activeStroke = null;
@@ -919,10 +1178,12 @@ public class PdfCanvasView extends View {
                     tx += dx;
                     ty += dy;
                     clampTranslation();
+                    updateCurrentPageFromScroll();
+                    ensureVisibleRendered();
                     invalidate();
                 } else if (touchMode == MODE_DRAW && activeStroke != null) {
-                    float px = toPageX(x);
-                    float py = toPageY(y);
+                    float px = toPageX(x, activePage);
+                    float py = toPageY(y, activePage);
                     PointF last = activeStroke.get(activeStroke.size() - 1);
                     float minDist = 1.5f / Math.max(0.01f, scale);
                     if (dist(px, py, last.x, last.y) >= minDist) {
@@ -930,7 +1191,11 @@ public class PdfCanvasView extends View {
                         invalidate();
                     }
                 } else if (touchMode == MODE_ERASE) {
-                    eraseAt(toPageX(x), toPageY(y));
+                    int page = pageAtScreen(y);
+                    if (page >= 0 && insidePage(x, y, page)) {
+                        if (page != currentPage) setCurrentPage(page, true);
+                        eraseAt(page, toPageX(x, page), toPageY(y, page));
+                    }
                 }
                 return true;
             }
@@ -949,13 +1214,14 @@ public class PdfCanvasView extends View {
             case MotionEvent.ACTION_UP: {
                 float x = event.getX();
                 float y = event.getY();
+                if (velocityTracker != null) velocityTracker.addMovement(event);
                 if (touchMode == MODE_DRAW && activeStroke != null && !activeStroke.isEmpty()) {
                     pushUndo();
                     Annotation a = null;
-                    if ("highlight".equals(tool)) a = buildSnappedHighlight(activeStroke);
+                    if ("highlight".equals(tool)) a = buildSnappedHighlight(activeStroke, activePage);
                     if (a == null) {
                         a = new Annotation();
-                        a.page = currentPage;
+                        a.page = activePage;
                         a.type = "highlight".equals(tool) ? "highlight" : "ink";
                         a.color = toolColor();
                         a.opacity = toolOpacity();
@@ -967,21 +1233,58 @@ public class PdfCanvasView extends View {
                     notifyChanged();
                     invalidate();
                 } else if (touchMode == MODE_PAN && !moved) {
-                    handleTap(x, y);
-                } else if ("text".equals(tool) && !moved) {
-                    handleTextTap(x, y);
-                } else if (("editText".equals(tool) || "image".equals(tool)) && !moved) {
-                    float px = toPageX(x);
-                    float py = toPageY(y);
-                    if (px >= 0 && px <= pageWidth && py >= 0 && py <= pageHeight && listener != null) {
-                        if ("editText".equals(tool)) {
-                            Annotation note = hitTestText(px, py);
-                            if (note != null) listener.onEditTextNote(note);
-                            else listener.onEditTextTap(px, py);
-                        } else {
-                            listener.onImageTap(px, py);
+                    if ("text".equals(tool)) {
+                        handleTextTap(x, y);
+                    } else if ("editText".equals(tool) || "image".equals(tool)) {
+                        int page = pageAtScreen(y);
+                        if (page >= 0 && insidePage(x, y, page) && listener != null) {
+                            float px = toPageX(x, page);
+                            float py = toPageY(y, page);
+                            if (page != currentPage) setCurrentPage(page, true);
+                            if ("editText".equals(tool)) {
+                                Annotation note = hitTestText(page, px, py);
+                                if (note != null) listener.onEditTextNote(note);
+                                else listener.onEditTextTap(px, py);
+                            } else {
+                                listener.onImageTap(px, py);
+                            }
                         }
+                    } else {
+                        handleTap(x, y);
                     }
+                } else if (touchMode == MODE_PAN && moved && velocityTracker != null) {
+                    velocityTracker.computeCurrentVelocity(1000);
+                    float vx = velocityTracker.getXVelocity();
+                    float vy = velocityTracker.getYVelocity();
+                    if (Math.abs(vy) > dp(350f) || Math.abs(vx) > dp(350f)) {
+                        float contentW = maxPageWidth * scale;
+                        float contentH = totalHeight * scale;
+                        int minX;
+                        int maxX;
+                        if (contentW <= getWidth()) {
+                            minX = maxX = Math.round((getWidth() - contentW) / 2f);
+                        } else {
+                            minX = Math.round(getWidth() - contentW);
+                            maxX = 0;
+                        }
+                        int minY;
+                        int maxY;
+                        if (contentH <= getHeight()) {
+                            minY = maxY = Math.round((getHeight() - contentH) / 2f);
+                        } else {
+                            minY = Math.round(getHeight() - contentH);
+                            maxY = 0;
+                        }
+                        lastFlingX = Math.round(tx);
+                        lastFlingY = Math.round(ty);
+                        scroller.fling(lastFlingX, lastFlingY, Math.round(-vx), Math.round(-vy),
+                                minX, maxX, minY, maxY, 0, 0);
+                        postInvalidateOnAnimation();
+                    }
+                }
+                if (velocityTracker != null) {
+                    velocityTracker.recycle();
+                    velocityTracker = null;
                 }
                 activeStroke = null;
                 eraseChanged = false;
@@ -989,6 +1292,10 @@ public class PdfCanvasView extends View {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL: {
+                if (velocityTracker != null) {
+                    velocityTracker.recycle();
+                    velocityTracker = null;
+                }
                 activeStroke = null;
                 eraseChanged = false;
                 touchMode = MODE_NONE;
@@ -1000,12 +1307,25 @@ public class PdfCanvasView extends View {
         }
     }
 
+    @Override
+    public void computeScroll() {
+        if (scroller != null && scroller.computeScrollOffset()) {
+            tx = scroller.getCurrX();
+            ty = scroller.getCurrY();
+            clampTranslation();
+            updateCurrentPageFromScroll();
+            ensureVisibleRendered();
+            invalidate();
+            if (!scroller.isFinished()) postInvalidateOnAnimation();
+        }
+    }
+
     private void handleTap(float x, float y) {
         long now = System.currentTimeMillis();
         if (now - lastTapTime < 320 && dist(x, y, lastTapX, lastTapY) < dp(28f)) {
             lastTapTime = 0;
             if (scale > fitScale * 1.5f) {
-                fitPage();
+                zoomTo(fitScale, x, y);
             } else {
                 zoomTo(fitScale * 2.5f, x, y);
             }
@@ -1021,21 +1341,12 @@ public class PdfCanvasView extends View {
      * Returns null when no text is detectable under the stroke so the caller
      * can keep the freehand highlight.
      */
-    private Annotation buildSnappedHighlight(List<PointF> stroke) {
-        if (pageTextRects.isEmpty() || stroke == null || stroke.isEmpty()) return null;
-        float minX = Float.MAX_VALUE;
-        float minY = Float.MAX_VALUE;
-        float maxX = -Float.MAX_VALUE;
-        float maxY = -Float.MAX_VALUE;
-        for (PointF p : stroke) {
-            if (p.x < minX) minX = p.x;
-            if (p.x > maxX) maxX = p.x;
-            if (p.y < minY) minY = p.y;
-            if (p.y > maxY) maxY = p.y;
-        }
+    private Annotation buildSnappedHighlight(List<PointF> stroke, int page) {
+        List<float[]> rects = pageTextRects.get(page);
+        if (rects == null || rects.isEmpty() || stroke == null || stroke.isEmpty()) return null;
         List<float[]> hits = new ArrayList<>();
         float maxThickness = 0f;
-        for (float[] r : pageTextRects) {
+        for (float[] r : rects) {
             if (r == null || r.length < 4) continue;
             float left = Math.min(r[0], r[2]);
             float right = Math.max(r[0], r[2]);
@@ -1054,7 +1365,7 @@ public class PdfCanvasView extends View {
         }
         if (hits.isEmpty()) return null;
         Annotation a = new Annotation();
-        a.page = currentPage;
+        a.page = page;
         a.type = "highlight";
         a.color = highlightColor;
         a.opacity = HIGHLIGHT_OPACITY;
@@ -1119,10 +1430,12 @@ public class PdfCanvasView extends View {
     }
 
     private void handleTextTap(float x, float y) {
-        float px = toPageX(x);
-        float py = toPageY(y);
-        if (px < 0 || px > pageWidth || py < 0 || py > pageHeight) return;
-        Annotation hit = hitTestText(px, py);
+        int page = pageAtScreen(y);
+        if (page < 0 || !insidePage(x, y, page)) return;
+        float px = toPageX(x, page);
+        float py = toPageY(y, page);
+        if (page != currentPage) setCurrentPage(page, true);
+        Annotation hit = hitTestText(page, px, py);
         if (hit != null) {
             if (listener != null) listener.onEditTextNote(hit);
         } else if (listener != null) {
@@ -1140,8 +1453,8 @@ public class PdfCanvasView extends View {
         float focusY = (y0 + y1) * 0.5f;
         pinchStartDist = Math.max(1f, dist(x0, y0, x1, y1));
         pinchStartScale = scale;
-        pinchPageX = (focusX - tx) / scale;
-        pinchPageY = pageHeight - (focusY - ty) / scale;
+        pinchDocX = (focusX - tx) / scale;
+        pinchDocY = (focusY - ty) / scale;
     }
 
     private void updatePinch(MotionEvent event) {
@@ -1158,9 +1471,11 @@ public class PdfCanvasView extends View {
         float newScale = pinchStartScale * (dist / pinchStartDist);
         newScale = Math.max(minScale, Math.min(maxScale, newScale));
         scale = newScale;
-        tx = focusX - pinchPageX * scale;
-        ty = focusY - (pageHeight - pinchPageY) * scale;
+        tx = focusX - pinchDocX * scale;
+        ty = focusY - pinchDocY * scale;
         clampTranslation();
+        updateCurrentPageFromScroll();
+        ensureVisibleRendered();
         invalidate();
     }
 
@@ -1170,5 +1485,6 @@ public class PdfCanvasView extends View {
         renderGeneration++;
         mainHandler.removeCallbacksAndMessages(null);
         renderExecutor.shutdownNow();
+        recycleAllPages();
     }
 }

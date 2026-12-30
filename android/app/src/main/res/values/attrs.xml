@@ -14,4 +14,8 @@
     <attr name="pdfFavorite" format="color" />
     <attr name="pdfDanger" format="color" />
     <attr name="pdfSuccess" format="color" />
+    <attr name="pdfGlass" format="color" />
+    <attr name="pdfGlassStrong" format="color" />
+    <attr name="pdfGlassStroke" format="color" />
+    <attr name="pdfGlassHighlight" format="color" />
 </resources>

@@ -67,8 +67,8 @@ public final class ToolLauncher {
         create.add(new Tool("text", R.string.text_to_pdf, R.drawable.ic_text, R.string.tool_text_subtitle, false, true));
         create.add(new Tool("images", R.string.images_to_pdf, R.drawable.ic_image, R.string.tool_images_subtitle, false, true));
         create.add(new Tool("import", R.string.import_pdf, R.drawable.ic_folder, R.string.tool_import_subtitle, false, true));
-        create.add(new Tool("create", R.string.create, R.drawable.ic_create, R.string.tool_create_subtitle, false, false));
-        create.add(new Tool("combine", R.string.combine, R.drawable.ic_combine, R.string.tool_combine_subtitle, false, false));
+        create.add(new Tool("create", R.string.create, R.drawable.ic_create, R.string.tool_create_subtitle, false, true));
+        create.add(new Tool("combine", R.string.combine, R.drawable.ic_combine, R.string.tool_combine_subtitle, false, true));
         list.add(new Section(R.string.section_create, create));
 
         List<Tool> edit = new ArrayList<>();
@@ -92,8 +92,8 @@ public final class ToolLauncher {
         more.add(new Tool("share", R.string.share_review, R.drawable.ic_share, R.string.tool_share_subtitle, true, false));
         more.add(new Tool("send-sign", R.string.send_sign, R.drawable.ic_send, R.string.tool_send_sign_subtitle, true, false));
         more.add(new Tool("export", R.string.export, R.drawable.ic_export, R.string.tool_export_subtitle, true, false));
-        more.add(new Tool("cloud", R.string.cloud_storage, R.drawable.ic_cloud, R.string.tool_cloud_subtitle, false, false));
-        more.add(new Tool("customize", R.string.accessibility, R.drawable.ic_palette, R.string.tool_customize_subtitle, false, false));
+        more.add(new Tool("cloud", R.string.cloud_storage, R.drawable.ic_cloud, R.string.tool_cloud_subtitle, false, true));
+        more.add(new Tool("customize", R.string.accessibility, R.drawable.ic_palette, R.string.tool_customize_subtitle, false, true));
         more.add(new Tool("default-app", R.string.default_pdf_app, R.drawable.ic_default_app, R.string.tool_default_app_subtitle, false, true));
         more.add(new Tool("editor", R.string.full_editor, R.drawable.ic_open_new, R.string.tool_editor_subtitle, true, false));
         list.add(new Section(R.string.section_more, more));
@@ -125,6 +125,18 @@ public final class ToolLauncher {
                 case "default-app":
                     openDefaultAppSettings(activity);
                     break;
+                case "customize":
+                    main.showCustomize();
+                    break;
+                case "create":
+                    main.showNewSheet();
+                    break;
+                case "combine":
+                    main.pickCombine();
+                    break;
+                case "cloud":
+                    main.showCloudSheet();
+                    break;
                 default:
                     break;
             }
@@ -134,15 +146,16 @@ public final class ToolLauncher {
         if (tool.requiresDoc) {
             showDocumentPicker(activity, tool.id, label);
         } else {
-            launchWeb(activity, null, tool.id, label);
+            launchViewer(activity, null, tool.id);
         }
     }
 
-    public static void launchWeb(Activity activity, String docId, String toolId, String toolLabel) {
-        Intent intent = new Intent(activity, WebEditorActivity.class);
-        if (docId != null) intent.putExtra(WebEditorActivity.EXTRA_DOC_ID, docId);
-        if (toolId != null) intent.putExtra(WebEditorActivity.EXTRA_TOOL, toolId);
-        if (toolLabel != null) intent.putExtra(WebEditorActivity.EXTRA_TOOL_LABEL, toolLabel);
+    public static void launchViewer(Activity activity, String docId, String toolId) {
+        Intent intent = new Intent(activity, ViewerActivity.class);
+        if (docId != null) intent.putExtra(ViewerActivity.EXTRA_DOC_ID, docId);
+        if (toolId != null && !"editor".equals(toolId)) {
+            intent.putExtra(ViewerActivity.EXTRA_TOOL, toolId);
+        }
         activity.startActivity(intent);
     }
 
@@ -162,7 +175,7 @@ public final class ToolLauncher {
             empty.setVisibility(View.GONE);
             list.setAdapter(new PickerAdapter(activity, docs, doc -> {
                 sheet.dismiss();
-                launchWeb(activity, doc.id, toolId, toolLabel);
+                launchViewer(activity, doc.id, toolId);
             }));
         }
         view.findViewById(R.id.picker_import).setOnClickListener(v -> {

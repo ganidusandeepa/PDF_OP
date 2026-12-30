@@ -1,8 +1,9 @@
 package com.pdfop.app;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -12,6 +13,12 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.animation.LinearInterpolator;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
@@ -139,10 +146,45 @@ public final class UpdateManager {
         });
     }
 
+    private static ObjectAnimator spinIcon(View icon) {
+        ObjectAnimator spin = ObjectAnimator.ofFloat(icon, View.ROTATION, 0f, 360f);
+        spin.setDuration(1100);
+        spin.setInterpolator(new LinearInterpolator());
+        spin.setRepeatCount(ValueAnimator.INFINITE);
+        spin.start();
+        return spin;
+    }
+
+    private static AlertDialog showUpdateDialog(Activity activity, int titleRes, int statusRes,
+                                                boolean indeterminate, ObjectAnimator[] spinOut) {
+        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_update, null);
+        ImageView icon = view.findViewById(R.id.update_icon);
+        TextView title = view.findViewById(R.id.update_title);
+        TextView status = view.findViewById(R.id.update_status);
+        ProgressBar progress = view.findViewById(R.id.update_progress);
+        title.setText(titleRes);
+        status.setText(statusRes);
+        progress.setIndeterminate(indeterminate);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setView(view)
+                .setCancelable(false)
+                .create();
+        dialog.show();
+        spinOut[0] = spinIcon(icon);
+        dialog.setOnDismissListener(d -> {
+            if (spinOut[0] != null) spinOut[0].cancel();
+        });
+        return dialog;
+    }
+
     public static void checkAndPrompt(Activity activity) {
-        if (activity == null || activity.isFinishing()) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        ObjectAnimator[] spin = new ObjectAnimator[1];
+        AlertDialog checking = showUpdateDialog(activity, R.string.update_checking,
+                R.string.update_checking_message, true, spin);
         check(activity, (info, error) -> {
-            if (activity.isFinishing()) return;
+            if (checking.isShowing()) checking.dismiss();
+            if (activity.isFinishing() || activity.isDestroyed()) return;
             if (error != null) {
                 Toast.makeText(activity, activity.getString(R.string.update_check_failed, error), Toast.LENGTH_LONG).show();
                 return;
@@ -165,7 +207,7 @@ public final class UpdateManager {
     }
 
     public static void downloadAndInstall(Activity activity, UpdateInfo info) {
-        if (activity == null || activity.isFinishing()) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             PackageManager pm = activity.getPackageManager();
             if (!pm.canRequestPackageInstalls()) {
@@ -179,14 +221,23 @@ public final class UpdateManager {
                 return;
             }
         }
-        ProgressDialog dialog = new ProgressDialog(activity);
-        dialog.setTitle(R.string.update_downloading);
-        dialog.setMessage(activity.getString(R.string.update_downloading_message));
-        dialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        dialog.setMax(100);
-        dialog.setIndeterminate(true);
-        dialog.setCancelable(false);
+        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_update, null);
+        ImageView icon = view.findViewById(R.id.update_icon);
+        TextView title = view.findViewById(R.id.update_title);
+        TextView status = view.findViewById(R.id.update_status);
+        ProgressBar progress = view.findViewById(R.id.update_progress);
+        TextView percentView = view.findViewById(R.id.update_percent);
+        title.setText(R.string.update_downloading);
+        status.setText(R.string.update_downloading_message);
+        progress.setIndeterminate(true);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setView(view)
+                .setCancelable(false)
+                .create();
         dialog.show();
+        final ObjectAnimator spin = spinIcon(icon);
+        dialog.setOnDismissListener(d -> spin.cancel());
+        final int[] lastPercent = {-1};
 
         final Context app = activity.getApplicationContext();
         EXECUTOR.execute(() -> {
@@ -203,11 +254,25 @@ public final class UpdateManager {
                 File tmp = new File(dir, name + ".part");
                 downloadApk(info.downloadUrl, tmp, info.sha256, info.size, percent ->
                         MAIN.post(() -> {
-                            if (dialog.isShowing()) {
-                                dialog.setIndeterminate(false);
-                                dialog.setProgress(percent);
+                            if (!dialog.isShowing() || percent == lastPercent[0]) return;
+                            lastPercent[0] = percent;
+                            if (progress.isIndeterminate()) {
+                                progress.setIndeterminate(false);
+                                progress.setProgress(0, false);
                             }
+                            progress.setProgress(percent, true);
+                            percentView.setText(activity.getString(R.string.update_download_progress, percent));
+                            status.animate().alpha(0.55f).setDuration(90).withEndAction(() -> {
+                                status.setText(R.string.update_downloading_message);
+                                status.animate().alpha(1f).setDuration(140).start();
+                            }).start();
                         }));
+                MAIN.post(() -> {
+                    if (dialog.isShowing()) {
+                        status.setText(R.string.update_verifying);
+                        percentView.setText("100%");
+                    }
+                });
                 if (apk.exists() && !apk.delete()) {
                     throw new IOException("Could not replace previous update file");
                 }
@@ -220,21 +285,36 @@ public final class UpdateManager {
             final File finalApk = apk;
             final String err = error;
             MAIN.post(() -> {
-                if (dialog.isShowing()) dialog.dismiss();
-                if (activity.isFinishing()) return;
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    if (dialog.isShowing()) dialog.dismiss();
+                    return;
+                }
                 if (err != null) {
+                    if (dialog.isShowing()) dialog.dismiss();
                     Toast.makeText(activity, activity.getString(R.string.update_download_failed, err), Toast.LENGTH_LONG).show();
                     return;
                 }
-                try {
-                    Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", finalApk);
-                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                    intent.setDataAndType(uri, "application/vnd.android.package-archive");
-                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    activity.startActivity(intent);
-                } catch (Exception e) {
-                    Toast.makeText(activity, activity.getString(R.string.update_install_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                if (dialog.isShowing()) {
+                    title.setText(R.string.update_install_title);
+                    status.setText(R.string.update_ready);
+                    progress.setIndeterminate(false);
+                    progress.setProgress(100, true);
+                    percentView.setText("100%");
                 }
+                // Let the verification/ready state animate briefly before the installer opens.
+                MAIN.postDelayed(() -> {
+                    if (dialog.isShowing()) dialog.dismiss();
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    try {
+                        Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", finalApk);
+                        Intent intent = new Intent(Intent.ACTION_VIEW);
+                        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        activity.startActivity(intent);
+                    } catch (Exception e) {
+                        Toast.makeText(activity, activity.getString(R.string.update_install_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                    }
+                }, 420);
             });
         });
     }

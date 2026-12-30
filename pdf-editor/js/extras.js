@@ -850,74 +850,143 @@
     t.addPane('keys', keysPane);
 
     /* --- Updates --- */
-    const updatesPane = el('div');
-    const updateStatus = el('div', { class: 'callout-info' }, [svgIcon('info'), el('span', { text: 'Check GitHub Releases for the latest PDF OP build.' })]);
-    const updateDetail = el('div', { class: 'prop-hint', style: { whiteSpace: 'pre-wrap' } });
-    const updateBtn = el('button', { class: 'btn sm primary' }, [svgIcon('refresh'), 'Check for updates']);
-    const installBtn = el('button', { class: 'btn sm', style: { display: 'none' } }, [svgIcon('save'), 'Download & install']);
+    const updatesPane = el('div', { class: 'update-pane' });
+    const updateStatusIcon = el('span', { class: 'update-status-icon' });
+    const updateStatusText = el('span', { class: 'update-status-text', text: 'Check GitHub Releases for the latest PDF OP build.' });
+    const updateStatus = el('div', { class: 'callout-info update-status' }, [updateStatusIcon, updateStatusText]);
+    const updateProgressFill = el('div', { class: 'update-progress-fill' });
+    const updateProgress = el('div', { class: 'update-progress' }, [updateProgressFill]);
+    const updateProgressWrap = el('div', { class: 'update-progress-wrap', style: { display: 'none' } }, [updateProgress]);
+    const updateDetail = el('div', { class: 'prop-hint update-detail', style: { whiteSpace: 'pre-wrap' } });
+    const updateBtn = el('button', { class: 'btn sm primary update-btn' }, [svgIcon('refresh'), el('span', { class: 'btn-label', text: 'Check for updates' })]);
+    const installBtn = el('button', { class: 'btn sm update-btn', style: { display: 'none' } }, [svgIcon('save'), el('span', { class: 'btn-label', text: 'Download & install' })]);
     const androidUpdate = !!(window.PDFStudioAndroid && window.PDFStudioAndroid.checkForUpdates);
     let pendingUpdate = null;
-    function setUpdateStatus(kind, text) {
-      updateStatus.className = 'callout-info' + (kind ? ' ' + kind : '');
-      updateStatus.replaceChildren(svgIcon('info'), el('span', { text: text }));
+    let progressTimer = null;
+
+    function setUpdateStatus(kind, text, busy) {
+      updateStatus.className = 'callout-info update-status' + (kind ? ' ' + kind : '') + (busy ? ' busy' : '');
+      updateStatusIcon.replaceChildren(busy ? el('span', { class: 'update-spinner' }) : svgIcon(kind === 'ok' ? 'check' : 'info'));
+      updateStatusText.textContent = text;
+      // Restart the entrance animation for every status change.
+      updateStatus.classList.remove('flash');
+      void updateStatus.offsetWidth;
+      updateStatus.classList.add('flash');
+    }
+    function setBtnBusy(btn, busy, label) {
+      btn.classList.toggle('loading', !!busy);
+      btn.disabled = !!busy;
+      const text = btn.querySelector('.btn-label');
+      if (label) {
+        if (!text) btn.appendChild(el('span', { class: 'btn-label', text: label }));
+        else text.textContent = label;
+      }
+    }
+    function stopProgress(finalPercent) {
+      if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+      if (finalPercent != null) {
+        updateProgress.classList.remove('indeterminate');
+        updateProgressFill.style.width = Math.max(0, Math.min(100, finalPercent)) + '%';
+        setTimeout(() => { if (!progressTimer) updateProgressWrap.style.display = 'none'; }, 650);
+      } else {
+        updateProgressWrap.style.display = 'none';
+        updateProgressFill.style.width = '0%';
+      }
+    }
+    function startProgress(estimatedMs) {
+      stopProgress(null);
+      updateProgressWrap.style.display = '';
+      updateProgress.classList.remove('indeterminate');
+      let percent = 6;
+      updateProgressFill.style.width = percent + '%';
+      const started = Date.now();
+      progressTimer = setInterval(() => {
+        const elapsed = Date.now() - started;
+        const target = Math.min(92, 92 * (1 - Math.exp(-elapsed / Math.max(800, estimatedMs * 0.55))));
+        percent = Math.max(percent, target);
+        updateProgressFill.style.width = percent.toFixed(1) + '%';
+      }, 90);
+    }
+    function revealDetail(text) {
+      updateDetail.textContent = text;
+      updateDetail.classList.remove('reveal');
+      void updateDetail.offsetWidth;
+      if (text) updateDetail.classList.add('reveal');
     }
     async function checkUpdates() {
       if (androidUpdate) {
-        setUpdateStatus('', 'Checking for updates…');
+        setUpdateStatus('', 'Checking for updates…', true);
+        setBtnBusy(updateBtn, true, 'Checking…');
         window.PDFStudioAndroid.checkForUpdates();
-        setUpdateStatus('', 'Follow the Android update prompt to download and install the latest APK.');
+        setTimeout(() => {
+          setBtnBusy(updateBtn, false, 'Check for updates');
+          setUpdateStatus('', 'Follow the Android update prompt to download and install the latest APK.', false);
+        }, 450);
         return;
       }
-      updateBtn.disabled = true;
+      setBtnBusy(updateBtn, true, 'Checking…');
       installBtn.style.display = 'none';
-      updateDetail.textContent = '';
+      revealDetail('');
       pendingUpdate = null;
-      setUpdateStatus('', 'Checking GitHub for updates…');
+      setUpdateStatus('', 'Checking GitHub for updates…', true);
+      updateProgressWrap.style.display = '';
+      updateProgress.classList.add('indeterminate');
       try {
         const res = await fetch('/api/update/check', { headers: { 'Accept': 'application/json' } });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Could not check for updates');
+        stopProgress(null);
         const cur = data.current || {};
         const latest = data.latest || {};
         const currentText = `Installed: PDF OP ${cur.version || ''} (build ${cur.build != null ? cur.build : '—'})`;
         if (data.available) {
           pendingUpdate = data;
-          setUpdateStatus('ok', `Update available: PDF OP ${latest.version} (build ${latest.build})`);
-          updateDetail.textContent = currentText + '\n' + (latest.notes || '') + (latest.publishedAt ? '\nPublished ' + latest.publishedAt : '');
+          setUpdateStatus('ok', `Update available: PDF OP ${latest.version} (build ${latest.build})`, false);
+          revealDetail(currentText + '\n' + (latest.notes || '') + (latest.publishedAt ? '\nPublished ' + latest.publishedAt : ''));
           installBtn.style.display = '';
+          installBtn.classList.remove('pulse');
+          void installBtn.offsetWidth;
+          installBtn.classList.add('pulse');
         } else {
-          setUpdateStatus('ok', 'PDF OP is up to date');
-          updateDetail.textContent = currentText + (latest.build != null ? ` · Latest published build: ${latest.build}` : '');
+          setUpdateStatus('ok', 'PDF OP is up to date', false);
+          revealDetail(currentText + (latest.build != null ? ` · Latest published build: ${latest.build}` : ''));
         }
       } catch (e) {
-        setUpdateStatus('warn', e.message || 'Could not check for updates');
-        updateDetail.textContent = 'Check your internet connection and try again.';
+        stopProgress(null);
+        setUpdateStatus('warn', e.message || 'Could not check for updates', false);
+        revealDetail('Check your internet connection and try again.');
       } finally {
-        updateBtn.disabled = false;
+        setBtnBusy(updateBtn, false, 'Check for updates');
       }
     }
     installBtn.addEventListener('click', async () => {
       if (!pendingUpdate) return;
-      installBtn.disabled = true;
-      updateBtn.disabled = true;
-      setUpdateStatus('', 'Downloading and verifying the update…');
-      updateDetail.textContent = 'PDF OP will restart automatically when installation is ready.';
+      installBtn.classList.remove('pulse');
+      setBtnBusy(installBtn, true, 'Installing…');
+      setBtnBusy(updateBtn, true, 'Please wait…');
+      setUpdateStatus('', 'Downloading and verifying the update…', true);
+      startProgress(6000);
+      revealDetail('PDF OP will restart automatically when installation is ready.');
       try {
         const res = await fetch('/api/update/install', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Could not install update');
-        setUpdateStatus('ok', data.message || 'Update installed. Restarting…');
+        stopProgress(100);
+        setUpdateStatus('ok', data.message || 'Update installed. Restarting…', false);
         PDFE.toast('Update ready - restarting PDF OP');
       } catch (e) {
-        installBtn.disabled = false;
-        updateBtn.disabled = false;
-        setUpdateStatus('warn', e.message || 'Could not install update');
+        stopProgress(null);
+        setBtnBusy(installBtn, false, 'Download & install');
+        setBtnBusy(updateBtn, false, 'Check for updates');
+        setUpdateStatus('warn', e.message || 'Could not install update', false);
       }
     });
     updateBtn.addEventListener('click', checkUpdates);
+    setUpdateStatus('', 'Check GitHub Releases for the latest PDF OP build.', false);
     updatesPane.append(
       el('div', { class: 'prop-hint', style: { marginTop: '0', marginBottom: '10px' }, text: 'PDF OP updates are published from GitHub when new changes are pushed to the repository.' }),
       updateStatus,
+      updateProgressWrap,
       updateDetail,
       el('div', { class: 'field-row', style: { marginTop: '12px' } }, [el('div', { class: 'shrink' }, updateBtn), el('div', { class: 'shrink' }, installBtn)]),
     );

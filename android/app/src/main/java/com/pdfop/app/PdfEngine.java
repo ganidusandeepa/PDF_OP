@@ -190,6 +190,112 @@ public class PdfEngine {
         return count == null ? 0 : count;
     }
 
+    public void applyTextStamp(File src, File dst, String optsJson) {
+        submit(() -> {
+            bridge().callAttr(
+                    "apply_text_stamp",
+                    src.getAbsolutePath(),
+                    dst.getAbsolutePath(),
+                    optsJson == null ? "{}" : optsJson
+            );
+            return null;
+        });
+    }
+
+    public void compressPdf(File src, File dst) {
+        submit(() -> {
+            bridge().callAttr("compress_pdf", src.getAbsolutePath(), dst.getAbsolutePath());
+            return null;
+        });
+    }
+
+    public void protectPdf(File src, File dst, String password, String ownerPassword) {
+        submit(() -> {
+            bridge().callAttr(
+                    "protect_pdf",
+                    src.getAbsolutePath(),
+                    dst.getAbsolutePath(),
+                    password == null ? "" : password,
+                    ownerPassword == null ? "" : ownerPassword
+            );
+            return null;
+        });
+    }
+
+    public void unprotectPdf(File src, File dst, String password) {
+        submit(() -> {
+            bridge().callAttr(
+                    "unprotect_pdf",
+                    src.getAbsolutePath(),
+                    dst.getAbsolutePath(),
+                    password == null ? "" : password
+            );
+            return null;
+        });
+    }
+
+    public String getBookmarks(File file) {
+        return submit(() -> bridge().callAttr("get_bookmarks", file.getAbsolutePath()).toString());
+    }
+
+    public void setBookmarks(File src, File dst, String bookmarksJson) {
+        submit(() -> {
+            bridge().callAttr(
+                    "set_bookmarks",
+                    src.getAbsolutePath(),
+                    dst.getAbsolutePath(),
+                    bookmarksJson == null ? "[]" : bookmarksJson
+            );
+            return null;
+        });
+    }
+
+    public String getFormFields(File file) {
+        return submit(() -> bridge().callAttr("get_form_fields", file.getAbsolutePath()).toString());
+    }
+
+    public int setFormFields(File src, File dst, String valuesJson) {
+        Integer count = submit(() -> bridge().callAttr(
+                "set_form_fields",
+                src.getAbsolutePath(),
+                dst.getAbsolutePath(),
+                valuesJson == null ? "{}" : valuesJson
+        ).toJava(Integer.class));
+        return count == null ? 0 : count;
+    }
+
+    public void stampImage(File src, File dst, int pageIndex, File imagePath,
+                           int imageWidth, int imageHeight,
+                           float x, float y, float drawWidth, float drawHeight) {
+        submit(() -> {
+            bridge().callAttr(
+                    "stamp_image",
+                    src.getAbsolutePath(),
+                    dst.getAbsolutePath(),
+                    pageIndex,
+                    imagePath.getAbsolutePath(),
+                    imageWidth,
+                    imageHeight,
+                    x,
+                    y,
+                    drawWidth,
+                    drawHeight
+            );
+            return null;
+        });
+    }
+
+    public int addOcrTextLayer(File src, File dst, int pageIndex, String blocksJson) {
+        Integer count = submit(() -> bridge().callAttr(
+                "add_ocr_text_layer",
+                src.getAbsolutePath(),
+                dst.getAbsolutePath(),
+                pageIndex,
+                blocksJson == null ? "[]" : blocksJson
+        ).toJava(Integer.class));
+        return count == null ? 0 : count;
+    }
+
     public void shutdown() {
         executor.shutdown();
     }

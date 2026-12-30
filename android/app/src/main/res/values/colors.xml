@@ -18,4 +18,8 @@
     <color name="black">#000000</color>
     <color name="scrim">#99000000</color>
     <color name="toolbar_scrim">#CC0F172A</color>
+    <color name="glass">#B8FFFFFF</color>
+    <color name="glass_strong">#E3FFFFFF</color>
+    <color name="glass_stroke">#240F172A</color>
+    <color name="glass_highlight">#FFFFFFFF</color>
 </resources>

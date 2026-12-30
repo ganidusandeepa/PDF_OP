@@ -1,30 +1,47 @@
 package com.pdfop.app;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.pdf.PdfRenderer;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
+import android.speech.tts.TextToSpeech;
 import android.text.InputType;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -37,17 +54,31 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.gms.tasks.Tasks;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,6 +88,7 @@ import java.util.concurrent.Executors;
 /** Native PDF viewer and ink annotation editor. */
 public class ViewerActivity extends AppCompatActivity {
     public static final String EXTRA_DOC_ID = "doc_id";
+    public static final String EXTRA_TOOL = "tool";
 
     private static final String[] TOOL_IDS = {
             "pan", "pen", "highlight", "eraser", "text", "editText", "image"
@@ -102,6 +134,32 @@ public class ViewerActivity extends AppCompatActivity {
     private String contentKey = "";
     private int contentToken;
     private String pendingImageOpJson;
+    private String pendingTool;
+    private TextToSpeech tts;
+    private boolean ttsReady;
+    private boolean ttsSpeaking;
+    private String pendingReadText;
+    private Bitmap pendingSignatureBitmap;
+
+    private final ActivityResultLauncher<String> signatureImagePickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null) return;
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    Bitmap bmp = BitmapFactory.decodeStream(in);
+                    if (bmp == null) {
+                        toast(getString(R.string.image_pick_failed));
+                        return;
+                    }
+                    stampSignature(bmp);
+                } catch (Throwable t) {
+                    toast(getString(R.string.image_pick_failed));
+                }
+            });
+
+    private final ActivityResultLauncher<String[]> unprotectPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) promptUnprotect(uri);
+            });
 
     private final ActivityResultLauncher<String> imagePickerLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
@@ -128,6 +186,7 @@ public class ViewerActivity extends AppCompatActivity {
         app = PdfStudioApplication.get(this);
         repo = app.getRepository();
         docId = getIntent().getStringExtra(EXTRA_DOC_ID);
+        pendingTool = getIntent().getStringExtra(EXTRA_TOOL);
         doc = repo.get(docId);
         file = repo.getFile(docId);
         if (doc == null || file == null || !file.isFile()) {
@@ -144,7 +203,7 @@ public class ViewerActivity extends AppCompatActivity {
         optionsContent = findViewById(R.id.options_content);
         toolBar = findViewById(R.id.tool_bar);
         canvas = findViewById(R.id.pdf_canvas);
-        titleView.setText(doc.title);
+        updateTitle();
 
         canvas.setListener(new PdfCanvasView.Listener() {
             @Override
@@ -158,6 +217,7 @@ public class ViewerActivity extends AppCompatActivity {
             public void onAnnotationsChanged() {
                 annotationRevision++;
                 dirty = true;
+                updateTitle();
                 updateToolStates();
                 scheduleAutoSave();
             }
@@ -187,6 +247,17 @@ public class ViewerActivity extends AppCompatActivity {
         findViewById(R.id.btn_search).setOnClickListener(v -> showSearchSheet());
         findViewById(R.id.btn_pages).setOnClickListener(v -> showPagesSheet());
         findViewById(R.id.btn_more).setOnClickListener(this::showMoreMenu);
+        findViewById(R.id.btn_save).setOnClickListener(v -> {
+            if (!dirty) {
+                toast(getString(R.string.document_saved));
+                return;
+            }
+            saveThen(true, () -> {
+                updateTitle();
+                toast(getString(R.string.document_saved));
+            });
+        });
+        findViewById(R.id.btn_share).setOnClickListener(v -> sharePdf());
         pageIndicator.setOnClickListener(v -> showPagesSheet());
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -207,8 +278,10 @@ public class ViewerActivity extends AppCompatActivity {
 
     private void openDocument(int targetPage) {
         contentKey = "";
+        contentToken++;
         textElements = new JSONArray();
         imageElements = new JSONArray();
+        if (canvas != null) canvas.setPageTextRects(null);
         showProgress(getString(R.string.loading));
         final File source = file;
         io.execute(() -> {
@@ -231,6 +304,7 @@ public class ViewerActivity extends AppCompatActivity {
                 loadedStamp = source.lastModified();
                 dirty = false;
                 annotationRevision = 0;
+                updateTitle();
                 if (targetPage > 0) {
                     canvas.goToPage(Math.min(targetPage, canvas.getPageCount() - 1));
                 }
@@ -238,6 +312,13 @@ public class ViewerActivity extends AppCompatActivity {
                 updateToolStates();
                 updateOptionsBar();
                 loadPageContentData();
+                if (pendingTool != null) {
+                    String tool = pendingTool;
+                    pendingTool = null;
+                    handler.post(() -> {
+                        if (!isFinishing() && !isDestroyed()) dispatchTool(tool);
+                    });
+                }
             });
         });
     }
@@ -271,14 +352,18 @@ public class ViewerActivity extends AppCompatActivity {
                     if (annotationRevision == rev) dirty = false;
                     loadedStamp = file.lastModified();
                     doc = repo.get(docId);
+                    updateTitle();
                     if (showUi) hideProgress();
                     if (pendingSave) {
                         pendingSave = false;
                         Runnable next = pendingAfterSave;
                         pendingAfterSave = null;
                         saveThen(false, next);
-                    } else if (onSaved != null) {
-                        onSaved.run();
+                    } else {
+                        if (annotationRevision != rev && dirty) scheduleAutoSave();
+                        if (onSaved != null) {
+                            onSaved.run();
+                        }
                     }
                 });
             } catch (Throwable t) {
@@ -339,6 +424,14 @@ public class ViewerActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (tts != null) {
+            try {
+                tts.stop();
+                tts.shutdown();
+            } catch (Exception ignored) {
+            }
+            tts = null;
+        }
         io.shutdown();
         super.onDestroy();
     }
@@ -859,11 +952,6 @@ public class ViewerActivity extends AppCompatActivity {
                 sharePdf();
                 return true;
             }
-            if (id == R.id.action_full_editor) {
-                saveThen(true, () -> ToolLauncher.launchWeb(
-                        this, docId, "editor", getString(R.string.full_editor)));
-                return true;
-            }
             if (id == R.id.action_page_actions) {
                 showPagesSheet();
                 return true;
@@ -991,6 +1079,7 @@ public class ViewerActivity extends AppCompatActivity {
             final String ij = imageJson;
             runOnUiThread(() -> {
                 if (token != contentToken || isFinishing() || isDestroyed()) return;
+                if (page != canvas.getCurrentPage()) return;
                 try {
                     textElements = new JSONArray(tj);
                 } catch (Exception e) {
@@ -1104,7 +1193,8 @@ public class ViewerActivity extends AppCompatActivity {
         final String optsJson;
         try {
             JSONObject opts = new JSONObject();
-            opts.put("fontSize", element.optDouble("size", 12.0));
+            // Keep the element's original font size; only pass formatting that was
+            // explicitly present so the bridge preserves the PDF's own text size.
             opts.put("color", element.optString("color", "#111827"));
             opts.put("family", element.optString("family", "sans"));
             opts.put("bold", element.optBoolean("bold", false));
@@ -1163,6 +1253,8 @@ public class ViewerActivity extends AppCompatActivity {
         String[] actions = {
                 getString(R.string.replace_image),
                 getString(R.string.rotate_image),
+                getString(R.string.rotate_image_180),
+                getString(R.string.rotate_image_left),
                 getString(R.string.remove_image)
         };
         new AlertDialog.Builder(this)
@@ -1178,6 +1270,10 @@ public class ViewerActivity extends AppCompatActivity {
                         }
                     } else if (which == 1) {
                         applyPdfImageOp(element.toString(), "{\"rotation\":90}", false);
+                    } else if (which == 2) {
+                        applyPdfImageOp(element.toString(), "{\"rotation\":180}", false);
+                    } else if (which == 3) {
+                        applyPdfImageOp(element.toString(), "{\"rotation\":-90}", false);
                     } else {
                         applyPdfImageOp(element.toString(), "{\"remove\":true}", true);
                     }
@@ -1232,6 +1328,8 @@ public class ViewerActivity extends AppCompatActivity {
             io.execute(() -> {
                 File jpg = null;
                 File tmp = null;
+                Bitmap decoded = null;
+                Bitmap flat = null;
                 try {
                     BitmapFactory.Options bounds = new BitmapFactory.Options();
                     bounds.inJustDecodeBounds = true;
@@ -1245,12 +1343,11 @@ public class ViewerActivity extends AppCompatActivity {
                     while (Math.max(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2;
                     BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
                     decodeOpts.inSampleSize = sample;
-                    Bitmap decoded;
                     try (InputStream in = getContentResolver().openInputStream(uri)) {
                         decoded = BitmapFactory.decodeStream(in, null, decodeOpts);
                     }
                     if (decoded == null) throw new IllegalArgumentException("Unsupported image");
-                    Bitmap flat = Bitmap.createBitmap(decoded.getWidth(), decoded.getHeight(),
+                    flat = Bitmap.createBitmap(decoded.getWidth(), decoded.getHeight(),
                             Bitmap.Config.ARGB_8888);
                     android.graphics.Canvas c = new android.graphics.Canvas(flat);
                     c.drawColor(Color.WHITE);
@@ -1293,6 +1390,1221 @@ public class ViewerActivity extends AppCompatActivity {
                         hideProgress();
                         toast(getString(R.string.image_edit_failed) + ": " + msg);
                     });
+                } finally {
+                    if (decoded != null && !decoded.isRecycled()) decoded.recycle();
+                    if (flat != null && !flat.isRecycled()) flat.recycle();
+                }
+            });
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Native tool flows                                                  */
+    /* ------------------------------------------------------------------ */
+
+    private void dispatchTool(String tool) {
+        if (tool == null || doc == null) return;
+        switch (tool) {
+            case "organize":
+                showPagesSheet();
+                break;
+            case "forms":
+            case "fill-mode":
+            case "fill-sign":
+                showFormsDialog();
+                break;
+            case "ocr":
+                showOcrDialog();
+                break;
+            case "translate":
+                showTranslateDialog();
+                break;
+            case "header":
+                showHeaderFooterDialog();
+                break;
+            case "pagenumbers":
+                showPageNumbersDialog();
+                break;
+            case "watermark":
+                showWatermarkDialog();
+                break;
+            case "compress":
+                confirmCompress();
+                break;
+            case "protect":
+                showProtectDialog();
+                break;
+            case "read":
+                toggleReadAloud();
+                break;
+            case "bookmarks":
+                showBookmarksDialog();
+                break;
+            case "signature":
+                showSignatureDialog();
+                break;
+            case "new-comment":
+                selectTool("text");
+                toast(getString(R.string.comment_tool_hint));
+                break;
+            case "share":
+            case "send-sign":
+                sharePdf();
+                break;
+            case "export":
+                exportPdf(doc.title + ".pdf");
+                break;
+            case "editor":
+            default:
+                break;
+        }
+    }
+
+    private interface PdfMutator {
+        void mutate(File src, File dst) throws Exception;
+    }
+
+    private void mutateDocument(String progressLabel, PdfMutator mutator,
+                                Runnable onDone, String failPrefix) {
+        saveThen(true, () -> {
+            showProgress(progressLabel);
+            final File source = file;
+            final int pageIndex = canvas.getCurrentPage();
+            io.execute(() -> {
+                File tmp = null;
+                try {
+                    tmp = new File(getCacheDir(), "tool_" + System.nanoTime() + ".pdf");
+                    mutator.mutate(source, tmp);
+                    repo.replaceFile(docId, tmp);
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    tmp = null;
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        if (isFinishing() || isDestroyed()) return;
+                        doc = repo.get(docId);
+                        openDocument(pageIndex);
+                        if (onDone != null) onDone.run();
+                    });
+                } catch (Throwable t) {
+                    final String msg = message(t);
+                    if (tmp != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                    }
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        toast(failPrefix + ": " + msg);
+                    });
+                }
+            });
+        });
+    }
+
+    private EditText labeledInput(LinearLayout parent, String hint, String value, int inputType) {
+        EditText input = new EditText(this);
+        input.setHint(hint);
+        input.setInputType(inputType);
+        input.setText(value == null ? "" : value);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = FormatUtils.dp(this, 4);
+        input.setLayoutParams(lp);
+        parent.addView(input);
+        return input;
+    }
+
+    private LinearLayout dialogColumn() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        int pad = FormatUtils.dp(this, 20);
+        col.setPadding(pad, FormatUtils.dp(this, 8), pad, 0);
+        return col;
+    }
+
+    private ScrollView scrollWrap(LinearLayout col) {
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(col);
+        return scroll;
+    }
+
+    /* --- Forms -------------------------------------------------------- */
+
+    private void showFormsDialog() {
+        showProgress(getString(R.string.loading));
+        final File source = file;
+        io.execute(() -> {
+            String json = "[]";
+            try {
+                json = app.getEngine().getFormFields(source);
+            } catch (Throwable ignored) {
+            }
+            final String fieldsJson = json;
+            runOnUiThread(() -> {
+                hideProgress();
+                if (isFinishing() || isDestroyed()) return;
+                JSONArray fields;
+                try {
+                    fields = new JSONArray(fieldsJson);
+                } catch (Exception e) {
+                    fields = new JSONArray();
+                }
+                if (fields.length() == 0) {
+                    toast(getString(R.string.no_form_fields));
+                    return;
+                }
+                buildFormsDialog(fields);
+            });
+        });
+    }
+
+    private void buildFormsDialog(JSONArray fields) {
+        LinearLayout col = dialogColumn();
+        List<View> inputs = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        List<String> types = new ArrayList<>();
+        List<JSONArray> optionLists = new ArrayList<>();
+        for (int i = 0; i < fields.length(); i++) {
+            JSONObject f = fields.optJSONObject(i);
+            if (f == null) continue;
+            String name = f.optString("name", "");
+            if (name.isEmpty()) continue;
+            String type = f.optString("type", "text");
+            if ("signature".equals(type) || "pushbutton".equals(type)) continue;
+            TextView label = new TextView(this);
+            label.setText(name);
+            label.setTextSize(12f);
+            label.setTextColor(Themes.color(this, R.attr.pdfInkMuted));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = FormatUtils.dp(this, 10);
+            label.setLayoutParams(lp);
+            col.addView(label);
+            String value = f.optString("value", "");
+            if ("checkbox".equals(type)) {
+                CheckBox cb = new CheckBox(this);
+                cb.setText(name);
+                cb.setChecked("Yes".equalsIgnoreCase(value) || "true".equalsIgnoreCase(value)
+                        || "on".equalsIgnoreCase(value));
+                col.addView(cb);
+                inputs.add(cb);
+                names.add(name);
+                types.add("checkbox");
+                optionLists.add(new JSONArray());
+            } else if (("choice".equals(type) || "radio".equals(type))
+                    && f.optJSONArray("options") != null
+                    && f.optJSONArray("options").length() > 0) {
+                JSONArray opts = f.optJSONArray("options");
+                List<String> labels = new ArrayList<>();
+                for (int j = 0; j < opts.length(); j++) labels.add(opts.optString(j, ""));
+                Spinner spinner = new Spinner(this);
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                        android.R.layout.simple_spinner_item, labels);
+                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                spinner.setAdapter(adapter);
+                int sel = labels.indexOf(value);
+                if (sel >= 0) spinner.setSelection(sel);
+                col.addView(spinner);
+                inputs.add(spinner);
+                names.add(name);
+                types.add("choice");
+                optionLists.add(opts);
+            } else {
+                EditText input = labeledInput(col, name, value,
+                        InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+                inputs.add(input);
+                names.add(name);
+                types.add("text");
+                optionLists.add(new JSONArray());
+            }
+        }
+        if (inputs.isEmpty()) {
+            toast(getString(R.string.no_form_fields));
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.form_fields_title)
+                .setView(scrollWrap(col))
+                .setPositiveButton(R.string.save, (dialog, which) -> {
+                    try {
+                        JSONObject values = new JSONObject();
+                        for (int i = 0; i < inputs.size(); i++) {
+                            String type = types.get(i);
+                            String name = names.get(i);
+                            if ("checkbox".equals(type)) {
+                                values.put(name, ((CheckBox) inputs.get(i)).isChecked());
+                            } else if ("choice".equals(type)) {
+                                Spinner sp = (Spinner) inputs.get(i);
+                                JSONArray opts = optionLists.get(i);
+                                int pos = sp.getSelectedItemPosition();
+                                values.put(name, pos >= 0 && pos < opts.length()
+                                        ? opts.optString(pos, "") : "");
+                            } else {
+                                values.put(name, ((EditText) inputs.get(i)).getText().toString());
+                            }
+                        }
+                        final String valuesJson = values.toString();
+                        mutateDocument(getString(R.string.loading),
+                                (src, dst) -> app.getEngine().setFormFields(src, dst, valuesJson),
+                                () -> toast(getString(R.string.form_saved)),
+                                getString(R.string.save_failed));
+                    } catch (Exception e) {
+                        toast(getString(R.string.save_failed));
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /* --- OCR ---------------------------------------------------------- */
+
+    private void showOcrDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ocr_title)
+                .setMessage(R.string.ocr_prompt)
+                .setPositiveButton(R.string.ocr_all_pages, (d, w) -> runOcr(true))
+                .setNeutralButton(R.string.ocr_this_page, (d, w) -> runOcr(false))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void runOcr(boolean allPages) {
+        saveThen(true, () -> {
+            showProgress(getString(R.string.ocr_running));
+            final File source = file;
+            final int startPage = canvas.getCurrentPage();
+            io.execute(() -> {
+                List<File> temps = new ArrayList<>();
+                File current = source;
+                int recognizedPages = 0;
+                try {
+                    TextRecognizer recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+                    try (ParcelFileDescriptor pfd = ParcelFileDescriptor.open(
+                            source, ParcelFileDescriptor.MODE_READ_ONLY);
+                         PdfRenderer renderer = new PdfRenderer(pfd)) {
+                        int count = renderer.getPageCount();
+                        int from = allPages ? 0 : Math.min(startPage, Math.max(0, count - 1));
+                        int to = allPages ? count : Math.min(count, from + 1);
+                        for (int i = from; i < to; i++) {
+                            String blocksJson = recognizePage(renderer, i, recognizer);
+                            if (blocksJson == null) continue;
+                            File next = new File(getCacheDir(), "ocr_" + System.nanoTime() + ".pdf");
+                            temps.add(next);
+                            app.getEngine().addOcrTextLayer(current, next, i, blocksJson);
+                            current = next;
+                            recognizedPages++;
+                        }
+                    } finally {
+                        recognizer.close();
+                    }
+                    if (recognizedPages == 0) {
+                        runOnUiThread(() -> {
+                            hideProgress();
+                            toast(getString(R.string.ocr_empty));
+                        });
+                        return;
+                    }
+                    repo.replaceFile(docId, current);
+                    final int donePages = recognizedPages;
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        if (isFinishing() || isDestroyed()) return;
+                        doc = repo.get(docId);
+                        openDocument(startPage);
+                        toast(getString(R.string.ocr_done, donePages));
+                    });
+                } catch (Throwable t) {
+                    final String msg = message(t);
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        toast(getString(R.string.ocr_failed) + ": " + msg);
+                    });
+                } finally {
+                    for (File f : temps) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+            });
+        });
+    }
+
+    private String recognizePage(PdfRenderer renderer, int pageIndex,
+                                 TextRecognizer recognizer) throws Exception {
+        PdfRenderer.Page page = renderer.openPage(pageIndex);
+        Bitmap bmp = null;
+        try {
+            float scale = 2.0f;
+            int pw = Math.max(1, Math.round(page.getWidth() * scale));
+            int ph = Math.max(1, Math.round(page.getHeight() * scale));
+            bmp = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888);
+            bmp.eraseColor(Color.WHITE);
+            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            Text result = Tasks.await(recognizer.process(InputImage.fromBitmap(bmp, 0)));
+            JSONArray blocks = new JSONArray();
+            for (Text.TextBlock block : result.getTextBlocks()) {
+                for (Text.Line line : block.getLines()) {
+                    String txt = line.getText();
+                    Rect box = line.getBoundingBox();
+                    if (txt == null || txt.trim().isEmpty() || box == null) continue;
+                    float x = box.left / scale;
+                    float w = box.width() / scale;
+                    float h = box.height() / scale;
+                    float y = page.getHeight() - box.bottom / scale;
+                    JSONObject b = new JSONObject();
+                    b.put("text", txt);
+                    b.put("x", x);
+                    b.put("y", y);
+                    b.put("width", w);
+                    b.put("height", h);
+                    b.put("fontSize", Math.max(6.0, h * 0.85));
+                    blocks.put(b);
+                }
+            }
+            if (blocks.length() == 0) return null;
+            return blocks.toString();
+        } finally {
+            if (bmp != null) bmp.recycle();
+            page.close();
+        }
+    }
+
+    /* --- Translate ---------------------------------------------------- */
+
+    private static final String[] TRANSLATE_CODES = {
+            "en", "es", "fr", "de", "it", "pt", "nl", "sv", "pl", "tr",
+            "ru", "uk", "ar", "hi", "zh-CN", "ja", "ko"
+    };
+    private static final String[] TRANSLATE_NAMES = {
+            "English", "Spanish", "French", "German", "Italian", "Portuguese",
+            "Dutch", "Swedish", "Polish", "Turkish", "Russian", "Ukrainian",
+            "Arabic", "Hindi", "Chinese (Simplified)", "Japanese", "Korean"
+    };
+
+    private void showTranslateDialog() {
+        LinearLayout col = dialogColumn();
+        TextView fromLabel = new TextView(this);
+        fromLabel.setText(R.string.translate_from);
+        col.addView(fromLabel);
+        Spinner fromSpin = new Spinner(this);
+        fromSpin.setAdapter(languageAdapter());
+        fromSpin.setSelection(0);
+        col.addView(fromSpin);
+        TextView toLabel = new TextView(this);
+        toLabel.setText(R.string.translate_to);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = FormatUtils.dp(this, 10);
+        toLabel.setLayoutParams(lp);
+        col.addView(toLabel);
+        Spinner toSpin = new Spinner(this);
+        toSpin.setAdapter(languageAdapter());
+        toSpin.setSelection(1);
+        col.addView(toSpin);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.translate_title)
+                .setView(scrollWrap(col))
+                .setPositiveButton(R.string.translate_run, (d, w) ->
+                        translateCurrentPage(TRANSLATE_CODES[fromSpin.getSelectedItemPosition()],
+                                TRANSLATE_CODES[toSpin.getSelectedItemPosition()]))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private ArrayAdapter<String> languageAdapter() {
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < TRANSLATE_CODES.length; i++) {
+            labels.add(TRANSLATE_NAMES[i] + " (" + TRANSLATE_CODES[i] + ")");
+        }
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        return adapter;
+    }
+
+    private void translateCurrentPage(String from, String to) {
+        showProgress(getString(R.string.translate_running));
+        final File source = file;
+        final int pageIndex = canvas.getCurrentPage();
+        io.execute(() -> {
+            try {
+                List<String> pages = app.getEngine().extractText(source);
+                String text = pageIndex < pages.size() && pages.get(pageIndex) != null
+                        ? pages.get(pageIndex).trim() : "";
+                if (text.isEmpty()) {
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        toast(getString(R.string.translate_empty));
+                    });
+                    return;
+                }
+                String translated = translateText(text, from, to);
+                runOnUiThread(() -> {
+                    hideProgress();
+                    if (isFinishing() || isDestroyed()) return;
+                    showTranslationResult(translated);
+                });
+            } catch (Throwable t) {
+                final String msg = message(t);
+                runOnUiThread(() -> {
+                    hideProgress();
+                    toast(getString(R.string.translate_failed) + ": " + msg);
+                });
+            }
+        });
+    }
+
+    private String translateText(String text, String from, String to) throws Exception {
+        StringBuilder out = new StringBuilder();
+        String normalized = text.replaceAll("\\s+", " ").trim();
+        int index = 0;
+        while (index < normalized.length()) {
+            int end = Math.min(normalized.length(), index + 450);
+            if (end < normalized.length()) {
+                int space = normalized.lastIndexOf(' ', end);
+                if (space > index + 100) end = space;
+            }
+            String chunk = normalized.substring(index, end).trim();
+            index = end;
+            if (chunk.isEmpty()) continue;
+            String url = "https://api.mymemory.translated.net/get?q="
+                    + URLEncoder.encode(chunk, StandardCharsets.UTF_8.name())
+                    + "&langpair=" + URLEncoder.encode(from + "|" + to, StandardCharsets.UTF_8.name());
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(25000);
+            conn.setRequestProperty("User-Agent", "PDFOP-Android/1.3");
+            try {
+                int code = conn.getResponseCode();
+                InputStream stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                if (stream == null) throw new IllegalStateException("HTTP " + code);
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                }
+                if (code >= 400) throw new IllegalStateException("HTTP " + code);
+                JSONObject json = new JSONObject(body.toString());
+                String translated = json.optString("responseData", "");
+                if (translated.isEmpty()) {
+                    JSONObject data = json.optJSONObject("responseData");
+                    if (data != null) translated = data.optString("translatedText", "");
+                }
+                if (translated.isEmpty()) throw new IllegalStateException("Empty response");
+                if (out.length() > 0) out.append(' ');
+                out.append(translated);
+            } finally {
+                conn.disconnect();
+            }
+        }
+        return out.toString();
+    }
+
+    private void showTranslationResult(String translated) {
+        TextView view = new TextView(this);
+        int pad = FormatUtils.dp(this, 20);
+        view.setPadding(pad, FormatUtils.dp(this, 8), pad, FormatUtils.dp(this, 8));
+        view.setText(translated);
+        view.setTextSize(15f);
+        view.setTextIsSelectable(true);
+        view.setTextColor(Themes.color(this, R.attr.pdfInk));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(view);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.translate_title)
+                .setView(scroll)
+                .setPositiveButton(R.string.translate_copy, (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("translation", translated));
+                    toast(getString(R.string.translate_copied));
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    /* --- Header, page numbers, watermark ------------------------------ */
+
+    private void showHeaderFooterDialog() {
+        LinearLayout col = dialogColumn();
+        EditText hl = labeledInput(col, getString(R.string.header_left), "", InputType.TYPE_CLASS_TEXT);
+        EditText hc = labeledInput(col, getString(R.string.header_center), "", InputType.TYPE_CLASS_TEXT);
+        EditText hr = labeledInput(col, getString(R.string.header_right), "", InputType.TYPE_CLASS_TEXT);
+        EditText fl = labeledInput(col, getString(R.string.footer_left), "", InputType.TYPE_CLASS_TEXT);
+        EditText fc = labeledInput(col, getString(R.string.footer_center), "", InputType.TYPE_CLASS_TEXT);
+        EditText fr = labeledInput(col, getString(R.string.footer_right), "", InputType.TYPE_CLASS_TEXT);
+        CheckBox skip = new CheckBox(this);
+        skip.setText(R.string.skip_first_page);
+        col.addView(skip);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.header_title)
+                .setView(scrollWrap(col))
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    try {
+                        JSONObject opts = new JSONObject();
+                        JSONObject header = new JSONObject();
+                        header.put("left", hl.getText().toString());
+                        header.put("center", hc.getText().toString());
+                        header.put("right", hr.getText().toString());
+                        JSONObject footer = new JSONObject();
+                        footer.put("left", fl.getText().toString());
+                        footer.put("center", fc.getText().toString());
+                        footer.put("right", fr.getText().toString());
+                        opts.put("header", header);
+                        opts.put("footer", footer);
+                        opts.put("skipFirst", skip.isChecked());
+                        final String optsJson = opts.toString();
+                        mutateDocument(getString(R.string.stamp_running),
+                                (src, dst) -> app.getEngine().applyTextStamp(src, dst, optsJson),
+                                () -> toast(getString(R.string.stamp_applied)),
+                                getString(R.string.save_failed));
+                    } catch (Exception e) {
+                        toast(getString(R.string.save_failed));
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void showPageNumbersDialog() {
+        LinearLayout col = dialogColumn();
+        EditText format = labeledInput(col, getString(R.string.page_numbers_format),
+                "{n} / {total}", InputType.TYPE_CLASS_TEXT);
+        EditText start = labeledInput(col, getString(R.string.page_numbers_start),
+                "1", InputType.TYPE_CLASS_NUMBER);
+        TextView posLabel = new TextView(this);
+        posLabel.setText(R.string.page_numbers_position);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = FormatUtils.dp(this, 10);
+        posLabel.setLayoutParams(lp);
+        col.addView(posLabel);
+        String[] positions = {"bottom-center", "bottom-left", "bottom-right",
+                "top-center", "top-left", "top-right"};
+        Spinner pos = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, positions);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        pos.setAdapter(adapter);
+        col.addView(pos);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.page_numbers_title)
+                .setView(scrollWrap(col))
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    try {
+                        int startNum = 1;
+                        try {
+                            startNum = Integer.parseInt(start.getText().toString().trim());
+                        } catch (Exception ignored) {
+                        }
+                        JSONObject numbers = new JSONObject();
+                        String fmt = format.getText().toString();
+                        numbers.put("format", fmt.isEmpty() ? "{n} / {total}" : fmt);
+                        numbers.put("start", startNum);
+                        numbers.put("position", positions[pos.getSelectedItemPosition()]);
+                        JSONObject opts = new JSONObject();
+                        opts.put("pageNumbers", numbers);
+                        final String optsJson = opts.toString();
+                        mutateDocument(getString(R.string.stamp_running),
+                                (src, dst) -> app.getEngine().applyTextStamp(src, dst, optsJson),
+                                () -> toast(getString(R.string.stamp_applied)),
+                                getString(R.string.save_failed));
+                    } catch (Exception e) {
+                        toast(getString(R.string.save_failed));
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void showWatermarkDialog() {
+        LinearLayout col = dialogColumn();
+        EditText text = labeledInput(col, getString(R.string.watermark_text), "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        EditText opacity = labeledInput(col, getString(R.string.watermark_opacity), "0.2",
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        EditText rotation = labeledInput(col, getString(R.string.watermark_rotation), "45",
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        EditText color = labeledInput(col, getString(R.string.watermark_color), "#94a3b8",
+                InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.watermark_title)
+                .setView(scrollWrap(col))
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    String wmText = text.getText().toString().trim();
+                    if (wmText.isEmpty()) return;
+                    try {
+                        double op = 0.2;
+                        try {
+                            op = Double.parseDouble(opacity.getText().toString().trim());
+                        } catch (Exception ignored) {
+                        }
+                        op = Math.max(0.02, Math.min(1.0, op));
+                        double rot = 45;
+                        try {
+                            rot = Double.parseDouble(rotation.getText().toString().trim());
+                        } catch (Exception ignored) {
+                        }
+                        String colHex = color.getText().toString().trim();
+                        if (!colHex.startsWith("#")) colHex = "#" + colHex;
+                        JSONObject wm = new JSONObject();
+                        wm.put("text", wmText);
+                        wm.put("opacity", op);
+                        wm.put("rotation", rot);
+                        wm.put("color", colHex);
+                        JSONObject opts = new JSONObject();
+                        opts.put("watermark", wm);
+                        final String optsJson = opts.toString();
+                        mutateDocument(getString(R.string.stamp_running),
+                                (src, dst) -> app.getEngine().applyTextStamp(src, dst, optsJson),
+                                () -> toast(getString(R.string.stamp_applied)),
+                                getString(R.string.save_failed));
+                    } catch (Exception e) {
+                        toast(getString(R.string.save_failed));
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /* --- Compress ----------------------------------------------------- */
+
+    private static String formatSize(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        double kb = bytes / 1024.0;
+        if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb);
+        return String.format(Locale.US, "%.2f MB", kb / 1024.0);
+    }
+
+    private void confirmCompress() {
+        final long before = file.length();
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.compress_title)
+                .setMessage(getString(R.string.compress_confirm, formatSize(before)))
+                .setPositiveButton(R.string.compress, (d, w) -> {
+                    final long[] sizes = new long[]{before, before};
+                    mutateDocument(getString(R.string.compress_running),
+                            (src, dst) -> {
+                                app.getEngine().compressPdf(src, dst);
+                                sizes[1] = dst.length();
+                            },
+                            () -> toast(getString(R.string.compress_done,
+                                    formatSize(sizes[0]), formatSize(sizes[1]))),
+                            getString(R.string.compress_title));
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /* --- Protect ------------------------------------------------------ */
+
+    private void showProtectDialog() {
+        String[] actions = {
+                getString(R.string.protect_with_password),
+                getString(R.string.remove_password)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.protect_title)
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) promptProtect();
+                    else unprotectPicker.launch(new String[]{"application/pdf"});
+                })
+                .show();
+    }
+
+    private void promptProtect() {
+        LinearLayout col = dialogColumn();
+        EditText pw = labeledInput(col, getString(R.string.password), "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText confirm = labeledInput(col, getString(R.string.confirm_password), "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.protect_title)
+                .setView(scrollWrap(col))
+                .setPositiveButton(R.string.protect_title, (d, w) -> {
+                    String password = pw.getText().toString();
+                    String confirmText = confirm.getText().toString();
+                    if (password.isEmpty()) {
+                        toast(getString(R.string.password_required));
+                        return;
+                    }
+                    if (!password.equals(confirmText)) {
+                        toast(getString(R.string.password_mismatch));
+                        return;
+                    }
+                    protectCurrent(password);
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void protectCurrent(String password) {
+        saveThen(true, () -> {
+            showProgress(getString(R.string.protect_running));
+            final File source = file;
+            final String title = doc.title;
+            io.execute(() -> {
+                File tmp = null;
+                try {
+                    tmp = new File(getCacheDir(), "protect_" + System.nanoTime() + ".pdf");
+                    app.getEngine().protectPdf(source, tmp, password, password);
+                    Document created = repo.importFromPath(tmp, title + " (protected)");
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    tmp = null;
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        if (isFinishing() || isDestroyed()) return;
+                        toast(getString(R.string.protect_done));
+                        openDocumentById(created.id);
+                    });
+                } catch (Throwable t) {
+                    final String msg = message(t);
+                    if (tmp != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                    }
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        toast(getString(R.string.protect_title) + ": " + msg);
+                    });
+                }
+            });
+        });
+    }
+
+    private void promptUnprotect(Uri uri) {
+        LinearLayout col = dialogColumn();
+        EditText pw = labeledInput(col, getString(R.string.password), "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.remove_password)
+                .setView(scrollWrap(col))
+                .setPositiveButton(R.string.ok, (d, w) -> unprotectUri(uri, pw.getText().toString()))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void unprotectUri(Uri uri, String password) {
+        showProgress(getString(R.string.unprotect_running));
+        io.execute(() -> {
+            File src = null;
+            File tmp = null;
+            try {
+                src = File.createTempFile("locked", ".pdf", getCacheDir());
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     FileOutputStream out = new FileOutputStream(src)) {
+                    if (in == null) throw new IllegalStateException("Could not open file");
+                    FileSaver.copy(in, out);
+                }
+                tmp = new File(getCacheDir(), "unlock_" + System.nanoTime() + ".pdf");
+                app.getEngine().unprotectPdf(src, tmp, password);
+                Document created = repo.importFromPath(tmp, "Unlocked PDF");
+                runOnUiThread(() -> {
+                    hideProgress();
+                    if (isFinishing() || isDestroyed()) return;
+                    toast(getString(R.string.unprotect_done));
+                    openDocumentById(created.id);
+                });
+            } catch (Throwable t) {
+                final String msg = message(t);
+                runOnUiThread(() -> {
+                    hideProgress();
+                    toast(getString(R.string.unprotect_failed) + ": " + msg);
+                });
+            } finally {
+                if (src != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    src.delete();
+                }
+                if (tmp != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
+            }
+        });
+    }
+
+    private void openDocumentById(String id) {
+        Intent intent = new Intent(this, ViewerActivity.class);
+        intent.putExtra(EXTRA_DOC_ID, id);
+        startActivity(intent);
+        finish();
+    }
+
+    /* --- Read aloud --------------------------------------------------- */
+
+    private void toggleReadAloud() {
+        if (tts != null && ttsSpeaking) {
+            try {
+                tts.stop();
+            } catch (Exception ignored) {
+            }
+            ttsSpeaking = false;
+            toast(getString(R.string.read_stopped));
+            return;
+        }
+        showProgress(getString(R.string.loading));
+        final File source = file;
+        final int pageIndex = canvas.getCurrentPage();
+        io.execute(() -> {
+            String text = "";
+            try {
+                List<String> pages = app.getEngine().extractText(source);
+                if (pageIndex < pages.size() && pages.get(pageIndex) != null) {
+                    text = pages.get(pageIndex).trim();
+                }
+            } catch (Throwable ignored) {
+            }
+            final String readText = text;
+            runOnUiThread(() -> {
+                hideProgress();
+                if (isFinishing() || isDestroyed()) return;
+                if (readText.isEmpty()) {
+                    toast(getString(R.string.read_empty));
+                    return;
+                }
+                speakText(readText);
+            });
+        });
+    }
+
+    private void speakText(String text) {
+        if (tts == null) {
+            pendingReadText = text;
+            tts = new TextToSpeech(this, status -> {
+                ttsReady = status == TextToSpeech.SUCCESS;
+                if (ttsReady && tts != null) {
+                    tts.setLanguage(Locale.getDefault());
+                    String pending = pendingReadText;
+                    pendingReadText = null;
+                    if (pending != null) speakNow(pending);
+                }
+            });
+        } else if (ttsReady) {
+            speakNow(text);
+        } else {
+            pendingReadText = text;
+        }
+    }
+
+    private void speakNow(String text) {
+        if (tts == null) return;
+        try {
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pdfop-read");
+            ttsSpeaking = true;
+            toast(getString(R.string.reading));
+        } catch (Exception e) {
+            toast(getString(R.string.read_empty));
+        }
+    }
+
+    /* --- Bookmarks ---------------------------------------------------- */
+
+    private void showBookmarksDialog() {
+        showProgress(getString(R.string.loading));
+        final File source = file;
+        final int pageIndex = canvas.getCurrentPage();
+        io.execute(() -> {
+            String json = "[]";
+            try {
+                json = app.getEngine().getBookmarks(source);
+            } catch (Throwable ignored) {
+            }
+            final String bookmarksJson = json;
+            runOnUiThread(() -> {
+                hideProgress();
+                if (isFinishing() || isDestroyed()) return;
+                JSONArray items;
+                try {
+                    items = new JSONArray(bookmarksJson);
+                } catch (Exception e) {
+                    items = new JSONArray();
+                }
+                buildBookmarksDialog(items, pageIndex);
+            });
+        });
+    }
+
+    private void buildBookmarksDialog(JSONArray items, int pageIndex) {
+        LinearLayout col = dialogColumn();
+        MaterialButton add = new MaterialButton(this);
+        add.setText(getString(R.string.bookmark_add, pageIndex + 1));
+        add.setOnClickListener(v -> promptAddBookmark(items, pageIndex));
+        col.addView(add);
+        if (items.length() == 0) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.no_bookmarks);
+            empty.setTextColor(Themes.color(this, R.attr.pdfInkMuted));
+            int pad = FormatUtils.dp(this, 8);
+            empty.setPadding(pad, pad, pad, pad);
+            col.addView(empty);
+        }
+        for (int i = 0; i < items.length(); i++) {
+            final int index = i;
+            final JSONObject b = items.optJSONObject(i);
+            if (b == null) continue;
+            String title = b.optString("title", "Bookmark");
+            int page = b.optInt("page", 0);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.topMargin = FormatUtils.dp(this, 6);
+            row.setLayoutParams(rlp);
+            TextView label = new TextView(this);
+            label.setText(getString(R.string.page_of, page + 1, canvas.getPageCount()) + "  " + title);
+            label.setTextColor(Themes.color(this, R.attr.pdfInk));
+            label.setTextSize(14f);
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            label.setLayoutParams(llp);
+            label.setOnClickListener(v -> {
+                if (pagesSheet != null) pagesSheet.dismiss();
+                canvas.goToPage(Math.max(0, page));
+                updatePageIndicator();
+            });
+            row.addView(label);
+            TextView remove = new TextView(this);
+            remove.setText(R.string.remove_bookmark);
+            remove.setTextColor(Themes.color(this, R.attr.pdfBrand));
+            remove.setTextSize(12f);
+            int pad = FormatUtils.dp(this, 8);
+            remove.setPadding(pad, pad, pad, pad);
+            remove.setOnClickListener(v -> removeBookmark(items, index, pageIndex));
+            row.addView(remove);
+            col.addView(row);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.bookmarks_title)
+                .setView(scrollWrap(col))
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void promptAddBookmark(JSONArray items, int pageIndex) {
+        EditText input = new EditText(this);
+        input.setHint(R.string.bookmark_title_hint);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setText(getString(R.string.page_of, pageIndex + 1, canvas.getPageCount()));
+        FrameLayout container = new FrameLayout(this);
+        int padH = FormatUtils.dp(this, 20);
+        container.setPadding(padH, FormatUtils.dp(this, 8), padH, 0);
+        container.addView(input, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.bookmarks_title)
+                .setView(container)
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    String title = input.getText().toString().trim();
+                    if (title.isEmpty()) return;
+                    try {
+                        JSONObject item = new JSONObject();
+                        item.put("title", title);
+                        item.put("page", pageIndex);
+                        item.put("level", 0);
+                        items.put(item);
+                        saveBookmarks(items, pageIndex);
+                    } catch (Exception e) {
+                        toast(getString(R.string.save_failed));
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void removeBookmark(JSONArray items, int index, int pageIndex) {
+        JSONArray next = new JSONArray();
+        for (int i = 0; i < items.length(); i++) {
+            if (i == index) continue;
+            JSONObject o = items.optJSONObject(i);
+            if (o != null) next.put(o);
+        }
+        saveBookmarks(next, pageIndex);
+    }
+
+    private void saveBookmarks(JSONArray items, int pageIndex) {
+        final String json = items.toString();
+        mutateDocument(getString(R.string.loading),
+                (src, dst) -> app.getEngine().setBookmarks(src, dst, json),
+                () -> toast(getString(R.string.bookmarks_saved)),
+                getString(R.string.save_failed));
+    }
+
+    /* --- Signature ---------------------------------------------------- */
+
+    private static class SignaturePadView extends View {
+        private final Path path = new Path();
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean hasStroke;
+
+        SignaturePadView(Context context) {
+            super(context);
+            paint.setColor(Color.BLACK);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(4f);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            setBackgroundColor(Color.WHITE);
+        }
+
+        void clearPad() {
+            path.reset();
+            hasStroke = false;
+            invalidate();
+        }
+
+        boolean hasStroke() {
+            return hasStroke;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            canvas.drawPath(path, paint);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            float x = event.getX();
+            float y = event.getY();
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    path.moveTo(x, y);
+                    hasStroke = true;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    path.lineTo(x, y);
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    path.lineTo(x, y);
+                    break;
+                default:
+                    return super.onTouchEvent(event);
+            }
+            invalidate();
+            return true;
+        }
+    }
+
+    private void showSignatureDialog() {
+        LinearLayout col = dialogColumn();
+        TextView hint = new TextView(this);
+        hint.setText(R.string.signature_hint);
+        hint.setTextColor(Themes.color(this, R.attr.pdfInkMuted));
+        col.addView(hint);
+        SignaturePadView pad = new SignaturePadView(this);
+        GradientDrawable border = new GradientDrawable();
+        border.setColor(Color.WHITE);
+        border.setStroke(FormatUtils.dp(this, 1), Themes.color(this, R.attr.pdfDivider));
+        border.setCornerRadius(FormatUtils.dp(this, 10));
+        pad.setBackground(border);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, FormatUtils.dp(this, 180));
+        plp.topMargin = FormatUtils.dp(this, 6);
+        pad.setLayoutParams(plp);
+        col.addView(pad);
+        MaterialButton clear = new MaterialButton(this);
+        clear.setText(R.string.signature_clear);
+        clear.setOnClickListener(v -> pad.clearPad());
+        col.addView(clear);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.signature_title)
+                .setView(scrollWrap(col))
+                .setPositiveButton(R.string.place_signature, (d, w) -> {
+                    if (!pad.hasStroke()) {
+                        toast(getString(R.string.signature_empty));
+                        return;
+                    }
+                    Bitmap bmp = Bitmap.createBitmap(
+                            Math.max(1, pad.getWidth()), Math.max(1, pad.getHeight()),
+                            Bitmap.Config.ARGB_8888);
+                    Canvas c = new Canvas(bmp);
+                    c.drawColor(Color.WHITE);
+                    pad.draw(c);
+                    stampSignature(bmp);
+                })
+                .setNeutralButton(R.string.signature_image, (d, w) ->
+                        signatureImagePickerLauncher.launch("image/*"))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void stampSignature(Bitmap bitmap) {
+        if (bitmap == null) return;
+        saveThen(true, () -> {
+            showProgress(getString(R.string.signature_stamping));
+            final File source = file;
+            final int pageIndex = canvas.getCurrentPage();
+            final Bitmap sourceBitmap = bitmap;
+            io.execute(() -> {
+                File jpg = null;
+                File tmp = null;
+                try {
+                    int w = sourceBitmap.getWidth();
+                    int h = sourceBitmap.getHeight();
+                    if (w <= 0 || h <= 0) throw new IllegalArgumentException("Empty signature");
+                    Bitmap flat = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                    Canvas c = new Canvas(flat);
+                    c.drawColor(Color.WHITE);
+                    c.drawBitmap(sourceBitmap, 0, 0, null);
+                    jpg = new File(getCacheDir(), "signature_" + System.nanoTime() + ".jpg");
+                    try (FileOutputStream out = new FileOutputStream(jpg)) {
+                        flat.compress(Bitmap.CompressFormat.JPEG, 92, out);
+                    }
+                    int pageW = 612;
+                    int pageH = 792;
+                    try (ParcelFileDescriptor pfd = ParcelFileDescriptor.open(
+                            source, ParcelFileDescriptor.MODE_READ_ONLY);
+                         PdfRenderer renderer = new PdfRenderer(pfd)) {
+                        if (renderer.getPageCount() > 0) {
+                            PdfRenderer.Page pg = renderer.openPage(
+                                    Math.min(pageIndex, renderer.getPageCount() - 1));
+                            try {
+                                pageW = pg.getWidth();
+                                pageH = pg.getHeight();
+                            } finally {
+                                pg.close();
+                            }
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    float drawW = Math.min(pageW * 0.35f, 190f);
+                    float drawH = drawW * (float) h / (float) w;
+                    float x = Math.max(24f, pageW - drawW - 48f);
+                    float y = Math.max(24f, pageH * 0.12f);
+                    tmp = new File(getCacheDir(), "signature_op_" + System.nanoTime() + ".pdf");
+                    app.getEngine().stampImage(source, tmp, pageIndex, jpg, w, h, x, y, drawW, drawH);
+                    repo.replaceFile(docId, tmp);
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    tmp = null;
+                    //noinspection ResultOfMethodCallIgnored
+                    jpg.delete();
+                    jpg = null;
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        if (isFinishing() || isDestroyed()) return;
+                        doc = repo.get(docId);
+                        openDocument(pageIndex);
+                        toast(getString(R.string.signature_done));
+                    });
+                } catch (Throwable t) {
+                    final String msg = message(t);
+                    if (tmp != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                    }
+                    if (jpg != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        jpg.delete();
+                    }
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        toast(getString(R.string.signature_title) + ": " + msg);
+                    });
                 }
             });
         });
@@ -1302,13 +2614,27 @@ public class ViewerActivity extends AppCompatActivity {
     /* Helpers                                                            */
     /* ------------------------------------------------------------------ */
 
+    private void updateTitle() {
+        if (titleView == null || doc == null) return;
+        titleView.setText(dirty ? doc.title + " •" : doc.title);
+    }
+
     private void showProgress(String text) {
         if (progressText != null) progressText.setText(text);
-        if (progressOverlay != null) progressOverlay.setVisibility(View.VISIBLE);
+        if (progressOverlay != null) {
+            progressOverlay.setVisibility(View.VISIBLE);
+            progressOverlay.setAlpha(0f);
+            progressOverlay.animate().alpha(1f).setDuration(140).start();
+        }
     }
 
     private void hideProgress() {
-        if (progressOverlay != null) progressOverlay.setVisibility(View.GONE);
+        if (progressOverlay != null) {
+            progressOverlay.animate().alpha(0f).setDuration(120)
+                    .withEndAction(() -> {
+                        if (progressOverlay != null) progressOverlay.setVisibility(View.GONE);
+                    }).start();
+        }
     }
 
     private void toast(String text) {

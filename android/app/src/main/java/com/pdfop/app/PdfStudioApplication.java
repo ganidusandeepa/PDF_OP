@@ -54,9 +54,11 @@ public class PdfStudioApplication extends Application {
     }
 
     public void setThemeMode(int mode) {
-        prefs().edit().putInt(KEY_THEME_MODE, mode).apply();
         String key = mode == 1 ? "light" : mode == 2 ? "dark" : "system";
-        prefs().edit().putString(KEY_THEME, key).apply();
+        prefs().edit()
+                .putInt(KEY_THEME_MODE, mode)
+                .putString(KEY_THEME, key)
+                .apply();
         applyTheme();
     }
 

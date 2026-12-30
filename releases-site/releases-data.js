@@ -1,5 +1,5 @@
 window.RELEASES_DATA = {
-  "generatedAt": "2026-12-30T11:14:08Z",
+  "generatedAt": "2026-12-30T12:11:15Z",
   "repos": [
     {
       "owner": "ganidusandeepa",
@@ -11,37 +11,37 @@ window.RELEASES_DATA = {
           "published": "2026-12-30T11:11:21Z",
           "url": "https://github.com/ganidusandeepa/PDF_OP/releases/tag/v1.3.0",
           "prerelease": false,
-          "body": "## PDF OP v1.3.0\n\nRelease of PDF OP 1.3.0 (build 30 / Android versionCode 1030) with GitHub-powered in-app updates for Windows, Linux, and Android.\n\n### Highlights\n- **Check for updates in-app** — Settings → Updates checks the `continuous` release on GitHub, verifies the SHA-256 checksum, and installs the new build.\n- **Windows** — installed builds run the new setup silently; portable builds replace `PDF-OP.exe` and restart.\n- **Linux** — portable builds swap the app folder while keeping `PDFStudio-data`; `.deb` installs update via `pkexec dpkg -i`.\n- **Android** — downloads the new APK and opens the system package installer.\n- **Release assets** — Windows setup and portable, Linux tarball and `.deb`, Android APK, plus per-platform update manifests (`update-windows.json`, `update-linux.json`, `update-android.json`).\n\n### Verification\n- Version: `1.3.0` (desktop build `30`, Android versionCode `1030`)\n- Commit: `b2ba959105d8`\n- `PDF-OP-Setup.exe` SHA-256: `5104e531e1f707f483be40034d6f44215093e06a516bf6c9cc8a1c6f8c7a2ffe`\n- `PDF-OP.exe` SHA-256: `b2c3750f80cf09a19a670de5578ae80dae3d99e07d6157501e56efeaad8b4fb2`\n- `PDF-OP-Linux-x86_64.tar.gz` SHA-256: `e85f81664deaa9e99240b059aaffcfd84e8be3903680d9196e7be0664e1d9297`\n- `pdf-op_1.3.0_amd64.deb` SHA-256: `5129d916bafc7d5af15bf7b710f89b81c6c3759e4d8d32470cd5baab3a898dc7`\n- `PDF-OP-Android.apk` SHA-256: `565a80398ea59cbbf2ab7749b5da1aadb098406c32337e9aefa293d29a34c1d6`\n",
+          "body": "## PDF OP v1.3.0\n\nRelease of PDF OP 1.3.0 (build 32 / Android versionCode 1032) with GitHub-powered in-app updates for Windows, Linux, and Android.\n\n### Highlights\n- **Check for updates in-app** — Settings → Updates reads the `continuous` release from the GitHub Releases API, verifies the SHA-256 checksum, and installs the new build.\n- **Windows** — installed builds run the new setup silently; portable builds replace `PDF-OP.exe` and restart.\n- **Linux** — portable builds swap the app folder while keeping `PDFStudio-data`; `.deb` installs update via `pkexec dpkg -i`.\n- **Android** — downloads the new APK and opens the system package installer.\n- **Android package** — now `com.pdfop.app`.\n\n### Verification\n- Version: `1.3.0` (desktop build `32`, Android versionCode `1032`)\n- Commit: `0468f2d2edf1`\n- `PDF-OP-Setup.exe` SHA-256: `3f95a963aa3443b2c813a91b68c89009258dcae972656ce1e5a2b3894d452670`\n- `PDF-OP.exe` SHA-256: `970fe50267d1f184c30031a15aa0ef182a64d54e528fc4cc7c24349ba5918495`\n- `PDF-OP-Linux-x86_64.tar.gz` SHA-256: `8c3221a4f6e47f421f88f424d019b516950181b72b5110c806c8249e78d89e57`\n- `pdf-op_1.3.0_amd64.deb` SHA-256: `621be767656009581578b72da613b65396eb87b780fc480407961a27118d93cf`\n- `PDF-OP-Android.apk` SHA-256: `88a23427efc568a4054257b0ebc9e07d8a49d7f29312a10da8ef9093001458e8`\n",
           "assets": [
             {
               "name": "PDF-OP-Setup.exe",
               "url": "https://github.com/ganidusandeepa/PDF_OP/releases/download/v1.3.0/PDF-OP-Setup.exe",
               "downloads": 0,
-              "size": 28182486
+              "size": 28184533
             },
             {
               "name": "PDF-OP.exe",
               "url": "https://github.com/ganidusandeepa/PDF_OP/releases/download/v1.3.0/PDF-OP.exe",
               "downloads": 0,
-              "size": 21528012
+              "size": 21530645
             },
             {
               "name": "PDF-OP-Linux-x86_64.tar.gz",
               "url": "https://github.com/ganidusandeepa/PDF_OP/releases/download/v1.3.0/PDF-OP-Linux-x86_64.tar.gz",
               "downloads": 0,
-              "size": 272131282
+              "size": 272109423
             },
             {
               "name": "pdf-op_1.3.0_amd64.deb",
               "url": "https://github.com/ganidusandeepa/PDF_OP/releases/download/v1.3.0/pdf-op_1.3.0_amd64.deb",
               "downloads": 0,
-              "size": 196395216
+              "size": 196391096
             },
             {
               "name": "PDF-OP-Android.apk",
               "url": "https://github.com/ganidusandeepa/PDF_OP/releases/download/v1.3.0/PDF-OP-Android.apk",
               "downloads": 0,
-              "size": 66248175
+              "size": 66247855
             }
           ]
         },

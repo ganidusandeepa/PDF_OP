@@ -5,7 +5,7 @@ import os
 import re
 import urllib.parse
 
-UPDATE_REPO = "Pramudithapasanjith/PDF_OP"
+UPDATE_REPO = "ganidusandeepa/PDF_OP"
 UPDATE_CHANNEL = "continuous"
 UPDATE_BASE_URL = f"https://github.com/{UPDATE_REPO}/releases/download/{UPDATE_CHANNEL}"
 DEFAULT_VERSION = "1.3.0"

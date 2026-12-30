@@ -17,7 +17,7 @@ import subprocess
 import sys
 import urllib.parse
 
-REPO = "Pramudithapasanjith/PDF_OP"
+REPO = "ganidusandeepa/PDF_OP"
 CHANNEL = "continuous"
 BASE_URL = f"https://github.com/{REPO}/releases/download/{CHANNEL}"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -10,7 +10,7 @@ import server
 import updater
 
 SHA = "a" * 64
-BASE = "https://github.com/Pramudithapasanjith/PDF_OP/releases/download/continuous"
+BASE = "https://github.com/ganidusandeepa/PDF_OP/releases/download/continuous"
 
 
 def manifest(platform="windows", **overrides):
@@ -66,7 +66,7 @@ class UpdaterUnitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             updater.validate_manifest(manifest(platform="linux"), "windows")
         bad_cases = [
-            manifest(downloadUrl="http://github.com/Pramudithapasanjith/PDF_OP/releases/download/continuous/PDF-OP-Setup.exe"),
+            manifest(downloadUrl="http://github.com/ganidusandeepa/PDF_OP/releases/download/continuous/PDF-OP-Setup.exe"),
             manifest(downloadUrl="https://evil.example/PDF-OP-Setup.exe"),
             manifest(downloadUrl="https://github.com/other/repo/releases/download/continuous/PDF-OP-Setup.exe"),
             manifest(sha256="xyz"),

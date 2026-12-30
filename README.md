@@ -4,7 +4,7 @@
 
 PDF OP is a complete desktop app for working with PDFs. It opens in its own native desktop window and lets you view, review, edit, create, convert, organize, compress, OCR, fill, sign, protect, and collaborate on documents — with no account and no internet connection required for normal editing. Documents stay on your computer unless you use an online feature (translation, web-page conversion, or Cloud Drives).
 
-[Download the latest release](https://github.com/Pramudithapasanjith/PDF_OP/releases/latest) · [Full documentation](pdf-editor/README.md)
+[Download the latest release](https://github.com/ganidusandeepa/PDF_OP/releases/latest) · [Full documentation](pdf-editor/README.md)
 
 ## Download
 

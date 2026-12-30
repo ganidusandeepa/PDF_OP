@@ -35,8 +35,8 @@ import java.util.concurrent.Executors;
 /** Checks GitHub Releases for a newer APK, downloads it, verifies SHA-256 and opens the installer. */
 public final class UpdateManager {
     public static final String MANIFEST_URL =
-            "https://github.com/Pramudithapasanjith/PDF_OP/releases/download/continuous/update-android.json";
-    private static final String REPO_PREFIX = "/Pramudithapasanjith/PDF_OP/releases/download/";
+            "https://github.com/ganidusandeepa/PDF_OP/releases/download/continuous/update-android.json";
+    private static final String REPO_PREFIX = "/ganidusandeepa/PDF_OP/releases/download/";
     private static final int MAX_MANIFEST_BYTES = 1024 * 1024;
     private static final long MAX_APK_BYTES = 700L * 1024L * 1024L;
 

@@ -1,6 +1,6 @@
-"""Python bridge for the PDF Studio Android app.
+"""Python bridge for the PDF OP Android app.
 
-Starts the existing PDF Studio HTTP server inside the Chaquopy runtime and
+Starts the existing PDF OP HTTP server inside the Chaquopy runtime and
 provides small PDF helpers (text extraction, annotations and page operations)
 used by the native Android viewer.
 """
@@ -152,7 +152,7 @@ def _rect_from_display(rect, w, h, rot):
 
 
 def read_annotations(path):
-    """Return native PDF Studio annotations as a JSON list in displayed coordinates."""
+    """Return native PDF OP annotations as a JSON list in displayed coordinates."""
     from pypdf import PdfReader
 
     reader = PdfReader(path)

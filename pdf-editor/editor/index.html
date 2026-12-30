@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/base.js"></script>
+<title>PDF OP — Editor, Converter, OCR, Forms &amp; E-Sign</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M16 6l2.6 7.4L26 16l-7.4 2.6L16 26l-2.6-7.4L6 16l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-select" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.8L10 19z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-1V4.5a1.5 1.5 0 013 0V11m0-1V6a1.5 1.5 0 013 0v7m0-2a1.5 1.5 0 013 0v5a6 6 0 01-6 6h-1.5a6 6 0 01-6-6v-4a1.5 1.5 0 013 0"/></symbol>
+  <symbol id="i-edit-text" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6"/><path d="M17 13l4 4-4 4" opacity=".55"/></symbol>
+  <symbol id="i-edit-image" viewBox="0 0 24 24"><rect x="3" y="4" width="15" height="13" rx="1.5"/><path d="M3 14l4-4 4 4 3-3 4 4"/><circle cx="8" cy="8" r="1.2"/><path d="M16 20l5-5"/></symbol>
+  <symbol id="i-highlight" viewBox="0 0 24 24"><path d="M9 11l-4 4v4h4l4-4"/><path d="M9 11l7-7 4 4-7 7"/><path d="M9 11l4 4"/><path d="M4 21h7" opacity=".5"/></symbol>
+  <symbol id="i-underline" viewBox="0 0 24 24"><path d="M6 4v7a6 6 0 0012 0V4"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-strike" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M7 8a5 5 0 0110 0"/><path d="M7 16a5 5 0 0010 0"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v10l-5 5H5z"/><path d="M14 19v-5h5"/><path d="M8 8h8M8 11h5"/></symbol>
+  <symbol id="i-draw" viewBox="0 0 24 24"><path d="M4 20l4.5-1L19 8.5 15.5 5 5 15.5z"/><path d="M13.5 7l3.5 3.5"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/></symbol>
+  <symbol id="i-callout" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="4" width="10" height="9" rx="1"/><circle cx="16.5" cy="16.5" r="4.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="8.5" r="1.4"/></symbol>
+  <symbol id="i-signature" viewBox="0 0 24 24"><path d="M3 17c3 0 4-9 6.5-9s1 9 4 9 3-6 5-6 2 4 3.5 4"/><path d="M3 21h18"/></symbol>
+  <symbol id="i-forms" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></symbol>
+  <symbol id="i-organize" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1"/></symbol>
+  <symbol id="i-header" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 8h18M3 16h18"/><path d="M7 5.5h6M7 18.5h4" opacity=".6"/></symbol>
+  <symbol id="i-watermark" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/><path d="M9 14a3 3 0 003 3"/></symbol>
+  <symbol id="i-compress" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/><path d="M9 9L4 4M15 9l5-5M9 15l-5 5M15 15l5 5" opacity=".5"/></symbol>
+  <symbol id="i-ocr" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M8 9h8M8 12h8M8 15h5"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2.2-7.8z"/><path d="M10.8 13.2L21 3" opacity=".6"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M4 15v5h16v-5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/><circle cx="12" cy="16" r="1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18h1.6a2.4 2.4 0 000-4.8H12a2.2 2.2 0 010-4.4h4.2A4.8 4.8 0 0012 3z"/><circle cx="7.6" cy="11" r="1"/><circle cx="10.4" cy="7.2" r="1"/><circle cx="15" cy="7.2" r="1"/></symbol>
+  <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-translate" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 01-.6-8.96A5.5 5.5 0 0117.6 8.4 4.3 4.3 0 0117 17z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M8 9l4-4 4 4"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 6.3"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-create" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/></symbol>
+  <symbol id="i-combine" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 016 6v4"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 00-6 6v4"/></symbol>
+  <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11h6M11 8v6"/></symbol>
+  <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11h6"/></symbol>
+  <symbol id="i-fit-width" viewBox="0 0 24 24"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></symbol>
+  <symbol id="i-fit-page" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="i-read" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/><path d="M18.5 6.5a8 8 0 010 11"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><rect x="4" y="8" width="12" height="12" rx="1.5"/><path d="M8 8V6a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-rotate-left" viewBox="0 0 24 24"><path d="M4 12a8 8 0 102.3-5.7"/><path d="M4 4v5h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4z"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 8L4 12l5 4"/><path d="M4 12h10a6 6 0 016 6v1"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-dropdown" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M14 11l2.5 2.5L19 11"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-checkbox" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 18h6"/></symbol>
+  <symbol id="i-textfield" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 9v6M6.5 9h3M14 9v6M12.5 9h3" opacity=".7"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16"/></symbol>
+  <symbol id="i-replace" viewBox="0 0 24 24"><path d="M4 8a8 8 0 0113.7-2.7L20 8M20 4v4h-4"/><path d="M20 16a8 8 0 01-13.7 2.7L4 16M4 20v-4h4"/></symbol>
+  <symbol id="i-front" viewBox="0 0 24 24"><rect x="4" y="4" width="12" height="12" rx="1.5"/><path d="M8 20h12V8" opacity=".55"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 4H4v12" opacity=".55"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="3 3"/><path d="M5 7h3v10H5zM16 7h3v10h-3z"/></symbol>
+  <symbol id="i-extract" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/></symbol>
+  <symbol id="i-insert" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/></symbol>
+  <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 4h6a4 4 0 010 8H7zM7 12h7a4 4 0 010 8H7z"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 4h8M6 20h8M14 4l-4 16"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></symbol>
+  <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M8 20l-4-4 10-10 6 6-8 8z"/><path d="M10 10l6 6M13 20h7"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-7M19 5v7"/></symbol>
+  <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="7"/></symbol>
+  <symbol id="i-rect" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M4 20L20 4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v5M12 14l-3 7M12 14l3 7"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4z"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><path d="M6 3v6a6 6 0 006 6 6 6 0 016 6M18 3v6a6 6 0 01-6 6"/><path d="M12 15v6"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.7 9.7 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.8M6.5 7.7A16.6 16.6 0 002 12s4 6 10 6a9.6 9.6 0 004.2-1"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></symbol>
+</svg>
+
+<div class="win-resize-top" id="win-resize-top" aria-hidden="true"></div>
+<div id="app">
+  <header id="topbar">
+    <div class="brand pywebview-drag-region" title="PDF OP">
+      <span class="brand-mark"><svg><use href="#i-sparkle"/></svg></span>
+      <span class="brand-name">PDF <b>OP</b></span>
+    </div>
+    <div class="tb-group">
+      <button class="tb-btn" id="btn-open" title="Open PDF (Ctrl+O)"><svg><use href="#i-open"/></svg><span>Open</span></button>
+      <button class="tb-btn" id="btn-cloud" title="Cloud Drives — open from or save to OneDrive, Google Drive, Dropbox…"><svg><use href="#i-cloud"/></svg><span>Cloud</span></button>
+      <button class="tb-btn" id="btn-create" title="Create PDF from Office, images, web pages or text"><svg><use href="#i-create"/></svg><span>Create</span></button>
+      <button class="tb-btn" id="btn-combine" title="Combine multiple files into one PDF"><svg><use href="#i-combine"/></svg><span>Combine</span></button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group">
+      <button class="tb-icon" id="btn-undo" title="Undo (Ctrl+Z)" disabled><svg><use href="#i-undo"/></svg></button>
+      <button class="tb-icon" id="btn-redo" title="Redo (Ctrl+Y)" disabled><svg><use href="#i-redo"/></svg></button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group zoom-group">
+      <button class="tb-icon" id="btn-zoom-out" title="Zoom out (Ctrl+-)"><svg><use href="#i-zoom-out"/></svg></button>
+      <button class="zoom-value" id="zoom-value" title="Reset zoom to 100%">100%</button>
+      <button class="tb-icon" id="btn-zoom-in" title="Zoom in (Ctrl++)"><svg><use href="#i-zoom-in"/></svg></button>
+      <button class="tb-icon" id="btn-fit-width" title="Fit width"><svg><use href="#i-fit-width"/></svg></button>
+      <button class="tb-icon" id="btn-fit-page" title="Fit page"><svg><use href="#i-fit-page"/></svg></button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group page-nav">
+      <button class="tb-icon" id="btn-prev-page" title="Previous page"><svg><use href="#i-prev"/></svg></button>
+      <span class="page-indicator"><input id="page-input" type="text" inputmode="numeric" value="1" aria-label="Current page"> <span>/ <span id="page-count">0</span></span></span>
+      <button class="tb-icon" id="btn-next-page" title="Next page"><svg><use href="#i-next"/></svg></button>
+      <select id="layout-select" title="Page layout" aria-label="Page layout">
+        <option value="continuous">Continuous</option>
+        <option value="single">Single page</option>
+        <option value="spread">Two-page spread</option>
+        <option value="spread-cover">Spread with cover</option>
+      </select>
+    </div>
+    <div class="tb-spacer pywebview-drag-region"></div>
+    <div class="tb-group">
+      <button class="tb-icon active" id="btn-sidebar" title="Show or hide the Pages panel"><svg><use href="#i-panel-left"/></svg></button>
+      <button class="tb-icon active" id="btn-props" title="Show or hide the Properties panel"><svg><use href="#i-panel-right"/></svg></button>
+      <button class="tb-icon" id="btn-customize" title="Customize appearance &amp; settings"><svg><use href="#i-palette"/></svg></button>
+      <button class="tb-icon" id="btn-theme" title="Switch to dark theme"><svg><use href="#i-moon"/></svg></button>
+      <button class="tb-icon" id="btn-protect" title="Password protect this PDF"><svg><use href="#i-lock"/></svg></button>
+      <button class="tb-icon" id="btn-read" title="Read Out Loud"><svg><use href="#i-read"/></svg></button>
+      <button class="tb-btn" id="btn-share" title="Share for review"><svg><use href="#i-share"/></svg><span>Share</span></button>
+      <button class="tb-btn" id="btn-send-sign" title="Send for e-signature"><svg><use href="#i-send"/></svg><span>Sign</span></button>
+      <button class="tb-btn" id="btn-export" title="Export to Word, Excel, PowerPoint, images, RTF, HTML"><svg><use href="#i-export"/></svg><span>Export</span></button>
+      <button class="tb-btn primary" id="btn-save" title="Save PDF (Ctrl+S)"><svg><use href="#i-save"/></svg><span>Save</span></button>
+    </div>
+    <div class="win-controls" id="win-controls" aria-label="Window controls">
+      <button class="win-btn" id="win-min" title="Minimize" aria-label="Minimize"><svg><use href="#i-min"/></svg></button>
+      <button class="win-btn" id="win-max" title="Maximize" aria-label="Maximize"><svg><use href="#i-max"/></svg></button>
+      <button class="win-btn win-close" id="win-close" title="Close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <div id="toolbar" role="toolbar" aria-label="Editing tools">
+    <div class="tool-group">
+      <button class="tool-btn active" data-tool="select" title="Select &amp; move (V)"><svg><use href="#i-select"/></svg><span>Select</span></button>
+      <button class="tool-btn" data-tool="hand" title="Pan / hand (H)"><svg><use href="#i-hand"/></svg><span>Hand</span></button>
+    </div>
+    <div class="tool-sep"></div>
+    <div class="tool-group">
+      <button class="tool-btn" data-tool="editText" title="Edit text directly in the PDF (T)"><svg><use href="#i-edit-text"/></svg><span>Edit Text</span></button>
+      <button class="tool-btn" data-tool="editImage" title="Edit images in the PDF (I)"><svg><use href="#i-edit-image"/></svg><span>Edit Image</span></button>
+    </div>
+    <div class="tool-sep"></div>
+    <div class="tool-group">
+      <button class="tool-btn" data-tool="highlight" title="Highlight text (U)"><svg><use href="#i-highlight"/></svg><span>Highlight</span></button>
+      <button class="tool-btn" data-tool="underline" title="Underline text"><svg><use href="#i-underline"/></svg><span>Underline</span></button>
+      <button class="tool-btn" data-tool="strikethrough" title="Strikethrough text"><svg><use href="#i-strike"/></svg><span>Strike</span></button>
+      <button class="tool-btn" data-tool="note" title="Sticky note (N)"><svg><use href="#i-note"/></svg><span>Note</span></button>
+      <button class="tool-btn" data-tool="draw" title="Freehand draw (D)"><svg><use href="#i-draw"/></svg><span>Draw</span></button>
+      <button class="tool-btn" data-tool="text" title="Insert text box (X)"><svg><use href="#i-text"/></svg><span>Text</span></button>
+      <button class="tool-btn" data-tool="callout" title="Insert callout (C)"><svg><use href="#i-callout"/></svg><span>Callout</span></button>
+      <button class="tool-btn" data-tool="shape" title="Insert shape (S)"><svg><use href="#i-shape"/></svg><span>Shape</span></button>
+      <button class="tool-btn" data-tool="link" title="Add hyperlink (L)"><svg><use href="#i-link"/></svg><span>Link</span></button>
+      <button class="tool-btn" data-tool="image" title="Insert image (P)"><svg><use href="#i-image"/></svg><span>Image</span></button>
+      <button class="tool-btn" data-tool="signature" title="Place signature (G)"><svg><use href="#i-signature"/></svg><span>Sign</span></button>
+    </div>
+    <div class="tool-sep"></div>
+    <div class="tool-group">
+      <button class="tool-btn menu-btn" id="btn-forms" title="Forms &amp; fill"><svg><use href="#i-forms"/></svg><span>Forms</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="tool-sep"></div>
+    <div class="tool-group">
+      <button class="tool-btn" id="btn-organize" title="Organize pages"><svg><use href="#i-organize"/></svg><span>Pages</span></button>
+      <button class="tool-btn" id="btn-header" title="Headers, footers &amp; page numbers"><svg><use href="#i-header"/></svg><span>Header</span></button>
+      <button class="tool-btn" id="btn-watermark" title="Watermark"><svg><use href="#i-watermark"/></svg><span>Watermark</span></button>
+      <button class="tool-btn" id="btn-compress" title="Compress PDF"><svg><use href="#i-compress"/></svg><span>Compress</span></button>
+      <button class="tool-btn" id="btn-ocr" title="OCR — make scans searchable"><svg><use href="#i-ocr"/></svg><span>OCR</span></button>
+      <button class="tool-btn" id="btn-translate" title="Translate selected text or a phrase"><svg><use href="#i-translate"/></svg><span>Translate</span></button>
+      <button class="tool-btn" id="btn-scan" title="Scan to PDF (camera or phone)"><svg><use href="#i-scan"/></svg><span>Scan</span></button>
+    </div>
+    <div class="tool-sep"></div>
+    <div class="tool-group">
+      <button class="tool-btn menu-btn" id="btn-more" title="More tools"><svg><use href="#i-settings"/></svg><span>More</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+    </div>
+  </div>
+
+  <div id="main">
+    <aside id="sidebar" aria-label="Navigation panels">
+      <div class="side-tabs" role="tablist">
+        <button class="side-tab active" data-panel="thumbs" title="Page thumbnails"><svg><use href="#i-organize"/></svg></button>
+        <button class="side-tab" data-panel="bookmarks" title="Bookmarks"><svg><use href="#i-bookmark"/></svg></button>
+        <button class="side-tab" data-panel="search" title="Search"><svg><use href="#i-search"/></svg></button>
+        <button class="side-tab" data-panel="comments" title="Comments"><svg><use href="#i-comment"/></svg><span class="badge hidden" id="comment-badge">0</span></button>
+        <button class="side-tab" data-panel="forms" title="Form fields"><svg><use href="#i-forms"/></svg></button>
+      </div>
+      <div class="side-panels">
+        <div class="panel active" id="panel-thumbs"><div class="panel-head">Pages</div><div class="thumb-list" id="thumb-list"></div></div>
+        <div class="panel" id="panel-bookmarks">
+          <div class="panel-head">Bookmarks <button class="mini-btn" id="btn-add-bookmark" title="Bookmark current page"><svg><use href="#i-plus"/></svg> Add</button></div>
+          <div class="bookmark-list" id="bookmark-list"></div>
+        </div>
+        <div class="panel" id="panel-search">
+          <div class="panel-head">Search</div>
+          <div class="search-box"><input id="search-input" type="search" placeholder="Find in document…" autocomplete="off"><button class="mini-btn" id="search-prev" title="Previous match"><svg><use href="#i-prev"/></svg></button><button class="mini-btn" id="search-next" title="Next match"><svg><use href="#i-next"/></svg></button></div>
+          <div class="search-meta" id="search-meta"></div>
+          <div class="search-results" id="search-results"></div>
+        </div>
+        <div class="panel" id="panel-comments">
+          <div class="panel-head">Comments <button class="mini-btn" id="btn-new-comment" title="Add comment on current page"><svg><use href="#i-plus"/></svg> Comment</button></div>
+          <div class="comment-list" id="comment-list"></div>
+        </div>
+        <div class="panel" id="panel-forms">
+          <div class="panel-head">Form Fields <button class="mini-btn" id="btn-fill-mode" title="Fill existing form fields"><svg><use href="#i-edit-text"/></svg> Fill</button></div>
+          <div class="form-list" id="form-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main id="viewer-wrap">
+      <div id="review-banner" class="banner hidden"></div>
+      <div id="sign-banner" class="banner hidden"></div>
+      <div id="viewer-scroll"><div id="viewer"></div></div>
+      <div id="empty-state">
+        <div class="empty-card">
+          <div class="empty-icon"><svg><use href="#i-sparkle"/></svg></div>
+          <h1>Your complete PDF workspace</h1>
+          <p>Open a PDF to view, annotate, edit, fill, sign, OCR and organize it — or create a new one from Office files, images, web pages or plain text. Everything runs locally in your browser.</p>
+          <div class="empty-actions">
+            <button class="btn primary" id="empty-open"><svg><use href="#i-open"/></svg> Open PDF</button>
+            <button class="btn" id="empty-cloud"><svg><use href="#i-cloud"/></svg> Open from Cloud</button>
+            <button class="btn" id="empty-create"><svg><use href="#i-create"/></svg> Create PDF</button>
+            <button class="btn" id="empty-combine"><svg><use href="#i-combine"/></svg> Combine Files</button>
+          </div>
+          <div class="empty-drop" id="empty-drop">or drop PDFs, Word, Excel, PowerPoint, images or text files here</div>
+          <div class="empty-features">
+            <span>Annotate &amp; markup</span><span>Direct text &amp; image editing</span><span>OCR</span><span>Forms &amp; e-signatures</span><span>Shared reviews</span><span>Export to Office</span>
+          </div>
+        </div>
+      </div>
+      <div id="readaloud-bar" class="floating-bar hidden">
+        <button class="tb-icon" id="ra-play" title="Play / Pause"><svg><use href="#i-read"/></svg></button>
+        <button class="tb-icon" id="ra-stop" title="Stop"><svg><use href="#i-close"/></svg></button>
+        <div class="ra-info"><div class="ra-text" id="ra-text">—</div><div class="ra-sub" id="ra-sub">Read Out Loud</div></div>
+        <select id="ra-voice" title="Voice"></select>
+        <label class="ra-rate">Speed <input id="ra-rate" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+      </div>
+      <div id="drop-overlay" class="hidden"><div>Drop files to open or create a PDF</div></div>
+    </main>
+
+    <aside id="props" aria-label="Properties">
+      <div class="props-head"><span>Properties</span><button class="mini-btn" id="btn-props-close" title="Hide the Properties panel"><svg><use href="#i-chevron"/></svg></button></div>
+      <div id="props-content"><div class="props-empty">Select an annotation or pick a tool to see its options.</div></div>
+    </aside>
+  </div>
+
+  <footer id="statusbar">
+    <span id="status-doc">No document open</span>
+    <span class="status-sep"></span>
+    <span id="status-page">—</span>
+    <span class="status-sep"></span>
+    <span id="status-size">—</span>
+    <span class="tb-spacer"></span>
+    <span id="status-save" class="save-state"></span>
+    <span id="status-server" class="server-state" title="Local server status">Local mode</span>
+  </footer>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+<div id="popover-root"></div>
+<div id="menu-root"></div>
+<input type="file" id="file-open" accept="application/pdf,.pdf" hidden>
+<input type="file" id="file-image" accept="image/*" hidden>
+
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/fontkit.umd.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/state.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/annotations.js"></script>
+<script src="js/pdftext.js"></script>
+<script src="js/edit.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/create.js"></script>
+<script src="js/export.js"></script>
+<script src="js/ocr.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/sign.js"></script>
+<script src="js/collab.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/protect.js"></script>
+<script src="js/translate.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/window.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

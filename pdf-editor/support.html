@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f5">
+  <meta name="description" content="Help for opening, editing, and saving PDFs with PDF OP, plus setup notes for the local server.">
+  <title>Help &amp; support — PDF OP</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231a342c'/%3E%3Cpath d='M16 6l2.6 7.4L26 16l-7.4 2.6L16 26l-2.6-7.4L6 16l7.4-2.6z' fill='%23d4f06a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="top">
+    <nav class="nav shell" aria-label="Main navigation">
+      <a class="wordmark" href="/" aria-label="PDF OP home"><span class="wordmark-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span><span>PDF <strong>OP</strong></span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open navigation"><span></span><span></span></button>
+      <div class="nav-links" id="nav-links"><a href="/#features">Features</a><a href="/#privacy">Privacy</a><a href="/support">Help</a><a class="nav-cta" href="/index.html">Open the editor <span aria-hidden="true">↗</span></a></div>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="subpage-hero shell">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> THE QUICK HELP DESK</p>
+      <h1>Let’s get you<br><em>unstuck.</em></h1>
+      <p>Start with the hosted editor, or run the full local app if you need the tools that work with a server.</p>
+    </section>
+    <div class="shell">
+      <div class="support-callout"><strong>Hosted editor:</strong> open a PDF from your device, use the in-browser editing tools, and save your result. This static hosted version does not include a backend for connected cloud drives, review links, signature requests, server-side password protection, web-page fetching, or translation. <a href="/index.html">Open the editor →</a></div>
+    </div>
+    <div class="content-layout shell">
+      <nav class="content-index" aria-label="On this page"><b>On this page</b><a href="#features">Hosted features</a><a href="#run-local">Run the local app</a><a href="#troubleshooting">Troubleshooting</a><a href="#more-help">More help</a></nav>
+      <article class="prose">
+        <section id="features">
+          <h2>What works in the hosted editor?</h2>
+          <div class="table-scroll" role="region" aria-label="Feature availability by version" tabindex="0">
+            <table class="status-table">
+              <thead><tr><th>Available in browser</th><th>Needs the local server / desktop version</th></tr></thead>
+              <tbody>
+                <tr><td>View, search, annotate, and directly edit PDF text and images</td><td>Shared review links, comments that sync live</td></tr>
+                <tr><td>Reorder pages, create or combine documents, export formats</td><td>Send-for-signature requests and signing links</td></tr>
+                <tr><td>OCR, form creation and filling, local signature marks</td><td>PDF password encryption, cloud-drive connections</td></tr>
+                <tr><td>Compress, watermark, add headers and footers</td><td>Translation and fetching web pages for PDF creation</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>In the editor, choose <strong>Open</strong> to select a PDF from your device. Use <strong>Save</strong> when you’re done; the app downloads the updated PDF.</p>
+        </section>
+        <section id="run-local">
+          <h2>Run the full local app</h2>
+          <p>The project includes a Python standard-library server for the extra server-backed tools. From a terminal with Python 3.8 or newer:</p>
+          <pre><code>cd pdf-editor
+python server.py</code></pre>
+          <p>Then open <a href="http://localhost:8765/">http://localhost:8765/</a>. To open the native window instead, install the optional desktop dependencies and launch <code>python app.py</code>. See the <a href="https://github.com/pramudithapasanjith/pdf_op#install-as-a-windows-app" rel="noreferrer">project README</a> for Windows, Linux, and Android app details.</p>
+          <p>The local server binds only to your own computer by default. Use the project’s LAN option only when you intentionally want other devices on your network to connect.</p>
+        </section>
+        <section id="troubleshooting">
+          <h2>Common fixes</h2>
+          <h3>The editor does not open my file</h3>
+          <p>Confirm the file is a PDF, then try a current version of Chrome, Edge, Firefox, or Safari. For a password-protected PDF, use the local/desktop version to unlock it before editing.</p>
+          <h3>My browser seems slow on a large PDF</h3>
+          <p>Large, image-heavy documents can use significant memory. Close other tabs, try a smaller copy, or use the desktop app. OCR on scanned pages also takes longer than ordinary text search.</p>
+          <h3>Save did not download a file</h3>
+          <p>Check the browser’s download indicator and allow downloads for this site. If you have unsaved changes, keep the editor tab open until the export finishes.</p>
+          <h3>A cloud or sharing button reports an error</h3>
+          <p>Those functions require the local server and are not enabled on this static hosted version. Start <code>python server.py</code> from the project folder or use the desktop app.</p>
+        </section>
+        <section id="more-help">
+          <h2>More help</h2>
+          <p>Read the <a href="https://github.com/pramudithapasanjith/pdf_op" rel="noreferrer">project README</a> for the complete feature list, data and privacy details, keyboard shortcuts, and platform-specific build instructions. The source is plain HTML, CSS, and JavaScript, with vendored libraries.</p>
+          <p>For a reported issue, include your browser and operating system, the steps that led to the problem, and any error message. Avoid sharing PDFs or sensitive document contents in a public issue.</p>
+        </section>
+        <a class="page-bottom-link" href="/index.html">Back to the editor →</a>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="shell footer-main"><div><a class="wordmark footer-wordmark" href="/" aria-label="PDF OP home"><span class="wordmark-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span><span>PDF <strong>OP</strong></span></a><p>Good work. Good documents.<br>And a little less PDF fuss.</p></div><div class="footer-links"><a href="/index.html">Open editor</a><a href="/support">Help &amp; support</a><a href="/privacy">Privacy</a><a href="https://pdf-op-releases.pages.dev" rel="noreferrer">Releases</a></div></div><div class="shell footer-bottom"><span>© <span id="year">2026</span> PDF OP</span><a href="#top">Back to top ↑</a></div></footer>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

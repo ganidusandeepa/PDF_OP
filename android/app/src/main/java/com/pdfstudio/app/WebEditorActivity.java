@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Hosts the full PDF Studio web editor inside a WebView. The embedded Python
+ * Hosts the full PDF OP web editor inside a WebView. The embedded Python
  * server serves the bundled assets and the native bridge imports saved PDFs
  * back into the on-device library.
  */
@@ -107,7 +107,7 @@ public class WebEditorActivity extends AppCompatActivity {
                     webView.loadUrl(url);
                 });
             } catch (Throwable t) {
-                Log.e(TAG, "PDF Studio failed to start", t);
+                Log.e(TAG, "PDF OP failed to start", t);
                 runOnUiThread(() -> showError(t));
             }
         });
@@ -380,7 +380,7 @@ public class WebEditorActivity extends AppCompatActivity {
         if (errorView != null) {
             String message = t.getMessage();
             if (message == null || message.isEmpty()) message = t.getClass().getSimpleName();
-            errorView.setText("PDF Studio could not start.\n\n" + message);
+            errorView.setText("PDF OP could not start.\n\n" + message);
             errorView.setVisibility(View.VISIBLE);
         }
     }

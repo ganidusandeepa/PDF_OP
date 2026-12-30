@@ -614,7 +614,10 @@
     document.body.classList.toggle('no-props', !!state.settings.hideProps);
     document.body.classList.toggle('no-sidebar', !!state.settings.hideSidebar);
     const propsBtn = document.getElementById('btn-props');
-    if (propsBtn) propsBtn.classList.toggle('active', !state.settings.hideProps);
+    if (propsBtn) {
+      const narrow = window.matchMedia('(max-width: 920px)').matches;
+      propsBtn.classList.toggle('active', narrow ? document.body.classList.contains('mobile-props-open') : !state.settings.hideProps);
+    }
     const sideBtn = document.getElementById('btn-sidebar');
     if (sideBtn) sideBtn.classList.toggle('active', !state.settings.hideSidebar);
     const panelsChanged = prevNoProps !== !!state.settings.hideProps || prevNoSide !== !!state.settings.hideSidebar;

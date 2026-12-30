@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f5">
+  <meta name="description" content="How PDF OP handles your documents and the optional services connected to the editor.">
+  <title>Privacy — PDF OP</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231a342c'/%3E%3Cpath d='M16 6l2.6 7.4L26 16l-7.4 2.6L16 26l-2.6-7.4L6 16l7.4-2.6z' fill='%23d4f06a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="top">
+    <nav class="nav shell" aria-label="Main navigation">
+      <a class="wordmark" href="/" aria-label="PDF OP home"><span class="wordmark-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span><span>PDF <strong>OP</strong></span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open navigation"><span></span><span></span></button>
+      <div class="nav-links" id="nav-links"><a href="/#features">Features</a><a href="/#privacy">Privacy</a><a href="/support">Help</a><a class="nav-cta" href="/index.html">Open the editor <span aria-hidden="true">↗</span></a></div>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="subpage-hero shell">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> PRIVACY, IN PLAIN LANGUAGE</p>
+      <h1>Your files are <em>yours.</em></h1>
+      <p>PDF OP is designed so everyday document work can happen on your device. Here’s what that means in practice, and what changes when you choose an optional connected feature.</p>
+    </section>
+    <div class="content-layout shell">
+      <nav class="content-index" aria-label="On this page"><b>On this page</b><a href="#browser-editor">Browser editor</a><a href="#optional-services">Optional services</a><a href="#desktop-server">Desktop &amp; local server</a><a href="#website-requests">Website requests</a><a href="#your-choices">Your choices</a></nav>
+      <article class="prose">
+        <section id="browser-editor">
+          <h2>Browser editor</h2>
+          <p>When you open a document in the hosted PDF OP editor, browser-based tools such as viewing, annotations, page organization, form filling, OCR, and export process the document in your browser. The file is not uploaded to a PDF processing service for those tasks. Your changes are saved when you choose to download or export a copy.</p>
+          <p>The hosted editor does not require an account. The hosting provider still receives ordinary website requests (for example, to deliver the page and its assets) as part of serving this website.</p>
+        </section>
+        <section id="optional-services">
+          <h2>Optional services</h2>
+          <p>Some capabilities use an external service or a local server instead of the browser-only editor. These include text translation, fetching a web page to create a PDF, connected cloud storage, shared review sessions, and sending e-signature requests. The hosted site does not provide these server-backed tools. In a desktop or self-hosted setup, use them only when you choose to connect or share.</p>
+          <p>For connected cloud drives, PDF OP stores provider credentials on the computer running the app, encrypted using the platform-specific protection described in the project documentation. OAuth sign-in happens with the provider, not through a PDF OP password form. Review and signing links contain access identifiers; share them only with intended participants.</p>
+        </section>
+        <section id="desktop-server">
+          <h2>Desktop &amp; local server</h2>
+          <p>The desktop/source version can run a local server for features such as shared reviews, signature requests, phone capture, translation, password encryption, and cloud integrations. The project is configured to store local review, signature, capture, and account data on the machine running that server. Cloud account credentials are stored locally using Windows DPAPI or a per-user encryption key where supported.</p>
+          <p>If you run your own copy, you control that machine and any data stored there. Follow the project’s <a href="https://github.com/pramudithapasanjith/pdf_op#data--privacy" rel="noreferrer">data and privacy notes</a> and keep your server accessible only to the people and devices you intend.</p>
+        </section>
+        <section id="website-requests">
+          <h2>Website requests</h2>
+          <p>This site is delivered through Cloudflare Pages. Cloudflare processes the HTTP requests needed to serve the website and may process associated operational data under its own terms and privacy policy. The site does not need an analytics account or a login to open the editor.</p>
+        </section>
+        <section id="your-choices">
+          <h2>Your choices</h2>
+          <ul>
+            <li>Use the hosted editor for browser-based work without connecting an account.</li>
+            <li>Do not enter sensitive document text into optional online services unless you are comfortable with their handling of that information.</li>
+            <li>Disconnect connected cloud accounts from the app when you no longer need them.</li>
+            <li>Clear local app data on the computer running a desktop/server installation if you want to remove its saved reviews, captures, or account configuration.</li>
+          </ul>
+          <p>This page describes the behavior of this project and its hosted browser editor. It is informational and is not legal advice.</p>
+        </section>
+        <a class="page-bottom-link" href="/index.html">Open the PDF editor →</a>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="shell footer-main"><div><a class="wordmark footer-wordmark" href="/" aria-label="PDF OP home"><span class="wordmark-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span><span>PDF <strong>OP</strong></span></a><p>Good work. Good documents.<br>And a little less PDF fuss.</p></div><div class="footer-links"><a href="/index.html">Open editor</a><a href="/support">Help &amp; support</a><a href="/privacy">Privacy</a><a href="https://pdf-op-releases.pages.dev" rel="noreferrer">Releases</a></div></div><div class="shell footer-bottom"><span>© <span id="year">2026</span> PDF OP</span><a href="#top">Back to top ↑</a></div></footer>
+  <script src="js/site.js" defer></script>
+</body>
+</html>

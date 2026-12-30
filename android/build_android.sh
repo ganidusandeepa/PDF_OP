@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build PDF Studio for Android: release APK with bundled Python server.
+# Build PDF OP for Android: release APK with bundled Python server.
 #
 # Requirements:
 #   * JDK 17+

@@ -15,7 +15,7 @@ import androidx.fragment.app.Fragment;
 
 import java.util.List;
 
-/** Grid of every PDF Studio tool, grouped into sections. */
+/** Grid of every PDF OP tool, grouped into sections. */
 public class ToolsFragment extends Fragment {
     @Nullable
     @Override

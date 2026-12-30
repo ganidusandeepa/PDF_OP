@@ -22,7 +22,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Maps every PDF Studio tool to either a native flow or the embedded full editor. */
+/** Maps every PDF OP tool to either a native flow or the embedded full editor. */
 public final class ToolLauncher {
     private ToolLauncher() {
     }

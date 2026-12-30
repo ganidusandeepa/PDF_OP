@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PDF Studio</string>
+    <string name="app_name">PDF OP</string>
     <string name="nav_home">Home</string>
     <string name="nav_favorites">Favorites</string>
     <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>
-    <string name="home_title">PDF Studio</string>
+    <string name="home_title">PDF OP</string>
     <string name="favorites_title">Favorites</string>
     <string name="tools_title">All tools</string>
     <string name="settings_title">Settings</string>
@@ -50,12 +50,12 @@
     <string name="theme_dark">Dark</string>
     <string name="appearance">Appearance</string>
     <string name="default_pdf_app">Set as default PDF app</string>
-    <string name="default_pdf_app_desc">Open PDF Studio when you tap a PDF in other apps</string>
+    <string name="default_pdf_app_desc">Open PDF OP when you tap a PDF in other apps</string>
     <string name="storage">Storage</string>
     <string name="about">About</string>
     <string name="version">Version</string>
     <string name="clear_library">Clear library</string>
-    <string name="clear_library_desc">Delete all documents stored in PDF Studio</string>
+    <string name="clear_library_desc">Delete all documents stored in PDF OP</string>
     <string name="clear_library_confirm">Delete all documents? This cannot be undone.</string>
     <string name="page_of">%1$d / %2$d</string>
     <string name="pages_count">%1$d pages</string>
@@ -106,7 +106,7 @@
     <string name="recent_document">Recent document</string>
     <string name="change">Change</string>
     <string name="tool_ready">%1$s is ready in the full editor</string>
-    <string name="full_editor_hint">Every PDF Studio feature is available in the full editor.</string>
+    <string name="full_editor_hint">Every PDF OP feature is available in the full editor.</string>
     <string name="loading">Loading…</string>
     <string name="app_tagline">Your complete PDF workspace</string>
     <string name="app_description">View, annotate, edit, fill, sign, OCR and organize PDFs. Everything stays on your device.</string>
@@ -161,8 +161,8 @@
     <string name="tool_comments_subtitle">Read and add review comments</string>
     <string name="tool_cloud_subtitle">Save and open from cloud storage</string>
     <string name="tool_customize_subtitle">Reading and accessibility options</string>
-    <string name="tool_default_app_subtitle">Open PDF Studio from other apps</string>
-    <string name="tool_editor_subtitle">Open the complete PDF Studio editor</string>
+    <string name="tool_default_app_subtitle">Open PDF OP from other apps</string>
+    <string name="tool_editor_subtitle">Open the complete PDF OP editor</string>
     <string name="section_create">Create</string>
     <string name="section_edit">Edit &amp; organize</string>
     <string name="section_more">Share &amp; more</string>
@@ -172,7 +172,7 @@
     <string name="library_count_one">1 document</string>
     <string name="scan_cancelled">Scan cancelled</string>
     <string name="no_documents_for_tool">Import or create a document first, then choose it here.</string>
-    <string name="saved_to_library">Saved to PDF Studio library</string>
+    <string name="saved_to_library">Saved to PDF OP library</string>
     <string name="page_actions_for">Page %1$d actions</string>
     <string name="text_note_added">Text note added</string>
     <string name="annotations_saved">Annotations saved</string>

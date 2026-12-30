@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PDF OP Releases</title>
+  <meta name="description" content="Download the latest PDF OP builds for Windows, Linux, and Android — release notes, checksums, and direct downloads.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8f8f5" id="theme-color-meta">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PDF OP Releases">
+  <meta property="og:description" content="Download the latest PDF OP builds for Windows, Linux, and Android — release notes, checksums, and direct downloads.">
+  <meta property="og:image" content="https://pdf-op-releases.pages.dev/editor-preview.png">
+  <meta property="og:image:alt" content="PDF OP browser editor preview">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PDF OP Releases">
+  <meta name="twitter:description" content="Download the latest PDF OP builds for Windows, Linux, and Android — release notes, checksums, and direct downloads.">
+  <meta name="twitter:image" content="https://pdf-op-releases.pages.dev/editor-preview.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <script src="theme-init.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#releases">Skip to releases</a>
+
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="PDF OP releases home">
+        <span class="brand-mark" aria-hidden="true"><img src="icon.png" alt="" width="32" height="32"></span>
+        <span class="brand-name" id="brand-name">PDF OP</span>
+        <span class="brand-tag">Releases</span>
+      </a>
+      <nav class="header-nav" aria-label="Site">
+        <a class="header-link" href="https://pdf-op.pages.dev" target="_blank" rel="noopener noreferrer"><span>Web editor</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        <a class="header-link header-link-github" id="repo-link" href="#" target="_blank" rel="noopener noreferrer" hidden><svg class="ui-icon ui-icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5Z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> RELEASES &amp; DOWNLOADS</p>
+          <h1 id="site-title">PDF OP,<br><em>ready when you are.</em></h1>
+          <p class="lede" id="tagline">Download the latest PDF OP builds for Windows, Linux, and Android — with release notes, checksums, and direct downloads.</p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" id="hero-download" href="#releases" hidden>
+              <span class="btn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+              </span>
+              <span class="btn-text">
+                <span class="btn-label" id="hero-download-label">Download</span>
+                <span class="btn-sub" id="hero-download-sub"></span>
+              </span>
+            </a>
+            <a class="btn btn-secondary" href="#releases">Browse releases <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m0 0-5-5m5 5 5-5"/></svg></a>
+            <a class="btn btn-secondary" href="https://pdf-op.pages.dev" target="_blank" rel="noopener noreferrer">Open the web editor <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          </div>
+
+          <div class="hero-meta">
+            <p class="status-pill" id="status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="status-text">Loading releases…</span>
+            </p>
+            <span class="hero-meta-text" id="latest-meta"></span>
+          </div>
+        </div>
+
+        <figure class="preview-card">
+          <a class="preview-link" href="https://pdf-op.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Open the PDF OP website">
+            <img src="editor-preview.png" alt="The PDF OP editor showing Project proposal.pdf open with a highlighted line" width="1920" height="1200">
+          </a>
+          <figcaption class="preview-caption">
+            <span><strong>PDF OP in your browser</strong><small>No account. Your file stays yours.</small></span>
+            <a class="preview-cta" href="https://pdf-op.pages.dev" target="_blank" rel="noopener noreferrer">Open website <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap stats-section" aria-label="Release summary">
+      <div class="stats-row" id="stats" hidden></div>
+    </section>
+
+    <section class="wrap controls" aria-label="Filter releases">
+      <div class="search-box" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search-input" class="search-input" type="search" placeholder="Search releases and downloads…" aria-label="Search releases and downloads" autocomplete="off" spellcheck="false">
+        <button id="search-clear" class="search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="filter-row">
+        <div id="filter-bar" class="filter-bar" role="group" aria-label="Filter downloads by platform" hidden></div>
+        <div class="controls-right">
+          <p id="result-count" class="result-count" aria-live="polite"></p>
+          <button type="button" class="toggle-all-btn" id="toggle-all-notes" hidden>
+            <span id="toggle-all-label">Expand all notes</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap releases" id="releases" aria-label="Releases" tabindex="-1"></section>
+
+    <div class="wrap empty-state" id="empty-state" hidden>
+      <span class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8.5 11h5"/></svg>
+      </span>
+      <h2 id="empty-title">No releases match your filters</h2>
+      <p id="empty-text">Try a different search term or platform.</p>
+      <button type="button" class="btn btn-secondary btn-small" id="clear-filters">Clear filters</button>
+    </div>
+  </main>
+
+  <footer class="site-footer" id="site-footer" hidden>
+    <div class="wrap footer-inner">
+      <p class="footer-note" id="footer-note"></p>
+      <nav class="footer-links" id="footer-links" aria-label="Footer"></nav>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="releases-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

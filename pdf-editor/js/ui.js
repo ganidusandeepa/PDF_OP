@@ -307,11 +307,36 @@
     if (themeBtn) themeBtn.addEventListener('click', () => PDFE.extras.toggleTheme());
     const propsToggle = () => { state.settings.hideProps = !state.settings.hideProps; PDFE.extras.applySettings(); };
     const propsBtn = $('#btn-props');
-    if (propsBtn) propsBtn.addEventListener('click', propsToggle);
+    if (propsBtn) {
+      propsBtn.addEventListener('click', () => {
+        if (window.matchMedia('(max-width: 920px)').matches) {
+          const open = !document.body.classList.contains('mobile-props-open');
+          document.body.classList.toggle('mobile-props-open', open);
+          propsBtn.classList.toggle('active', open);
+          return;
+        }
+        propsToggle();
+      });
+      const syncPropsButton = () => {
+        const narrow = window.matchMedia('(max-width: 920px)').matches;
+        if (!narrow) document.body.classList.remove('mobile-props-open');
+        propsBtn.classList.toggle('active', narrow ? document.body.classList.contains('mobile-props-open') : !state.settings.hideProps);
+      };
+      window.addEventListener('resize', syncPropsButton);
+      syncPropsButton();
+    }
     const sideBtn = $('#btn-sidebar');
     if (sideBtn) sideBtn.addEventListener('click', () => { state.settings.hideSidebar = !state.settings.hideSidebar; PDFE.extras.applySettings(); });
     const propsClose = $('#btn-props-close');
-    if (propsClose) propsClose.addEventListener('click', () => { state.settings.hideProps = true; PDFE.extras.applySettings(); });
+    if (propsClose) propsClose.addEventListener('click', () => {
+      if (window.matchMedia('(max-width: 920px)').matches) {
+        document.body.classList.remove('mobile-props-open');
+        if (propsBtn) propsBtn.classList.remove('active');
+        return;
+      }
+      state.settings.hideProps = true;
+      PDFE.extras.applySettings();
+    });
     const customizeBtn = $('#btn-customize');
     if (customizeBtn) customizeBtn.addEventListener('click', () => PDFE.extras.openAccessibility());
     $('#btn-read').addEventListener('click', () => {

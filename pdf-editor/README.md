@@ -87,6 +87,12 @@ The app must be served over HTTP (not opened as a `file://` URL) so web workers,
 
 No internet connection is needed for normal editing. Fetching a web page in **Create → Web Page** requires the machine running `server.py` to have internet access.
 
+## Cloudflare Pages hosting
+
+The `pdf-editor/` folder can also be deployed as a static Cloudflare Pages site without a build step. It includes a public landing page (`home.html`), support and privacy pages, Pages route rules (`_redirects`), and response security headers (`_headers`). The root route serves the landing page; `/index.html` (also `/editor`) opens the existing PDF editor. Cloudflare Pages canonicalizes `.html` files to clean URLs, so `editor/index.html` mirrors the app shell for the `/index.html` route rewrite; keep it in sync when changing the editor shell.
+
+The hosted version supports the browser-based PDF tools, which process documents on the visitor's device. Pages does not run `server.py`, so shared reviews, e-signature requests, phone capture uploads, cloud-drive APIs, translation, web-page fetching, and server-side PDF password encryption require the local/desktop app instead.
+
 ## Features
 
 ### View & review

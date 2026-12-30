@@ -57,7 +57,7 @@ If the Qt window cannot start, the app falls back to the default browser. The Gi
 
 ## Android app
 
-`android/build_android.sh` builds `pdf-editor/dist/PDFStudio-Android.apk`: a native Android WebView app (Android 8.0+, API 26+) with the web interface and a Chaquopy-embedded Python runtime running `server.py` on `127.0.0.1` inside the app. See [`../android/README.md`](../android/README.md) for requirements, signing options, and install steps.
+`android/build_android.sh` builds `pdf-editor/dist/PDF-OP-Android.apk`: a native Android WebView app (Android 8.0+, API 26+) with the web interface and a Chaquopy-embedded Python runtime running `server.py` on `127.0.0.1` inside the app. See [`../android/README.md`](../android/README.md) for requirements, signing options, and install steps.
 
 The Android app bundles Python 3.11, `pypdf`, and `cryptography`, supports `arm64-v8a`, `armeabi-v7a`, and `x86_64`, saves exports to Downloads, uses the Android document picker for PDF/image import, and stores app data in private internal storage. It needs no desktop app or internet connection for normal editing.
 
@@ -191,14 +191,14 @@ installer.nsi       NSIS installer script (standard setup wizard + uninstaller)
 installer.py        Fallback installer / uninstaller (used when NSIS is not installed)
 app.ico             Application icon (Windows)
 app.png             Application icon (Linux window/desktop)
-version_app.txt     Windows version metadata for PDF OP.exe
+version_app.txt     Windows version metadata for PDF-OP.exe
 version_setup.txt   Windows version metadata for the fallback installer
 build_portable.bat  Rebuilds dist\PDF-OP.exe and dist\PDF-OP-Setup.exe (NSIS, or PyInstaller fallback)
 build_linux.sh      Builds the Linux app, portable tarball and .deb package
 dist/PDF-OP.exe  Self-contained portable Windows app
 dist/PDF-OP-Setup.exe  Windows installer for PDF OP
 android/            Android Gradle project (WebView + Chaquopy Python server) and build_android.sh
-dist/PDFStudio-Android.apk  Installable Android app built by android/build_android.sh
+dist/PDF-OP-Android.apk  Installable Android app built by android/build_android.sh
 css/app.css         Styles
 js/
   utils.js          DOM helpers, formatting, image/canvas utilities

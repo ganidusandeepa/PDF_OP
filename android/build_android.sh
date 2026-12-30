@@ -51,16 +51,16 @@ fi
 "$GRADLE_CMD" --no-daemon --console=plain assembleRelease
 
 mkdir -p "$OUT_DIR"
-cp "$APK" "$OUT_DIR/PDFStudio-Android.apk"
+cp "$APK" "$OUT_DIR/PDF-OP-Android.apk"
 
 SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 APKSIGNER="$SDK_ROOT/build-tools/35.0.0/apksigner"
 if [ -x "$APKSIGNER" ]; then
-  "$APKSIGNER" verify --verbose "$OUT_DIR/PDFStudio-Android.apk"
+  "$APKSIGNER" verify --verbose "$OUT_DIR/PDF-OP-Android.apk"
 fi
 
 echo "Built Android package:"
-ls -lh "$OUT_DIR/PDFStudio-Android.apk"
+ls -lh "$OUT_DIR/PDF-OP-Android.apk"
 if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "$OUT_DIR/PDFStudio-Android.apk"
+  sha256sum "$OUT_DIR/PDF-OP-Android.apk"
 fi

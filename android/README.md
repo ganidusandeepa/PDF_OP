@@ -14,7 +14,7 @@ The Android build packages PDF Studio as a native Android app with a Samsung Not
 
 ## Install
 
-Build output: `pdf-editor/dist/PDFStudio-Android.apk`.
+Build output: `pdf-editor/dist/PDF-OP-Android.apk`.
 
 1. Copy the APK to an Android device (Android 8.0 / API 26 or newer).
 2. Open it and allow installation from the browser/file manager when prompted.

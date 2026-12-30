@@ -49,7 +49,7 @@ jobs:
       - name: Verify APK metadata and signature
         run: |
           set -euo pipefail
-          APK=pdf-editor/dist/PDFStudio-Android.apk
+          APK=pdf-editor/dist/PDF-OP-Android.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
 
@@ -59,4 +59,4 @@ jobs:
         with:
           name: pdfstudio-android
           if-no-files-found: warn
-          path: pdf-editor/dist/PDFStudio-Android.apk
+          path: pdf-editor/dist/PDF-OP-Android.apk

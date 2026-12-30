@@ -202,4 +202,18 @@
     <string name="search_results_count">%1$d matches</string>
     <string name="search_results_count_one">1 match</string>
     <string name="search_result_page">Page %1$d</string>
+    <string name="updates">Updates</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="check_for_updates_desc">Download the latest APK from GitHub Releases</string>
+    <string name="update_up_to_date">PDF OP is up to date</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">PDF OP %1$s (build %2$d) is available on GitHub.</string>
+    <string name="update_download">Download &amp; install</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading update</string>
+    <string name="update_downloading_message">Downloading and verifying the new APK…</string>
+    <string name="update_check_failed">Could not check for updates: %1$s</string>
+    <string name="update_download_failed">Update failed: %1$s</string>
+    <string name="update_install_failed">Could not open installer: %1$s</string>
+    <string name="update_install_permission">Allow PDF OP to install unknown apps, then tap Check for updates again.</string>
 </resources>

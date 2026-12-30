@@ -3,6 +3,8 @@ name: Build Windows
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
@@ -14,6 +16,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -28,6 +32,17 @@ jobs:
         working-directory: pdf-editor
         shell: cmd
         run: build_portable.bat
+
+      - name: Generate Windows update manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/update_manifest.py manifest \
+            --platform windows \
+            --build-info pdf-editor/build_info.json \
+            --primary pdf-editor/dist/PDF-OP-Setup.exe \
+            --alt pdf-editor/dist/PDF-OP.exe \
+            --out pdf-editor/dist/update-windows.json
 
       - name: Smoke test bundled server (headless)
         working-directory: pdf-editor
@@ -49,6 +64,7 @@ jobs:
             if ($index -notmatch "PDF OP") { throw "index.html missing PDF OP" }
             $extras = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8799/js/extras.js -TimeoutSec 5).Content
             if ($extras -notmatch "'anime'") { throw "Anime theme missing from bundled JS" }
+            if ($extras -notmatch "Check for updates") { throw "Updater UI missing from bundled JS" }
             $css = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8799/css/app.css -TimeoutSec 5).Content
             if ($css -notmatch "theme-anime") { throw "Anime theme styles missing from bundled CSS" }
             Write-Host "headless smoke test passed"
@@ -65,8 +81,34 @@ jobs:
           path: |
             pdf-editor/dist/PDF-OP.exe
             pdf-editor/dist/PDF-OP-Setup.exe
+            pdf-editor/dist/update-windows.json
 
-      - name: Publish GitHub release
+      - name: Publish continuous update release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=continuous
+          for i in 1 2 3 4 5; do
+            if ! gh release view "$TAG" >/dev/null 2>&1; then
+              gh release create "$TAG" \
+                --title "PDF OP continuous builds" \
+                --notes "Latest PDF OP builds published automatically from pushes to main. Installed apps check this release for updates." || true
+            fi
+            if gh release upload "$TAG" \
+              pdf-editor/dist/PDF-OP-Setup.exe \
+              pdf-editor/dist/PDF-OP.exe \
+              pdf-editor/dist/update-windows.json \
+              --clobber; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Failed to publish Windows continuous release assets" >&2
+          exit 1
+
+      - name: Publish tagged GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
@@ -74,3 +116,4 @@ jobs:
           files: |
             pdf-editor/dist/PDF-OP.exe
             pdf-editor/dist/PDF-OP-Setup.exe
+            pdf-editor/dist/update-windows.json

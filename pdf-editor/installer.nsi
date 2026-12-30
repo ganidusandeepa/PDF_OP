@@ -7,7 +7,7 @@ RequestExecutionLevel user
 ManifestDPIAware true
 
 !define APP_NAME "PDF OP"
-!define APP_VERSION "1.1.0"
+!define APP_VERSION "1.3.0"
 !define APP_EXE "PDF OP.exe"
 !define UNINSTALLER "Uninstall PDF OP.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFStudio"
@@ -24,7 +24,7 @@ ShowInstDetails show
 ShowUninstDetails show
 SetCompressor /SOLID lzma
 
-VIProductVersion "1.1.0.0"
+VIProductVersion "1.3.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "${APP_NAME}"
 VIAddVersionKey /LANG=1033 "FileDescription" "${APP_NAME} Setup"
 VIAddVersionKey /LANG=1033 "FileVersion" "${APP_VERSION}"

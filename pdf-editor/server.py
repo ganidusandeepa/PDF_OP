@@ -14,6 +14,7 @@ Standard library only. Run:  python server.py [--port 8765] [--lan]
 
 import argparse
 import base64
+import hashlib
 import html as html_mod
 import ipaddress
 import json
@@ -22,10 +23,14 @@ import os
 import queue
 import re
 import secrets
+import shlex
+import shutil
 import socket
 import socketserver
 import subprocess
 import sys
+import tarfile
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -34,6 +39,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import cloud_accounts
 import default_app
+import updater
 
 FROZEN = getattr(sys, "frozen", False)
 
@@ -309,6 +315,209 @@ def _data_url(data, ctype):
     if not ctype:
         ctype = "application/octet-stream"
     return f"data:{ctype};base64,{base64.b64encode(data).decode()}"
+
+
+# -- app updates (GitHub Releases) ------------------------------------------
+def update_platform():
+    if os.name == "nt":
+        return "windows"
+    if os.environ.get("ANDROID_ROOT") or os.environ.get("ANDROID_DATA"):
+        return "android"
+    return "linux"
+
+
+def update_app_dir():
+    if FROZEN:
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return ROOT
+
+
+def update_installed():
+    return bool(FROZEN and os.path.isfile(os.path.join(update_app_dir(), "installed.flag")))
+
+
+def update_check():
+    platform = update_platform()
+    local = updater.load_build_info(ROOT)
+    data, _ = _fetch(updater.manifest_url(platform), timeout=15, limit=1024 * 1024)
+    try:
+        raw = json.loads(data.decode("utf-8"))
+    except Exception as e:
+        raise ValueError(f"invalid update manifest: {e}") from e
+    result = updater.evaluate(raw, local, platform)
+    result["installed"] = update_installed()
+    return result
+
+
+def _download_update(url, dest, expected_sha256, max_size=700 * 1024 * 1024):
+    _validate_public_url(url)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    tmp = dest + ".part"
+    h = hashlib.sha256()
+    total = 0
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "PDF-OP-Updater/1.0",
+        "Accept": "application/octet-stream",
+    })
+    try:
+        with _SAFE_OPENER.open(req, timeout=60) as r:
+            try:
+                length = int(r.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            if length > max_size:
+                raise ValueError("update package is too large")
+            with open(tmp, "wb") as f:
+                while True:
+                    chunk = r.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > max_size:
+                        raise ValueError("update package is too large")
+                    h.update(chunk)
+                    f.write(chunk)
+        if h.hexdigest().lower() != expected_sha256.lower():
+            raise ValueError("update package failed SHA-256 verification")
+        os.replace(tmp, dest)
+        return dest
+    finally:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+
+
+def _exit_soon(delay=1.5):
+    def run():
+        time.sleep(delay)
+        os._exit(0)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _spawn_detached(argv):
+    kwargs = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+    else:
+        kwargs["start_new_session"] = True
+    return subprocess.Popen(argv, **kwargs)
+
+
+def update_install():
+    if not FROZEN:
+        raise ValueError("updates can only be installed from a packaged PDF OP build")
+    result = update_check()
+    if not result.get("available"):
+        raise ValueError("PDF OP is already up to date")
+    manifest = result["latest"]
+    platform = result["platform"]
+    installed = result["installed"]
+    app_dir = update_app_dir()
+    exe = os.path.abspath(sys.executable)
+
+    if platform == "windows":
+        if installed:
+            asset = {
+                "url": manifest["downloadUrl"], "sha256": manifest["sha256"],
+                "fileName": manifest["fileName"],
+            }
+        elif manifest.get("altDownloadUrl"):
+            asset = {
+                "url": manifest["altDownloadUrl"], "sha256": manifest["altSha256"],
+                "fileName": manifest["altFileName"],
+            }
+        else:
+            asset = {"url": manifest["downloadUrl"], "sha256": manifest["sha256"], "fileName": manifest["fileName"]}
+    else:
+        if installed:
+            if not manifest.get("altDownloadUrl"):
+                raise ValueError(f"This installation is managed by the system package manager. Download the update from {manifest['downloadUrl']}")
+            if not shutil.which("pkexec"):
+                raise ValueError(f"This installation is managed by the system package manager. Download the update from {manifest['downloadUrl']}")
+            asset = {
+                "url": manifest["altDownloadUrl"], "sha256": manifest["altSha256"],
+                "fileName": manifest["altFileName"],
+            }
+        else:
+            if not os.access(app_dir, os.W_OK):
+                raise ValueError(f"This PDF OP folder is read-only. Download the update from {manifest['downloadUrl']}")
+            asset = {"url": manifest["downloadUrl"], "sha256": manifest["sha256"], "fileName": manifest["fileName"]}
+
+    updates_dir = os.path.join(DATA, "updates")
+    os.makedirs(updates_dir, exist_ok=True)
+    dest = os.path.join(updates_dir, asset["fileName"])
+    _download_update(asset["url"], dest, asset["sha256"])
+
+    if platform == "windows":
+        script = os.path.join(updates_dir, "apply-update.cmd")
+        if installed:
+            lines = [
+                "@echo off",
+                "ping -n 4 127.0.0.1 >nul",
+                f'start "" /wait "{dest}" /S',
+                f'start "" "{exe}"',
+            ]
+        else:
+            lines = [
+                "@echo off",
+                "ping -n 4 127.0.0.1 >nul",
+                f'move /Y "{dest}" "{exe}" >nul',
+                f'start "" "{exe}"',
+            ]
+        with open(script, "w", encoding="utf-8", newline="\r\n") as f:
+            f.write("\r\n".join(lines) + "\r\n")
+        _spawn_detached(["cmd", "/c", script])
+    else:
+        if installed:
+            cmd = (
+                "sleep 3; "
+                f"pkexec dpkg -i {shlex.quote(dest)} || true; "
+                "nohup /opt/pdfstudio/PDFStudio >/dev/null 2>&1 &"
+            )
+            _spawn_detached(["/bin/sh", "-c", cmd])
+        else:
+            stage = tempfile.mkdtemp(prefix="stage-", dir=updates_dir)
+            try:
+                with tarfile.open(dest, "r:gz") as tf:
+                    base = os.path.realpath(stage)
+                    for member in tf.getmembers():
+                        target = os.path.realpath(os.path.join(base, member.name))
+                        if os.path.commonpath([base, target]) != base:
+                            raise ValueError("update archive contains unsafe paths")
+                    tf.extractall(stage)
+            except Exception:
+                shutil.rmtree(stage, ignore_errors=True)
+                raise
+            if not os.path.isfile(os.path.join(stage, "PDFStudio", "PDFStudio")):
+                shutil.rmtree(stage, ignore_errors=True)
+                raise ValueError("update archive is missing the PDF OP application")
+            script = (
+                "sleep 3; "
+                f"APP_DIR={shlex.quote(app_dir)}; STAGE={shlex.quote(stage)}; "
+                f"PKG={shlex.quote(dest)}; "
+                'NEW="$APP_DIR/.pdf-op-update-new"; '
+                'rm -rf "$NEW"; '
+                'if ! cp -a "$STAGE/PDFStudio" "$NEW"; then '
+                'rm -rf "$NEW" "$STAGE" "$PKG"; '
+                'nohup "$APP_DIR/PDFStudio" >/dev/null 2>&1 & exit 1; fi; '
+                'find "$APP_DIR" -mindepth 1 -maxdepth 1 '
+                '! -name PDFStudio-data ! -name .pdf-op-update-new '
+                '-exec rm -rf -- {} +; '
+                'find "$NEW" -mindepth 1 -maxdepth 1 -exec mv -f -- {} "$APP_DIR/" \\; ; '
+                'rm -rf "$NEW" "$STAGE" "$PKG"; '
+                'nohup "$APP_DIR/PDFStudio" >/dev/null 2>&1 &'
+            )
+            _spawn_detached(["/bin/sh", "-c", script])
+
+    _exit_soon()
+    return {
+        "ok": True,
+        "message": "Update downloaded and verified. PDF OP will restart to finish installing.",
+        "version": manifest["version"],
+        "build": manifest["build"],
+    }
 
 
 def proxy_page(url):
@@ -1189,6 +1398,14 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as e:
                 return self.send_json({"none": True, "error": str(e)})
 
+        if path == "/api/update/check":
+            if not self.cloud_request_ok():
+                return
+            try:
+                return self.send_json(update_check())
+            except Exception as e:
+                return self.send_error_json(502, f"Could not check GitHub for updates: {e}")
+
         if path.startswith("/api/cloud/"):
             if not self.cloud_request_ok():
                 return
@@ -1310,6 +1527,16 @@ class Handler(BaseHTTPRequestHandler):
             if not self.cloud_post_ok():
                 return
             return self.send_json(default_app.set_as_default(open_settings=body.get("open", True) is not False))
+
+        if path == "/api/update/install":
+            if not self.cloud_post_ok():
+                return
+            try:
+                return self.send_json(update_install())
+            except ValueError as e:
+                return self.send_error_json(400, str(e))
+            except Exception as e:
+                return self.send_error_json(502, f"Could not install update: {e}")
 
         if path.startswith("/api/cloud/"):
             if not self.cloud_post_ok():

@@ -418,6 +418,11 @@ public class WebEditorActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public void checkForUpdates() {
+            runOnUiThread(() -> UpdateManager.checkAndPrompt(WebEditorActivity.this));
+        }
+
+        @JavascriptInterface
         public void openDefaultAppsSettings() {
             runOnUiThread(() -> {
                 try {

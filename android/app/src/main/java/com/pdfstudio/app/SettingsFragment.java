@@ -53,6 +53,10 @@ public class SettingsFragment extends Fragment {
             if (getActivity() != null) ToolLauncher.openDefaultAppSettings(getActivity());
         });
 
+        view.findViewById(R.id.row_check_updates).setOnClickListener(v -> {
+            if (getActivity() != null) UpdateManager.checkAndPrompt(getActivity());
+        });
+
         view.findViewById(R.id.btn_clear_library).setOnClickListener(v -> {
             new AlertDialog.Builder(requireContext())
                     .setTitle(R.string.clear_library)

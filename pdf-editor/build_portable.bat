@@ -11,10 +11,14 @@ if errorlevel 1 (
   echo Could not install PyInstaller / pywebview.
   exit /b 1
 )
+
+py ..\scripts\update_manifest.py build-info --out build_info.json
+if errorlevel 1 exit /b 1
 py -m PyInstaller --noconfirm --clean --onedir --windowed --name PDFStudio --icon app.ico ^
   --version-file version_app.txt --collect-submodules webview --hidden-import clr --hidden-import tkinter ^
   --add-data "index.html;." --add-data "capture.html;." --add-data "app.ico;." ^
   --add-data "css;css" --add-data "js;js" --add-data "vendor;vendor" --add-data "README.md;." ^
+  --add-data "build_info.json;." ^
   app.py
 if errorlevel 1 exit /b 1
 
@@ -22,6 +26,7 @@ py -m PyInstaller --noconfirm --clean --onefile --windowed --name PDF-OP --icon 
   --version-file version_app.txt --collect-submodules webview --hidden-import clr --hidden-import tkinter ^
   --add-data "index.html;." --add-data "capture.html;." --add-data "app.ico;." ^
   --add-data "css;css" --add-data "js;js" --add-data "vendor;vendor" --add-data "README.md;." ^
+  --add-data "build_info.json;." ^
   app.py
 if errorlevel 1 exit /b 1
 

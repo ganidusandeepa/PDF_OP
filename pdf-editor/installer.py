@@ -20,7 +20,7 @@ import winreg
 APP_NAME = "PDF OP"
 APP_EXE = "PDF OP.exe"
 UNINSTALLER = "Uninstall PDF OP.exe"
-VERSION = "1.1.0"
+VERSION = "1.3.0"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFStudio"
 CREATE_NO_WINDOW = 0x08000000
 
@@ -418,7 +418,7 @@ def run_uninstaller_ui():
 
 def main():
     args = sys.argv[1:]
-    silent = "--silent" in args
+    silent = "--silent" in args or "/S" in args or "/s" in args
     uninstall = "--uninstall" in args or os.path.basename(sys.executable).lower().startswith("uninstall")
     remove_data = "--remove-data" in args
     if uninstall:

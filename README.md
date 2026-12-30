@@ -12,9 +12,9 @@ PDF OP is a complete desktop app for working with PDFs. It opens in its own nati
 | --- | --- |
 | `PDF-OP-Setup.exe` | **Windows Setup** - installer for the current user (no administrator rights needed). Installs to `%LOCALAPPDATA%\Programs\PDF OP`, creates Desktop and Start Menu shortcuts, and registers an uninstaller. |
 | `PDF-OP.exe` | **Windows Portable** - one-file Windows app. Runtime data is stored in a `PDFStudio-data` folder beside the exe, or in `%LOCALAPPDATA%\PDFStudio\data` if that folder is read-only. |
-| `pdf-op_1.1.0_amd64.deb` | **Linux Setup** - Debian/Ubuntu package. Installs to `/opt/pdfstudio`, adds a `pdfstudio` command and a desktop entry, and stores data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`). |
+| `pdf-op_1.3.0_amd64.deb` | **Linux Setup** - Debian/Ubuntu package. Installs to `/opt/pdfstudio`, adds a `pdfstudio` command and a desktop entry, and stores data in `$XDG_DATA_HOME/PDFStudio/data` (usually `~/.local/share/PDFStudio/data`). |
 | `PDF-OP-Linux-x86_64.tar.gz` | **Linux Portable** - app folder. Extract it, then run `./PDFStudio`. Runtime data is stored in `PDFStudio-data` beside the executable, or in `$XDG_DATA_HOME/PDFStudio/data` if that folder is read-only. |
-| `PDF-OP-Android.apk` | **Android APK** — native Android app (version 1.1.0, Android 8.0+) with a Samsung Notes-style home library and PDF viewer, plus the full PDF OP editor and Python backend bundled inside, so no desktop app is needed. Exports are saved to Downloads; app data stays in private app storage. |
+| `PDF-OP-Android.apk` | **Android APK** — native Android app (version 1.3.0, Android 8.0+) with a Samsung Notes-style home library and PDF viewer, plus the full PDF OP editor and Python backend bundled inside, so no desktop app is needed. Exports are saved to Downloads; app data stays in private app storage. |
 
 **Requirements:** Windows 10/11, Linux x86_64 (glibc 2.36+, e.g. Debian 12 or Ubuntu 24.04 or newer) with a desktop session, or Android 8.0+ (API 26) on `arm64-v8a`, `armeabi-v7a`, or `x86_64`. On Windows the app displays its interface in an embedded Edge WebView2 window (the WebView2 runtime is included with Windows 11 and current Windows 10) — no external browser window is opened. On Linux the native window uses the bundled Qt WebEngine; if it cannot start, the app falls back to your default browser. On Android the app is a native Material 3 app with a home library, native PDF viewer and ink/text annotation canvas, and an embedded local Python server; advanced tools open the bundled full editor. Pass `--browser` to force browser mode on Windows or Linux. The `.deb` declares the Linux runtime libraries it needs; if you use the portable tarball, install `libgl1`, `libegl1`, `libxkbcommon-x11-0`, `libxcb-cursor0`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-render-util0`, `libxcb-icccm4`, `libnss3`, and `libdbus-1-3` first. The Windows installer is currently **unsigned**, so Windows SmartScreen may show a warning until it is signed with an Authenticode certificate. The Android APK is signed and can be installed directly after allowing installs from your browser or file manager.
 
@@ -61,9 +61,18 @@ PDF OP is a complete desktop app for working with PDFs. It opens in its own nati
 - **Cloud drives** — connect WebDAV/Nextcloud, Google Drive, Dropbox, or OneDrive directly (OAuth 2.0 + PKCE) or browse folders synced by your desktop cloud app. Open files, save to cloud, upload files, and create folders. OAuth tokens, client secrets, and WebDAV passwords are encrypted with Windows DPAPI, and cloud endpoints answer loopback requests only.
 
 ### Customize
-- **Customize & Settings** tabs: Appearance, Layout & defaults, Accessibility, Read aloud, and Shortcuts.
+- **Customize & Settings** tabs: Appearance, Layout & defaults, Accessibility, Read aloud, Shortcuts, and Updates.
 - Themes (Light, Dark, System, Sepia, Sakura, Midnight, Ocean, Nord, Forest, Ember, Royal, Anime), eight accent-color presets or a custom color, animated theme effects toggle, interface scale (85%–125%), compact/larger text, high contrast, hide tool labels/status bar, and page background options.
 - Defaults for new documents (layout, zoom, startup sidebar, highlight color, translation language, author name), all saved on this computer with a reset-to-defaults option.
+
+## Updates
+
+PDF OP updates from GitHub Releases. Every push to `main` builds Windows, Linux, and Android packages and publishes them together with signed update manifests (`update-windows.json`, `update-linux.json`, `update-android.json`) to the rolling `continuous` release. Tagged releases (`v*`) also publish normal GitHub Releases.
+
+- **Windows / Linux:** open **Customize & Settings → Updates** and click **Check for updates**. PDF OP compares the published build number with the installed build, downloads the package over HTTPS, verifies its SHA-256 checksum, installs it, and restarts. Installed Windows builds run the updated setup silently; portable builds replace the app executable (or folder on Linux) while keeping your `PDFStudio-data` folder; Linux `.deb` installs update through `pkexec dpkg -i`.
+- **Android:** open **Settings → Updates** (or the web editor's Settings → Updates) and tap **Check for updates**. PDF OP downloads the APK to its cache, verifies SHA-256, and opens the Android package installer. Allow "install unknown apps" for PDF OP when prompted.
+
+Android APKs must be signed with the same key across releases for in-place updates. Configure repository secrets `PDFSTUDIO_KEYSTORE_BASE64` (base64 of the PKCS12/JKS keystore), `PDFSTUDIO_KEYSTORE_PASSWORD`, `PDFSTUDIO_KEY_ALIAS`, and `PDFSTUDIO_KEY_PASSWORD` to build signed releases; without them the workflow falls back to a debug signature, which cannot update an already-installed APK signed with a different key.
 
 ## Run from source
 

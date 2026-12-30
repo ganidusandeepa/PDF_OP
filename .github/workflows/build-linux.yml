@@ -3,17 +3,21 @@ name: Build Linux
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Linux build dependencies
         run: |
@@ -34,6 +38,18 @@ jobs:
       - name: Build Linux packages
         working-directory: pdf-editor
         run: bash build_linux.sh
+
+      - name: Generate Linux update manifest
+        run: |
+          set -euo pipefail
+          TARBALL=$(ls pdf-editor/dist/PDF-OP-Linux-*.tar.gz | head -n 1)
+          DEB=$(ls pdf-editor/dist/pdf-op_*_amd64.deb | head -n 1)
+          python3 scripts/update_manifest.py manifest \
+            --platform linux \
+            --build-info pdf-editor/build_info.json \
+            --primary "$TARBALL" \
+            --alt "$DEB" \
+            --out pdf-editor/dist/update-linux.json
 
       - name: Smoke test bundled server (headless)
         working-directory: pdf-editor
@@ -89,3 +105,40 @@ jobs:
           path: |
             pdf-editor/dist/PDF-OP-Linux-*.tar.gz
             pdf-editor/dist/pdf-op_*_amd64.deb
+            pdf-editor/dist/update-linux.json
+
+      - name: Publish continuous update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=continuous
+          TARBALL=$(ls pdf-editor/dist/PDF-OP-Linux-*.tar.gz | head -n 1)
+          DEB=$(ls pdf-editor/dist/pdf-op_*_amd64.deb | head -n 1)
+          for i in 1 2 3 4 5; do
+            if ! gh release view "$TAG" >/dev/null 2>&1; then
+              gh release create "$TAG" \
+                --title "PDF OP continuous builds" \
+                --notes "Latest PDF OP builds published automatically from pushes to main. Installed apps check this release for updates." || true
+            fi
+            if gh release upload "$TAG" \
+              "$TARBALL" \
+              "$DEB" \
+              pdf-editor/dist/update-linux.json \
+              --clobber; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Failed to publish Linux continuous release assets" >&2
+          exit 1
+
+      - name: Publish tagged GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            pdf-editor/dist/PDF-OP-Linux-*.tar.gz
+            pdf-editor/dist/pdf-op_*_amd64.deb
+            pdf-editor/dist/update-linux.json

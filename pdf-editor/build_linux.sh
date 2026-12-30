@@ -22,6 +22,8 @@ fi
 
 rm -rf build dist/PDFStudio dist/linux-pkg
 
+"$PYTHON" ../scripts/update_manifest.py build-info --out build_info.json >/dev/null
+
 "$PYTHON" -m PyInstaller --noconfirm --clean --onedir --name PDFStudio \
   --collect-submodules webview \
   --hidden-import PySide6.QtWebEngineWidgets \
@@ -32,7 +34,7 @@ rm -rf build dist/PDFStudio dist/linux-pkg
   --add-data "index.html:." --add-data "capture.html:." \
   --add-data "app.ico:." --add-data "app.png:." \
   --add-data "css:css" --add-data "js:js" --add-data "vendor:vendor" \
-  --add-data "README.md:." app.py
+  --add-data "README.md:." --add-data "build_info.json:." app.py
 rm -f PDFStudio.spec
 
 STAGE="dist/linux-pkg"

@@ -9,10 +9,28 @@ def generatedPythonDir = new File(generatedRoot, "pdfstudioPython")
 def generatedAssetsDir = new File(generatedRoot, "pdfstudioAssets")
 def releaseKeystore = System.getenv("PDFSTUDIO_KEYSTORE")
 def buildPythonCommand = System.getenv("PDFSTUDIO_BUILD_PYTHON") ?: "python3"
+def pdfBuildNumber = { ->
+    def env = System.getenv("PDFSTUDIO_BUILD_NUMBER")
+    if (env != null && env.trim().isNotEmpty()) {
+        return Integer.parseInt(env.trim())
+    }
+    try {
+        def proc = new ProcessBuilder("git", "rev-list", "--count", "HEAD")
+                .directory(rootProject.projectDir)
+                .redirectErrorStream(true)
+                .start()
+        def out = proc.inputStream.getText("UTF-8").trim()
+        if (proc.waitFor() == 0 && out.isInteger()) {
+            return 1000 + Integer.parseInt(out)
+        }
+    } catch (Exception ignored) {
+    }
+    return 1000
+}
 
 tasks.register("syncPythonSources", Copy) {
     from(pdfStudioRoot) {
-        include("server.py", "cloud_accounts.py", "default_app.py")
+        include("server.py", "cloud_accounts.py", "default_app.py", "updater.py", "build_info.json")
     }
     into(generatedPythonDir)
 }
@@ -51,8 +69,8 @@ android {
         applicationId "com.pdfstudio.app"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "1.1.0"
+        versionCode pdfBuildNumber()
+        versionName "1.3.0"
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
         }
@@ -62,6 +80,8 @@ android {
         release {
             if (releaseKeystore) {
                 storeFile file(releaseKeystore)
+                def keyStoreType = System.getenv("PDFSTUDIO_KEYSTORE_TYPE")
+                if (keyStoreType) storeType keyStoreType
                 storePassword System.getenv("PDFSTUDIO_KEYSTORE_PASSWORD")
                 keyAlias System.getenv("PDFSTUDIO_KEY_ALIAS") ?: "pdfstudio"
                 keyPassword System.getenv("PDFSTUDIO_KEY_PASSWORD")

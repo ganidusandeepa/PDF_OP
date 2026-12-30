@@ -679,6 +679,7 @@
       { id: 'access', label: 'Accessibility', icon: 'access' },
       { id: 'read', label: 'Read aloud', icon: 'read' },
       { id: 'keys', label: 'Shortcuts', icon: 'settings' },
+      { id: 'updates', label: 'Updates', icon: 'refresh' },
     ], 'appearance');
 
     /* --- Appearance --- */
@@ -847,6 +848,81 @@
     });
     keysPane.appendChild(table);
     t.addPane('keys', keysPane);
+
+    /* --- Updates --- */
+    const updatesPane = el('div');
+    const updateStatus = el('div', { class: 'callout-info' }, [svgIcon('info'), el('span', { text: 'Check GitHub Releases for the latest PDF OP build.' })]);
+    const updateDetail = el('div', { class: 'prop-hint', style: { whiteSpace: 'pre-wrap' } });
+    const updateBtn = el('button', { class: 'btn sm primary' }, [svgIcon('refresh'), 'Check for updates']);
+    const installBtn = el('button', { class: 'btn sm', style: { display: 'none' } }, [svgIcon('save'), 'Download & install']);
+    const androidUpdate = !!(window.PDFStudioAndroid && window.PDFStudioAndroid.checkForUpdates);
+    let pendingUpdate = null;
+    function setUpdateStatus(kind, text) {
+      updateStatus.className = 'callout-info' + (kind ? ' ' + kind : '');
+      updateStatus.replaceChildren(svgIcon('info'), el('span', { text: text }));
+    }
+    async function checkUpdates() {
+      if (androidUpdate) {
+        setUpdateStatus('', 'Checking for updates…');
+        window.PDFStudioAndroid.checkForUpdates();
+        setUpdateStatus('', 'Follow the Android update prompt to download and install the latest APK.');
+        return;
+      }
+      updateBtn.disabled = true;
+      installBtn.style.display = 'none';
+      updateDetail.textContent = '';
+      pendingUpdate = null;
+      setUpdateStatus('', 'Checking GitHub for updates…');
+      try {
+        const res = await fetch('/api/update/check', { headers: { 'Accept': 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not check for updates');
+        const cur = data.current || {};
+        const latest = data.latest || {};
+        const currentText = `Installed: PDF OP ${cur.version || ''} (build ${cur.build != null ? cur.build : '—'})`;
+        if (data.available) {
+          pendingUpdate = data;
+          setUpdateStatus('ok', `Update available: PDF OP ${latest.version} (build ${latest.build})`);
+          updateDetail.textContent = currentText + '\n' + (latest.notes || '') + (latest.publishedAt ? '\nPublished ' + latest.publishedAt : '');
+          installBtn.style.display = '';
+        } else {
+          setUpdateStatus('ok', 'PDF OP is up to date');
+          updateDetail.textContent = currentText + (latest.build != null ? ` · Latest published build: ${latest.build}` : '');
+        }
+      } catch (e) {
+        setUpdateStatus('warn', e.message || 'Could not check for updates');
+        updateDetail.textContent = 'Check your internet connection and try again.';
+      } finally {
+        updateBtn.disabled = false;
+      }
+    }
+    installBtn.addEventListener('click', async () => {
+      if (!pendingUpdate) return;
+      installBtn.disabled = true;
+      updateBtn.disabled = true;
+      setUpdateStatus('', 'Downloading and verifying the update…');
+      updateDetail.textContent = 'PDF OP will restart automatically when installation is ready.';
+      try {
+        const res = await fetch('/api/update/install', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not install update');
+        setUpdateStatus('ok', data.message || 'Update installed. Restarting…');
+        PDFE.toast('Update ready - restarting PDF OP');
+      } catch (e) {
+        installBtn.disabled = false;
+        updateBtn.disabled = false;
+        setUpdateStatus('warn', e.message || 'Could not install update');
+      }
+    });
+    updateBtn.addEventListener('click', checkUpdates);
+    updatesPane.append(
+      el('div', { class: 'prop-hint', style: { marginTop: '0', marginBottom: '10px' }, text: 'PDF OP updates are published from GitHub when new changes are pushed to the repository.' }),
+      updateStatus,
+      updateDetail,
+      el('div', { class: 'field-row', style: { marginTop: '12px' } }, [el('div', { class: 'shrink' }, updateBtn), el('div', { class: 'shrink' }, installBtn)]),
+    );
+    t.addPane('updates', updatesPane);
+    t.onChange((id) => { if (id === 'updates' && updateBtn && !updateBtn.dataset.loaded) { updateBtn.dataset.loaded = '1'; checkUpdates(); } });
 
     modal.body.appendChild(t.el);
     modal.footer.appendChild(el('button', { class: 'btn primary', text: 'Done', onclick: modal.close }));

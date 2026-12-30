@@ -1,5 +1,5 @@
 window.RELEASES_DATA = {
-  "generatedAt": "2026-12-30T12:11:15Z",
+  "generatedAt": "2026-12-30T14:07:34Z",
   "repos": [
     {
       "owner": "ganidusandeepa",
@@ -11,7 +11,7 @@ window.RELEASES_DATA = {
           "published": "2026-12-30T11:11:21Z",
           "url": "https://github.com/ganidusandeepa/PDF_OP/releases/tag/v1.3.0",
           "prerelease": false,
-          "body": "## PDF OP v1.3.0\n\nRelease of PDF OP 1.3.0 (build 32 / Android versionCode 1032) with GitHub-powered in-app updates for Windows, Linux, and Android.\n\n### Highlights\n- **Check for updates in-app** — Settings → Updates reads the `continuous` release from the GitHub Releases API, verifies the SHA-256 checksum, and installs the new build.\n- **Windows** — installed builds run the new setup silently; portable builds replace `PDF-OP.exe` and restart.\n- **Linux** — portable builds swap the app folder while keeping `PDFStudio-data`; `.deb` installs update via `pkexec dpkg -i`.\n- **Android** — downloads the new APK and opens the system package installer.\n- **Android package** — now `com.pdfop.app`.\n\n### Verification\n- Version: `1.3.0` (desktop build `32`, Android versionCode `1032`)\n- Commit: `0468f2d2edf1`\n- `PDF-OP-Setup.exe` SHA-256: `3f95a963aa3443b2c813a91b68c89009258dcae972656ce1e5a2b3894d452670`\n- `PDF-OP.exe` SHA-256: `970fe50267d1f184c30031a15aa0ef182a64d54e528fc4cc7c24349ba5918495`\n- `PDF-OP-Linux-x86_64.tar.gz` SHA-256: `8c3221a4f6e47f421f88f424d019b516950181b72b5110c806c8249e78d89e57`\n- `pdf-op_1.3.0_amd64.deb` SHA-256: `621be767656009581578b72da613b65396eb87b780fc480407961a27118d93cf`\n- `PDF-OP-Android.apk` SHA-256: `88a23427efc568a4054257b0ebc9e07d8a49d7f29312a10da8ef9093001458e8`\n",
+          "body": "## PDF OP v1.3.0\n\nRelease of PDF OP 1.3.0 (build 32 / Android versionCode 1037) with GitHub-powered in-app updates for Windows, Linux, and Android.\n\n### Highlights\n- **Check for updates in-app** — Settings → Updates reads the `continuous` release from the GitHub Releases API, verifies the SHA-256 checksum, and installs the new build.\n- **Windows** — installed builds run the new setup silently; portable builds replace `PDF-OP.exe` and restart.\n- **Linux** — portable builds swap the app folder while keeping `PDFStudio-data`; `.deb` installs update via `pkexec dpkg -i`.\n- **Android** — downloads the new APK and opens the system package installer.\n- **Android package** — now `com.pdfop.app`.\n- **Android highlighter icon** — the viewer now shows an accurate marker glyph for the Highlight tool.\n\n### Verification\n- Version: `1.3.0` (desktop build `32`, Android versionCode `1037`)\n- Commit: `52dbf8cab1fc`\n- `PDF-OP-Setup.exe` SHA-256: `3f95a963aa3443b2c813a91b68c89009258dcae972656ce1e5a2b3894d452670`\n- `PDF-OP.exe` SHA-256: `970fe50267d1f184c30031a15aa0ef182a64d54e528fc4cc7c24349ba5918495`\n- `PDF-OP-Linux-x86_64.tar.gz` SHA-256: `8c3221a4f6e47f421f88f424d019b516950181b72b5110c806c8249e78d89e57`\n- `pdf-op_1.3.0_amd64.deb` SHA-256: `621be767656009581578b72da613b65396eb87b780fc480407961a27118d93cf`\n- `PDF-OP-Android.apk` SHA-256: `fe2b7abb5dda027a7f705d68d4d3a5110ad1161f715637a51756799d4f884922`\n\nVersion: 1.3.0\nBuild: 32\nAndroid-VersionCode: 1037\nCommit: 52dbf8cab1fc\nPublished: 2026-12-30T14:07:16Z\n\n",
           "assets": [
             {
               "name": "PDF-OP-Setup.exe",
@@ -41,7 +41,7 @@ window.RELEASES_DATA = {
               "name": "PDF-OP-Android.apk",
               "url": "https://github.com/ganidusandeepa/PDF_OP/releases/download/v1.3.0/PDF-OP-Android.apk",
               "downloads": 0,
-              "size": 66247855
+              "size": 66248531
             }
           ]
         },

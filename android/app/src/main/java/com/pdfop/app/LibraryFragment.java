@@ -157,6 +157,12 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
         refresh();
     }
 
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden) refresh();
+    }
+
     private void setFilter(String value) {
         if (favoritesOnly) return;
         filter = value;
@@ -174,7 +180,7 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
     private void stylePill(TextView pill, boolean selected) {
         if (pill == null) return;
         pill.setBackgroundResource(selected ? R.drawable.bg_pill_selected : R.drawable.bg_pill);
-        pill.setTextColor(requireContext().getColor(selected ? R.color.brand_blue_dark : R.color.ink));
+        pill.setTextColor(Themes.color(requireContext(), selected ? R.attr.pdfBrandDark : R.attr.pdfInk));
     }
 
     private void toggleView() {
@@ -247,9 +253,14 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
 
         if (shownDocs.isEmpty()) {
             emptyView.setVisibility(View.VISIBLE);
-            if (allDocs.isEmpty()) {
-                emptyTitle.setText(favoritesOnly ? R.string.empty_favorites_title : R.string.empty_title);
-                emptySubtitle.setText(favoritesOnly ? R.string.empty_favorites_subtitle : R.string.empty_subtitle);
+            boolean showingFavorites = favoritesOnly || "favorites".equals(filter);
+            if (showingFavorites && q.isEmpty()) {
+                emptyTitle.setText(R.string.empty_favorites_title);
+                emptySubtitle.setText(R.string.empty_favorites_subtitle);
+                emptyAction.setVisibility(View.GONE);
+            } else if (allDocs.isEmpty()) {
+                emptyTitle.setText(R.string.empty_title);
+                emptySubtitle.setText(R.string.empty_subtitle);
                 emptyAction.setVisibility(favoritesOnly ? View.GONE : View.VISIBLE);
             } else {
                 emptyTitle.setText(R.string.no_results);

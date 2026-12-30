@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface">
+    android:background="?attr/pdfSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -31,7 +31,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/home_title"
-                    android:textColor="@color/ink"
+                    android:textColor="?attr/pdfInk"
                     android:textSize="26sp"
                     android:textStyle="bold" />
 
@@ -40,7 +40,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:textColor="@color/ink_muted"
+                    android:textColor="?attr/pdfInkMuted"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -52,7 +52,7 @@
                 android:contentDescription="@string/sort_name"
                 android:padding="10dp"
                 android:src="@drawable/ic_sort"
-                app:tint="@color/ink" />
+                app:tint="?attr/pdfInk" />
 
             <ImageButton
                 android:id="@+id/btn_view"
@@ -62,7 +62,7 @@
                 android:contentDescription="@string/list_view"
                 android:padding="10dp"
                 android:src="@drawable/ic_list"
-                app:tint="@color/ink" />
+                app:tint="?attr/pdfInk" />
         </LinearLayout>
 
         <LinearLayout
@@ -82,7 +82,7 @@
                 android:layout_height="20dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_search"
-                app:tint="@color/ink_muted" />
+                app:tint="?attr/pdfInkMuted" />
 
             <EditText
                 android:id="@+id/search_input"
@@ -96,8 +96,8 @@
                 android:paddingStart="8dp"
                 android:paddingEnd="4dp"
                 android:singleLine="true"
-                android:textColor="@color/ink"
-                android:textColorHint="@color/ink_muted"
+                android:textColor="?attr/pdfInk"
+                android:textColorHint="?attr/pdfInkMuted"
                 android:textSize="14sp" />
 
             <ImageButton
@@ -108,7 +108,7 @@
                 android:contentDescription="@string/close"
                 android:padding="8dp"
                 android:src="@drawable/ic_close"
-                app:tint="@color/ink_muted"
+                app:tint="?attr/pdfInkMuted"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -185,7 +185,7 @@
                         android:layout_gravity="center"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_pdf"
-                        app:tint="@color/ink_muted" />
+                        app:tint="?attr/pdfInkMuted" />
                 </FrameLayout>
 
                 <TextView
@@ -194,7 +194,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/empty_title"
-                    android:textColor="@color/ink"
+                    android:textColor="?attr/pdfInk"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -205,7 +205,7 @@
                     android:layout_marginTop="6dp"
                     android:gravity="center"
                     android:text="@string/empty_subtitle"
-                    android:textColor="@color/ink_muted"
+                    android:textColor="?attr/pdfInkMuted"
                     android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton

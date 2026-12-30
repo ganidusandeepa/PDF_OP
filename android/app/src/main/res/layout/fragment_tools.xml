@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="?attr/pdfSurface"
     android:fillViewport="true">
 
     <LinearLayout
@@ -18,7 +18,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/tools_title"
-            android:textColor="@color/ink"
+            android:textColor="?attr/pdfInk"
             android:textSize="26sp"
             android:textStyle="bold" />
 
@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/full_editor_hint"
-            android:textColor="@color/ink_muted"
+            android:textColor="?attr/pdfInkMuted"
             android:textSize="13sp" />
 
         <LinearLayout

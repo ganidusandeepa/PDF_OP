@@ -63,8 +63,10 @@ public class WebEditorActivity extends AppCompatActivity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Themes.applyOverlay(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_web_editor);
+        Themes.applyWindow(this);
 
         docId = getIntent().getStringExtra(EXTRA_DOC_ID);
         toolId = getIntent().getStringExtra(EXTRA_TOOL);
@@ -124,7 +126,7 @@ public class WebEditorActivity extends AppCompatActivity {
         settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        webView.setBackgroundColor(getColor(R.color.surface));
+        webView.setBackgroundColor(Themes.color(this, R.attr.pdfSurface));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {

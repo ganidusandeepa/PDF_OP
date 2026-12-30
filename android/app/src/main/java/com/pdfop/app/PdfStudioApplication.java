@@ -12,6 +12,7 @@ import com.chaquo.python.android.AndroidPlatform;
 public class PdfStudioApplication extends Application {
     public static final String PREFS = "pdfstudio_prefs";
     public static final String KEY_THEME_MODE = "theme_mode";
+    public static final String KEY_THEME = "theme_key";
 
     private static PdfStudioApplication instance;
     private LibraryRepository repository;
@@ -49,20 +50,19 @@ public class PdfStudioApplication extends Application {
     }
 
     public void applyTheme() {
-        int mode = prefs().getInt(KEY_THEME_MODE, 0);
-        int nightMode;
-        if (mode == 1) {
-            nightMode = AppCompatDelegate.MODE_NIGHT_NO;
-        } else if (mode == 2) {
-            nightMode = AppCompatDelegate.MODE_NIGHT_YES;
-        } else {
-            nightMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-        }
-        AppCompatDelegate.setDefaultNightMode(nightMode);
+        Themes.applyNightMode(Themes.currentKey(this));
     }
 
     public void setThemeMode(int mode) {
         prefs().edit().putInt(KEY_THEME_MODE, mode).apply();
+        String key = mode == 1 ? "light" : mode == 2 ? "dark" : "system";
+        prefs().edit().putString(KEY_THEME, key).apply();
         applyTheme();
+    }
+
+    public void setThemeKey(String key) {
+        String resolved = Themes.find(key).key;
+        prefs().edit().putString(KEY_THEME, resolved).apply();
+        Themes.applyNightMode(resolved);
     }
 }

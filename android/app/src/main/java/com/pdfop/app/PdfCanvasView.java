@@ -46,6 +46,10 @@ public class PdfCanvasView extends View {
         void onAddTextNote(float x, float y);
 
         void onEditTextNote(Annotation annotation);
+
+        void onEditTextTap(float x, float y);
+
+        void onImageTap(float x, float y);
     }
 
     public static class Annotation {
@@ -108,6 +112,7 @@ public class PdfCanvasView extends View {
     private boolean needsFit = true;
 
     private final List<Annotation> annotations = new ArrayList<>();
+    private final List<float[]> pageTextRects = new ArrayList<>();
     private final Deque<List<Annotation>> undoStack = new ArrayDeque<>();
     private final Deque<List<Annotation>> redoStack = new ArrayDeque<>();
 
@@ -150,7 +155,7 @@ public class PdfCanvasView extends View {
 
     public PdfCanvasView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        viewerBg = context.getColor(R.color.viewer_bg);
+        viewerBg = Themes.color(context, R.attr.pdfViewerBg);
         touchSlop = FormatUtils.dp(context, 6);
         shadowPaint.setColor(0x22000000);
         shadowPaint.setStyle(Paint.Style.FILL);
@@ -178,6 +183,7 @@ public class PdfCanvasView extends View {
         renderGeneration++;
         pageBitmap = null;
         annotations.clear();
+        pageTextRects.clear();
         undoStack.clear();
         redoStack.clear();
         activeStroke = null;
@@ -242,6 +248,7 @@ public class PdfCanvasView extends View {
         if (file == null || index < 0 || index >= pageCount) return;
         currentPage = index;
         pageBitmap = null;
+        pageTextRects.clear();
         activeStroke = null;
         touchMode = MODE_NONE;
         needsFit = true;
@@ -315,6 +322,12 @@ public class PdfCanvasView extends View {
     /* ------------------------------------------------------------------ */
     /* Tools and style                                                    */
     /* ------------------------------------------------------------------ */
+
+    /** Text run rectangles (displayed page coords) used to snap highlights to text. */
+    public void setPageTextRects(List<float[]> rects) {
+        pageTextRects.clear();
+        if (rects != null) pageTextRects.addAll(rects);
+    }
 
     public String getTool() {
         return tool;
@@ -938,13 +951,17 @@ public class PdfCanvasView extends View {
                 float y = event.getY();
                 if (touchMode == MODE_DRAW && activeStroke != null && !activeStroke.isEmpty()) {
                     pushUndo();
-                    Annotation a = new Annotation();
-                    a.page = currentPage;
-                    a.type = "highlight".equals(tool) ? "highlight" : "ink";
-                    a.color = toolColor();
-                    a.opacity = toolOpacity();
-                    a.width = toolWidth();
-                    a.strokes.add(activeStroke);
+                    Annotation a = null;
+                    if ("highlight".equals(tool)) a = buildSnappedHighlight(activeStroke);
+                    if (a == null) {
+                        a = new Annotation();
+                        a.page = currentPage;
+                        a.type = "highlight".equals(tool) ? "highlight" : "ink";
+                        a.color = toolColor();
+                        a.opacity = toolOpacity();
+                        a.width = toolWidth();
+                        a.strokes.add(activeStroke);
+                    }
                     annotations.add(a);
                     activeStroke = null;
                     notifyChanged();
@@ -953,6 +970,18 @@ public class PdfCanvasView extends View {
                     handleTap(x, y);
                 } else if ("text".equals(tool) && !moved) {
                     handleTextTap(x, y);
+                } else if (("editText".equals(tool) || "image".equals(tool)) && !moved) {
+                    float px = toPageX(x);
+                    float py = toPageY(y);
+                    if (px >= 0 && px <= pageWidth && py >= 0 && py <= pageHeight && listener != null) {
+                        if ("editText".equals(tool)) {
+                            Annotation note = hitTestText(px, py);
+                            if (note != null) listener.onEditTextNote(note);
+                            else listener.onEditTextTap(px, py);
+                        } else {
+                            listener.onImageTap(px, py);
+                        }
+                    }
                 }
                 activeStroke = null;
                 eraseChanged = false;
@@ -985,6 +1014,108 @@ public class PdfCanvasView extends View {
             lastTapX = x;
             lastTapY = y;
         }
+    }
+
+    /**
+     * Build a highlight snapped to any detected text runs touched by the drag.
+     * Returns null when no text is detectable under the stroke so the caller
+     * can keep the freehand highlight.
+     */
+    private Annotation buildSnappedHighlight(List<PointF> stroke) {
+        if (pageTextRects.isEmpty() || stroke == null || stroke.isEmpty()) return null;
+        float minX = Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float maxY = -Float.MAX_VALUE;
+        for (PointF p : stroke) {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+        }
+        List<float[]> hits = new ArrayList<>();
+        float maxThickness = 0f;
+        for (float[] r : pageTextRects) {
+            if (r == null || r.length < 4) continue;
+            float left = Math.min(r[0], r[2]);
+            float right = Math.max(r[0], r[2]);
+            float bottom = Math.min(r[1], r[3]);
+            float top = Math.max(r[1], r[3]);
+            if (right - left < 1f || top - bottom < 1f) continue;
+            float orientation = r.length > 4 && r[4] > 0.5f ? 1f : 0f;
+            float thickness = orientation > 0.5f ? right - left : top - bottom;
+            float padX = Math.max(2f, thickness * 0.25f);
+            float padY = Math.max(2f, thickness * 0.25f);
+            if (strokeTouchesRect(stroke, left - padX, bottom - padY,
+                    right + padX, top + padY)) {
+                hits.add(new float[]{left, bottom, right, top, orientation});
+                maxThickness = Math.max(maxThickness, thickness);
+            }
+        }
+        if (hits.isEmpty()) return null;
+        Annotation a = new Annotation();
+        a.page = currentPage;
+        a.type = "highlight";
+        a.color = highlightColor;
+        a.opacity = HIGHLIGHT_OPACITY;
+        a.width = Math.max(6f, Math.min(32f, maxThickness * 0.95f));
+        for (float[] r : hits) {
+            List<PointF> bar = new ArrayList<>();
+            if (r[4] > 0.5f) {
+                float midX = (r[0] + r[2]) * 0.5f;
+                float pad = Math.min(1.5f, (r[3] - r[1]) * 0.1f);
+                bar.add(new PointF(midX, r[1] + pad));
+                bar.add(new PointF(midX, r[3] - pad));
+            } else {
+                float midY = (r[1] + r[3]) * 0.5f;
+                float pad = Math.min(1.5f, (r[2] - r[0]) * 0.1f);
+                bar.add(new PointF(r[0] + pad, midY));
+                bar.add(new PointF(r[2] - pad, midY));
+            }
+            a.strokes.add(bar);
+        }
+        return a;
+    }
+
+    private static boolean strokeTouchesRect(List<PointF> stroke, float left, float bottom,
+                                             float right, float top) {
+        if (stroke == null || stroke.isEmpty()) return false;
+        if (stroke.size() == 1) {
+            PointF p = stroke.get(0);
+            return p.x >= left && p.x <= right && p.y >= bottom && p.y <= top;
+        }
+        for (int i = 1; i < stroke.size(); i++) {
+            PointF a = stroke.get(i - 1);
+            PointF b = stroke.get(i);
+            if (segmentTouchesRect(a.x, a.y, b.x, b.y, left, bottom, right, top)) return true;
+        }
+        return false;
+    }
+
+    private static boolean segmentTouchesRect(float x1, float y1, float x2, float y2,
+                                              float left, float bottom, float right, float top) {
+        // Liang-Barsky clipping test.
+        float dx = x2 - x1;
+        float dy = y2 - y1;
+        float[] p = {-dx, dx, -dy, dy};
+        float[] q = {x1 - left, right - x1, y1 - bottom, top - y1};
+        float t0 = 0f;
+        float t1 = 1f;
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(p[i]) < 1e-6f) {
+                if (q[i] < 0f) return false;
+            } else {
+                float t = q[i] / p[i];
+                if (p[i] < 0f) {
+                    if (t > t1) return false;
+                    if (t > t0) t0 = t;
+                } else {
+                    if (t < t0) return false;
+                    if (t < t1) t1 = t;
+                }
+            }
+        }
+        return true;
     }
 
     private void handleTextTap(float x, float y) {

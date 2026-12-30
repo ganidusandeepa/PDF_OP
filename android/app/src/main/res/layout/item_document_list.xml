@@ -43,7 +43,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/ink"
+                android:textColor="?attr/pdfInk"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -54,7 +54,7 @@
                 android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:singleLine="true"
-                android:textColor="@color/ink_muted"
+                android:textColor="?attr/pdfInkMuted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -66,7 +66,7 @@
             android:contentDescription="@string/favorite"
             android:padding="7dp"
             android:src="@drawable/ic_star_border"
-            app:tint="@color/ink_muted" />
+            app:tint="?attr/pdfInkMuted" />
 
         <ImageButton
             android:id="@+id/doc_more"
@@ -76,6 +76,6 @@
             android:contentDescription="@string/all_tools"
             android:padding="7dp"
             android:src="@drawable/ic_more_vert"
-            app:tint="@color/ink_muted" />
+            app:tint="?attr/pdfInkMuted" />
     </LinearLayout>
 </LinearLayout>

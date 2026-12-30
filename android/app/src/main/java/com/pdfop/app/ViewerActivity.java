@@ -1,8 +1,11 @@
 package com.pdfop.app;
 
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -26,6 +29,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -35,7 +40,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -48,7 +58,9 @@ import java.util.concurrent.Executors;
 public class ViewerActivity extends AppCompatActivity {
     public static final String EXTRA_DOC_ID = "doc_id";
 
-    private static final String[] TOOL_IDS = {"pan", "pen", "highlight", "eraser", "text"};
+    private static final String[] TOOL_IDS = {
+            "pan", "pen", "highlight", "eraser", "text", "editText", "image"
+    };
     private static final String[] COLORS = {
             "#111827", "#2563EB", "#DC2626", "#059669", "#F59E0B", "#7C3AED", "#DB2777"
     };
@@ -85,6 +97,21 @@ public class ViewerActivity extends AppCompatActivity {
     private BottomSheetDialog pagesSheet;
     private PagesAdapter pagesAdapter;
 
+    private JSONArray textElements = new JSONArray();
+    private JSONArray imageElements = new JSONArray();
+    private String contentKey = "";
+    private int contentToken;
+    private String pendingImageOpJson;
+
+    private final ActivityResultLauncher<String> imagePickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null) {
+                    pendingImageOpJson = null;
+                    return;
+                }
+                handleReplacementImage(uri);
+            });
+
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable autoSaveRunnable = () -> {
@@ -93,8 +120,10 @@ public class ViewerActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Themes.applyOverlay(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_viewer);
+        Themes.applyWindow(this);
 
         app = PdfStudioApplication.get(this);
         repo = app.getRepository();
@@ -122,6 +151,7 @@ public class ViewerActivity extends AppCompatActivity {
             public void onPageChanged(int pageIndex, int pageCount) {
                 updatePageIndicator();
                 if (pagesAdapter != null) pagesAdapter.notifyDataSetChanged();
+                loadPageContentData();
             }
 
             @Override
@@ -140,6 +170,16 @@ public class ViewerActivity extends AppCompatActivity {
             @Override
             public void onEditTextNote(PdfCanvasView.Annotation annotation) {
                 showTextNoteDialog(annotation, 0f, 0f);
+            }
+
+            @Override
+            public void onEditTextTap(float x, float y) {
+                handleEditTextTap(x, y);
+            }
+
+            @Override
+            public void onImageTap(float x, float y) {
+                handleImageTap(x, y);
             }
         });
 
@@ -166,6 +206,9 @@ public class ViewerActivity extends AppCompatActivity {
     /* ------------------------------------------------------------------ */
 
     private void openDocument(int targetPage) {
+        contentKey = "";
+        textElements = new JSONArray();
+        imageElements = new JSONArray();
         showProgress(getString(R.string.loading));
         final File source = file;
         io.execute(() -> {
@@ -194,6 +237,7 @@ public class ViewerActivity extends AppCompatActivity {
                 updatePageIndicator();
                 updateToolStates();
                 updateOptionsBar();
+                loadPageContentData();
             });
         });
     }
@@ -312,6 +356,8 @@ public class ViewerActivity extends AppCompatActivity {
         addToolButton(inflater, "highlight", R.string.tool_highlighter, R.drawable.ic_highlight);
         addToolButton(inflater, "eraser", R.string.tool_eraser, R.drawable.ic_eraser);
         addToolButton(inflater, "text", R.string.tool_text, R.drawable.ic_text);
+        addToolButton(inflater, "editText", R.string.edit_pdf_text, R.drawable.ic_edit_text);
+        addToolButton(inflater, "image", R.string.tool_image, R.drawable.ic_edit_image);
         undoView = addActionButton(inflater, R.string.undo, R.drawable.ic_undo, v -> canvas.undo());
         redoView = addActionButton(inflater, R.string.redo, R.drawable.ic_redo, v -> canvas.redo());
     }
@@ -347,8 +393,8 @@ public class ViewerActivity extends AppCompatActivity {
     }
 
     private void updateToolStates() {
-        int ink = getColor(R.color.ink);
-        int blue = getColor(R.color.brand_blue);
+        int ink = Themes.color(this, R.attr.pdfInk);
+        int blue = Themes.color(this, R.attr.pdfBrand);
         for (String id : TOOL_IDS) {
             View item = toolViews.get(id);
             if (item == null) continue;
@@ -380,6 +426,18 @@ public class ViewerActivity extends AppCompatActivity {
         }
         optionsBar.setVisibility(View.VISIBLE);
         optionsContent.removeAllViews();
+
+        if ("editText".equals(currentTool) || "image".equals(currentTool)) {
+            TextView hint = new TextView(this);
+            hint.setText("editText".equals(currentTool)
+                    ? R.string.tap_text_hint : R.string.tap_image_hint);
+            hint.setTextSize(13f);
+            hint.setTextColor(Themes.color(this, R.attr.pdfInkMuted));
+            int padV = FormatUtils.dp(this, 6);
+            hint.setPadding(FormatUtils.dp(this, 6), padV, FormatUtils.dp(this, 6), padV);
+            optionsContent.addView(hint);
+            return;
+        }
 
         if (!"eraser".equals(currentTool)) {
             int selectedColor;
@@ -449,7 +507,7 @@ public class ViewerActivity extends AppCompatActivity {
         lp.setMarginStart(FormatUtils.dp(this, 4));
         lp.setMarginEnd(FormatUtils.dp(this, 10));
         divider.setLayoutParams(lp);
-        divider.setBackgroundColor(getColor(R.color.divider));
+        divider.setBackgroundColor(Themes.color(this, R.attr.pdfDivider));
         optionsContent.addView(divider);
     }
 
@@ -472,7 +530,7 @@ public class ViewerActivity extends AppCompatActivity {
             pill.setPadding(padH, padV, padH, padV);
             pill.setText(labels[i]);
             pill.setTextSize(13f);
-            pill.setTextColor(selected ? getColor(R.color.brand_blue) : getColor(R.color.ink));
+            pill.setTextColor(selected ? Themes.color(this, R.attr.pdfBrand) : Themes.color(this, R.attr.pdfInk));
             pill.setBackgroundResource(selected ? R.drawable.bg_pill_selected : R.drawable.bg_pill);
             pill.setOnClickListener(v -> onPick.accept(width));
             optionsContent.addView(pill);
@@ -527,7 +585,8 @@ public class ViewerActivity extends AppCompatActivity {
                     ? R.drawable.bg_page_selected : R.drawable.bg_page_normal);
             holder.number.setText(String.valueOf(position + 1));
             holder.number.setTextColor(selected
-                    ? getColor(R.color.brand_blue) : getColor(R.color.ink_muted));
+                    ? Themes.color(ViewerActivity.this, R.attr.pdfBrand)
+                    : Themes.color(ViewerActivity.this, R.attr.pdfInkMuted));
             String key = docId + ":" + doc.modifiedAt + ":" + position;
             ThumbnailLoader.loadPage(file, position, key, holder.thumb);
             holder.itemView.setOnClickListener(v -> {
@@ -758,7 +817,7 @@ public class ViewerActivity extends AppCompatActivity {
             span.setSpan(new StyleSpan(Typeface.BOLD), 0, header.length(),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             row.setText(span);
-            row.setTextColor(getColor(R.color.ink));
+            row.setTextColor(Themes.color(this, R.attr.pdfInk));
             row.setTextSize(13f);
             row.setLineSpacing(0f, 1.15f);
             row.setOnClickListener(v -> {
@@ -900,6 +959,343 @@ public class ViewerActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Native PDF text and image editing                                  */
+    /* ------------------------------------------------------------------ */
+
+    private void loadPageContentData() {
+        final File source = file;
+        if (source == null || canvas.getPageCount() <= 0) return;
+        final int page = canvas.getCurrentPage();
+        final String key = source.getAbsolutePath() + ":" + source.lastModified() + ":" + page;
+        if (key.equals(contentKey)) return;
+        contentKey = key;
+        final int token = ++contentToken;
+        textElements = new JSONArray();
+        imageElements = new JSONArray();
+        canvas.setPageTextRects(null);
+        io.execute(() -> {
+            String textJson = "[]";
+            String imageJson = "[]";
+            try {
+                textJson = app.getEngine().getPageTextElements(source, page);
+            } catch (Throwable ignored) {
+            }
+            try {
+                imageJson = app.getEngine().getPageImages(source, page);
+            } catch (Throwable ignored) {
+            }
+            final String tj = textJson;
+            final String ij = imageJson;
+            runOnUiThread(() -> {
+                if (token != contentToken || isFinishing() || isDestroyed()) return;
+                try {
+                    textElements = new JSONArray(tj);
+                } catch (Exception e) {
+                    textElements = new JSONArray();
+                }
+                try {
+                    imageElements = new JSONArray(ij);
+                } catch (Exception e) {
+                    imageElements = new JSONArray();
+                }
+                List<float[]> rects = new ArrayList<>();
+                for (int i = 0; i < textElements.length(); i++) {
+                    JSONObject o = textElements.optJSONObject(i);
+                    JSONArray r = o == null ? null : o.optJSONArray("rect");
+                    if (r == null || r.length() < 4) continue;
+                    double angle = o.optDouble("displayRot", o.optDouble("rot", 0));
+                    float orientation = Math.abs(Math.cos(angle)) >= Math.abs(Math.sin(angle))
+                            ? 0f : 1f;
+                    rects.add(new float[]{
+                            (float) r.optDouble(0, 0),
+                            (float) r.optDouble(1, 0),
+                            (float) r.optDouble(2, 0),
+                            (float) r.optDouble(3, 0),
+                            orientation
+                    });
+                }
+                canvas.setPageTextRects(rects);
+            });
+        });
+    }
+
+    private static boolean rectContains(JSONArray rect, float x, float y, float pad) {
+        if (rect == null || rect.length() < 4) return false;
+        float left = (float) Math.min(rect.optDouble(0, 0), rect.optDouble(2, 0));
+        float right = (float) Math.max(rect.optDouble(0, 0), rect.optDouble(2, 0));
+        float bottom = (float) Math.min(rect.optDouble(1, 0), rect.optDouble(3, 0));
+        float top = (float) Math.max(rect.optDouble(1, 0), rect.optDouble(3, 0));
+        return x >= left - pad && x <= right + pad && y >= bottom - pad && y <= top + pad;
+    }
+
+    private JSONObject findTextElement(float x, float y) {
+        JSONObject best = null;
+        double bestArea = Double.MAX_VALUE;
+        for (int i = 0; i < textElements.length(); i++) {
+            JSONObject o = textElements.optJSONObject(i);
+            if (o == null) continue;
+            JSONArray r = o.optJSONArray("rect");
+            if (!rectContains(r, x, y, 2f)) continue;
+            double area = Math.abs(r.optDouble(2, 0) - r.optDouble(0, 0))
+                    * Math.abs(r.optDouble(3, 0) - r.optDouble(1, 0));
+            if (area < bestArea) {
+                bestArea = area;
+                best = o;
+            }
+        }
+        return best;
+    }
+
+    private JSONObject findImageElement(float x, float y) {
+        for (int i = imageElements.length() - 1; i >= 0; i--) {
+            JSONObject o = imageElements.optJSONObject(i);
+            if (o == null) continue;
+            if (rectContains(o.optJSONArray("rect"), x, y, 1f)) return o;
+        }
+        return null;
+    }
+
+    private void handleEditTextTap(float x, float y) {
+        JSONObject element = findTextElement(x, y);
+        if (element == null) {
+            showTextNoteDialog(null, x, y);
+            return;
+        }
+        showPdfTextEditor(element);
+    }
+
+    private void showPdfTextEditor(JSONObject element) {
+        final String original = element.optString("text", "");
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setMinLines(2);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setText(original);
+        input.setSelection(input.getText().length());
+        FrameLayout container = new FrameLayout(this);
+        int padH = FormatUtils.dp(this, 20);
+        int padV = FormatUtils.dp(this, 8);
+        container.setPadding(padH, padV, padH, 0);
+        container.addView(input, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.edit_pdf_text)
+                .setView(container)
+                .setPositiveButton(R.string.save, (dialog, which) -> {
+                    String text = input.getText().toString();
+                    if (text.trim().isEmpty()) {
+                        applyPdfTextEdit(element, "", true);
+                    } else if (!text.equals(original)) {
+                        applyPdfTextEdit(element, text, false);
+                    }
+                })
+                .setNeutralButton(R.string.remove_text, (dialog, which) ->
+                        applyPdfTextEdit(element, "", true))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void applyPdfTextEdit(JSONObject element, String newText, boolean removed) {
+        final String elementJson = element.toString();
+        final String optsJson;
+        try {
+            JSONObject opts = new JSONObject();
+            opts.put("fontSize", element.optDouble("size", 12.0));
+            opts.put("color", element.optString("color", "#111827"));
+            opts.put("family", element.optString("family", "sans"));
+            opts.put("bold", element.optBoolean("bold", false));
+            opts.put("italic", element.optBoolean("italic", false));
+            optsJson = opts.toString();
+        } catch (Exception e) {
+            toast(getString(R.string.text_edit_failed));
+            return;
+        }
+        saveThen(true, () -> {
+            showProgress(getString(R.string.loading));
+            final File source = file;
+            final int pageIndex = canvas.getCurrentPage();
+            io.execute(() -> {
+                File tmp = null;
+                try {
+                    tmp = new File(getCacheDir(), "textedit_" + System.nanoTime() + ".pdf");
+                    app.getEngine().applyTextEdit(source, tmp, pageIndex, elementJson, newText, optsJson);
+                    repo.replaceFile(docId, tmp);
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    tmp = null;
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        if (isFinishing() || isDestroyed()) return;
+                        doc = repo.get(docId);
+                        openDocument(pageIndex);
+                        toast(getString(removed ? R.string.text_removed : R.string.text_updated));
+                    });
+                } catch (Throwable t) {
+                    final String msg = message(t);
+                    if (tmp != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                    }
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        toast(getString(R.string.text_edit_failed) + ": " + msg);
+                    });
+                }
+            });
+        });
+    }
+
+    private void handleImageTap(float x, float y) {
+        JSONObject element = findImageElement(x, y);
+        if (element == null) {
+            toast(getString(imageElements.length() == 0
+                    ? R.string.no_images_on_page : R.string.tap_image_hint));
+            return;
+        }
+        showImageActions(element);
+    }
+
+    private void showImageActions(JSONObject element) {
+        String[] actions = {
+                getString(R.string.replace_image),
+                getString(R.string.rotate_image),
+                getString(R.string.remove_image)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.image_edit_title)
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) {
+                        pendingImageOpJson = element.toString();
+                        try {
+                            imagePickerLauncher.launch("image/*");
+                        } catch (Exception e) {
+                            pendingImageOpJson = null;
+                            toast(getString(R.string.image_pick_failed));
+                        }
+                    } else if (which == 1) {
+                        applyPdfImageOp(element.toString(), "{\"rotation\":90}", false);
+                    } else {
+                        applyPdfImageOp(element.toString(), "{\"remove\":true}", true);
+                    }
+                })
+                .show();
+    }
+
+    private void applyPdfImageOp(String opJson, String optsJson, boolean removed) {
+        saveThen(true, () -> {
+            showProgress(getString(R.string.loading));
+            final File source = file;
+            final int pageIndex = canvas.getCurrentPage();
+            io.execute(() -> {
+                File tmp = null;
+                try {
+                    tmp = new File(getCacheDir(), "imageop_" + System.nanoTime() + ".pdf");
+                    app.getEngine().applyImageOp(source, tmp, pageIndex, opJson, optsJson);
+                    repo.replaceFile(docId, tmp);
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    tmp = null;
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        if (isFinishing() || isDestroyed()) return;
+                        doc = repo.get(docId);
+                        openDocument(pageIndex);
+                        toast(getString(R.string.image_updated));
+                    });
+                } catch (Throwable t) {
+                    final String msg = message(t);
+                    if (tmp != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                    }
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        toast(getString(R.string.image_edit_failed) + ": " + msg);
+                    });
+                }
+            });
+        });
+    }
+
+    private void handleReplacementImage(Uri uri) {
+        final String opJson = pendingImageOpJson;
+        pendingImageOpJson = null;
+        if (opJson == null) return;
+        saveThen(true, () -> {
+            showProgress(getString(R.string.loading));
+            final File source = file;
+            final int pageIndex = canvas.getCurrentPage();
+            io.execute(() -> {
+                File jpg = null;
+                File tmp = null;
+                try {
+                    BitmapFactory.Options bounds = new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
+                        BitmapFactory.decodeStream(in, null, bounds);
+                    }
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                        throw new IllegalArgumentException("Unsupported image");
+                    }
+                    int sample = 1;
+                    while (Math.max(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2;
+                    BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+                    decodeOpts.inSampleSize = sample;
+                    Bitmap decoded;
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
+                        decoded = BitmapFactory.decodeStream(in, null, decodeOpts);
+                    }
+                    if (decoded == null) throw new IllegalArgumentException("Unsupported image");
+                    Bitmap flat = Bitmap.createBitmap(decoded.getWidth(), decoded.getHeight(),
+                            Bitmap.Config.ARGB_8888);
+                    android.graphics.Canvas c = new android.graphics.Canvas(flat);
+                    c.drawColor(Color.WHITE);
+                    c.drawBitmap(decoded, 0, 0, null);
+                    jpg = new File(getCacheDir(), "replace_" + System.nanoTime() + ".jpg");
+                    try (FileOutputStream out = new FileOutputStream(jpg)) {
+                        flat.compress(Bitmap.CompressFormat.JPEG, 90, out);
+                    }
+                    JSONObject opts = new JSONObject();
+                    opts.put("imagePath", jpg.getAbsolutePath());
+                    opts.put("width", flat.getWidth());
+                    opts.put("height", flat.getHeight());
+                    tmp = new File(getCacheDir(), "imageop_" + System.nanoTime() + ".pdf");
+                    app.getEngine().applyImageOp(source, tmp, pageIndex, opJson, opts.toString());
+                    repo.replaceFile(docId, tmp);
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    tmp = null;
+                    //noinspection ResultOfMethodCallIgnored
+                    jpg.delete();
+                    jpg = null;
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        if (isFinishing() || isDestroyed()) return;
+                        doc = repo.get(docId);
+                        openDocument(pageIndex);
+                        toast(getString(R.string.image_updated));
+                    });
+                } catch (Throwable t) {
+                    final String msg = message(t);
+                    if (tmp != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                    }
+                    if (jpg != null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        jpg.delete();
+                    }
+                    runOnUiThread(() -> {
+                        hideProgress();
+                        toast(getString(R.string.image_edit_failed) + ": " + msg);
+                    });
+                }
+            });
+        });
     }
 
     /* ------------------------------------------------------------------ */

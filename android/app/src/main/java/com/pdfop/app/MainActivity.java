@@ -22,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
@@ -57,8 +58,10 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Themes.applyOverlay(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        Themes.applyWindow(this);
         bottomNav = findViewById(R.id.bottom_nav);
         progressOverlay = findViewById(R.id.progress_overlay);
         progressText = findViewById(R.id.progress_text);
@@ -123,7 +126,10 @@ public class MainActivity extends AppCompatActivity {
         FragmentTransaction tx = fm.beginTransaction();
         for (String t : TAGS) {
             Fragment f = fm.findFragmentByTag(t);
-            if (f != null && !t.equals(tag)) tx.hide(f);
+            if (f != null && !t.equals(tag)) {
+                tx.hide(f);
+                tx.setMaxLifecycle(f, Lifecycle.State.STARTED);
+            }
         }
         Fragment target = fm.findFragmentByTag(tag);
         if (target == null) {
@@ -131,6 +137,7 @@ public class MainActivity extends AppCompatActivity {
             tx.add(R.id.fragment_container, target, tag);
         } else {
             tx.show(target);
+            tx.setMaxLifecycle(target, Lifecycle.State.RESUMED);
         }
         tx.commitAllowingStateLoss();
         currentTab = id;

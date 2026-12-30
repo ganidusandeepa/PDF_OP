@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface">
+    android:background="?attr/pdfSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,7 +18,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/settings_title"
-            android:textColor="@color/ink"
+            android:textColor="?attr/pdfInk"
             android:textSize="26sp"
             android:textStyle="bold" />
 
@@ -33,42 +33,11 @@
             android:orientation="vertical"
             android:padding="8dp">
 
-            <RadioGroup
+            <LinearLayout
                 android:id="@+id/theme_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <RadioButton
-                    android:id="@+id/theme_system"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="@string/theme_system"
-                    android:textColor="@color/ink"
-                    android:textSize="15sp" />
-
-                <RadioButton
-                    android:id="@+id/theme_light"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="@string/theme_light"
-                    android:textColor="@color/ink"
-                    android:textSize="15sp" />
-
-                <RadioButton
-                    android:id="@+id/theme_dark"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="@string/theme_dark"
-                    android:textColor="@color/ink"
-                    android:textSize="15sp" />
-            </RadioGroup>
+                android:orientation="vertical" />
         </LinearLayout>
 
         <TextView
@@ -92,7 +61,7 @@
                 android:layout_height="24dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_default_app"
-                app:tint="@color/ink" />
+                app:tint="?attr/pdfInk" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -105,7 +74,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/default_pdf_app"
-                    android:textColor="@color/ink"
+                    android:textColor="?attr/pdfInk"
                     android:textSize="15sp" />
 
                 <TextView
@@ -113,7 +82,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/default_pdf_app_desc"
-                    android:textColor="@color/ink_muted"
+                    android:textColor="?attr/pdfInkMuted"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -122,7 +91,7 @@
                 android:layout_height="20dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/ink_muted" />
+                app:tint="?attr/pdfInkMuted" />
         </LinearLayout>
 
         <TextView
@@ -140,7 +109,7 @@
                 android:id="@+id/storage_summary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/ink"
+                android:textColor="?attr/pdfInk"
                 android:textSize="15sp" />
 
             <TextView
@@ -149,7 +118,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/clear_library_desc"
-                android:textColor="@color/ink_muted"
+                android:textColor="?attr/pdfInkMuted"
                 android:textSize="12sp" />
 
             <TextView
@@ -163,7 +132,7 @@
                 android:paddingTop="8dp"
                 android:paddingBottom="8dp"
                 android:text="@string/clear_library"
-                android:textColor="@color/danger"
+                android:textColor="?attr/pdfDanger"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -189,7 +158,7 @@
                 android:layout_height="24dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_default_app"
-                app:tint="@color/ink" />
+                app:tint="?attr/pdfInk" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -202,7 +171,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/check_for_updates"
-                    android:textColor="@color/ink"
+                    android:textColor="?attr/pdfInk"
                     android:textSize="15sp" />
 
                 <TextView
@@ -210,7 +179,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/check_for_updates_desc"
-                    android:textColor="@color/ink_muted"
+                    android:textColor="?attr/pdfInkMuted"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -219,7 +188,7 @@
                 android:layout_height="20dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/ink_muted" />
+                app:tint="?attr/pdfInkMuted" />
         </LinearLayout>
 
         <TextView
@@ -237,7 +206,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/app_name"
-                android:textColor="@color/ink"
+                android:textColor="?attr/pdfInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -246,7 +215,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="@string/app_tagline"
-                android:textColor="@color/ink_muted"
+                android:textColor="?attr/pdfInkMuted"
                 android:textSize="13sp" />
 
             <TextView
@@ -255,7 +224,7 @@
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="3dp"
                 android:text="@string/app_description"
-                android:textColor="@color/ink"
+                android:textColor="?attr/pdfInk"
                 android:textSize="13sp" />
 
             <TextView
@@ -263,7 +232,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:textColor="@color/ink_muted"
+                android:textColor="?attr/pdfInkMuted"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>

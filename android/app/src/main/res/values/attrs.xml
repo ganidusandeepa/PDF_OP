@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="pdfSurface" format="color" />
+    <attr name="pdfSurfaceContainer" format="color" />
+    <attr name="pdfSurfaceVariant" format="color" />
+    <attr name="pdfInk" format="color" />
+    <attr name="pdfInkMuted" format="color" />
+    <attr name="pdfDivider" format="color" />
+    <attr name="pdfViewerBg" format="color" />
+    <attr name="pdfCardStroke" format="color" />
+    <attr name="pdfBrand" format="color" />
+    <attr name="pdfBrandDark" format="color" />
+    <attr name="pdfBrandSoft" format="color" />
+    <attr name="pdfFavorite" format="color" />
+    <attr name="pdfDanger" format="color" />
+    <attr name="pdfSuccess" format="color" />
+</resources>

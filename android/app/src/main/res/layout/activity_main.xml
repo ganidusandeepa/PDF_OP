@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface">
+    android:background="?attr/pdfSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -21,7 +21,7 @@
             android:id="@+id/bottom_nav"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/surface_container"
+            android:background="?attr/pdfSurfaceContainer"
             android:elevation="8dp"
             app:itemIconTint="@color/nav_item_color"
             app:itemTextColor="@color/nav_item_color"
@@ -50,7 +50,7 @@
             <ProgressBar
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:indeterminateTint="@color/brand_blue" />
+                android:indeterminateTint="?attr/pdfBrand" />
 
             <TextView
                 android:id="@+id/progress_text"
@@ -58,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="@string/loading"
-                android:textColor="@color/ink"
+                android:textColor="?attr/pdfInk"
                 android:textSize="14sp" />
         </LinearLayout>
     </FrameLayout>

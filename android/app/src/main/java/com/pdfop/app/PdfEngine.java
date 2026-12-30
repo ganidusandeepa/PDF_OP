@@ -116,6 +116,52 @@ public class PdfEngine {
         return count == null ? 0 : count;
     }
 
+    public String getPageTextElements(File file, int pageIndex) {
+        return submit(() -> bridge().callAttr(
+                "get_page_text_elements",
+                file.getAbsolutePath(),
+                pageIndex
+        ).toString());
+    }
+
+    public String getPageImages(File file, int pageIndex) {
+        return submit(() -> bridge().callAttr(
+                "get_page_images",
+                file.getAbsolutePath(),
+                pageIndex
+        ).toString());
+    }
+
+    public void applyTextEdit(File src, File dst, int pageIndex, String elementJson,
+                              String newText, String optsJson) {
+        submit(() -> {
+            bridge().callAttr(
+                    "apply_text_edit",
+                    src.getAbsolutePath(),
+                    dst.getAbsolutePath(),
+                    pageIndex,
+                    elementJson == null ? "{}" : elementJson,
+                    newText == null ? "" : newText,
+                    optsJson == null ? "{}" : optsJson
+            );
+            return null;
+        });
+    }
+
+    public void applyImageOp(File src, File dst, int pageIndex, String opJson, String optsJson) {
+        submit(() -> {
+            bridge().callAttr(
+                    "apply_image_op",
+                    src.getAbsolutePath(),
+                    dst.getAbsolutePath(),
+                    pageIndex,
+                    opJson == null ? "{}" : opJson,
+                    optsJson == null ? "{}" : optsJson
+            );
+            return null;
+        });
+    }
+
     public List<String> extractText(File file) {
         return submit(() -> {
             String json = bridge().callAttr("extract_text", file.getAbsolutePath()).toString();

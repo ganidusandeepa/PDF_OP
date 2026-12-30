@@ -34,7 +34,7 @@ public class ToolsFragment extends Fragment {
             header.setText(section.titleRes);
             header.setTextSize(14);
             header.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
-            header.setTextColor(requireContext().getColor(R.color.ink_muted));
+            header.setTextColor(Themes.color(requireContext(), R.attr.pdfInkMuted));
             int top = FormatUtils.dp(requireContext(), 18);
             int bottom = FormatUtils.dp(requireContext(), 4);
             header.setPadding(0, top, 0, bottom);
@@ -55,7 +55,7 @@ public class ToolsFragment extends Fragment {
                 ImageView icon = item.findViewById(R.id.tool_icon);
                 icon.setImageResource(tool.iconRes);
                 icon.setImageTintList(android.content.res.ColorStateList.valueOf(
-                        requireContext().getColor(R.color.brand_blue)));
+                        Themes.color(requireContext(), R.attr.pdfBrand)));
                 TextView label = item.findViewById(R.id.tool_label);
                 label.setText(tool.labelRes);
                 item.setOnClickListener(v -> {

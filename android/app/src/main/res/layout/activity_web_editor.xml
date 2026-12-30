@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="?attr/pdfSurface"
     android:fitsSystemWindows="true">
 
     <WebView
@@ -16,7 +16,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:indeterminateTint="@color/brand_blue" />
+        android:indeterminateTint="?attr/pdfBrand" />
 
     <TextView
         android:id="@+id/error_view"
@@ -26,7 +26,7 @@
         android:gravity="center"
         android:lineSpacingExtra="4dp"
         android:padding="24dp"
-        android:textColor="@color/danger"
+        android:textColor="?attr/pdfDanger"
         android:textSize="14sp"
         android:visibility="gone" />
 </FrameLayout>

@@ -21,7 +21,7 @@
             android:layout_height="22dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
-            app:tint="@color/ink" />
+            app:tint="?attr/pdfInk" />
     </FrameLayout>
 
     <LinearLayout
@@ -35,7 +35,7 @@
             android:id="@+id/option_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/ink"
+            android:textColor="?attr/pdfInk"
             android:textSize="15sp" />
 
         <TextView
@@ -43,7 +43,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@color/ink_muted"
+            android:textColor="?attr/pdfInkMuted"
             android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -53,5 +53,5 @@
         android:layout_height="20dp"
         android:contentDescription="@null"
         android:src="@drawable/ic_chevron_right"
-        app:tint="@color/ink_muted" />
+        app:tint="?attr/pdfInkMuted" />
 </LinearLayout>

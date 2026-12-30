@@ -22,7 +22,7 @@
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
-            app:tint="@color/ink" />
+            app:tint="?attr/pdfInk" />
     </FrameLayout>
 
     <TextView
@@ -33,6 +33,6 @@
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="2"
-        android:textColor="@color/ink"
+        android:textColor="?attr/pdfInk"
         android:textSize="11sp" />
 </LinearLayout>

@@ -77,14 +77,29 @@ public class DocumentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         boolean fav = d.favorite;
         h.favorite.setImageResource(fav ? R.drawable.ic_star : R.drawable.ic_star_border);
         h.favorite.setImageTintList(ColorStateList.valueOf(
-                context.getColor(fav ? R.color.favorite : R.color.ink_muted)));
+                Themes.color(context, fav ? R.attr.pdfFavorite : R.attr.pdfInkMuted)));
         h.favorite.setContentDescription(context.getString(fav ? R.string.unfavorite : R.string.favorite));
         File file = new File(new File(context.getFilesDir(), "library"), d.fileName);
         String key = d.id + ":" + d.modifiedAt + ":0";
         ThumbnailLoader.loadPage(file, 0, key, h.thumb);
-        h.card.setOnClickListener(v -> listener.onOpen(d));
-        h.more.setOnClickListener(v -> listener.onMenu(d, v));
-        h.favorite.setOnClickListener(v -> listener.onFavorite(d));
+        h.card.setOnClickListener(v -> {
+            Document current = itemAt(h);
+            if (current != null) listener.onOpen(current);
+        });
+        h.more.setOnClickListener(v -> {
+            Document current = itemAt(h);
+            if (current != null) listener.onMenu(current, v);
+        });
+        h.favorite.setOnClickListener(v -> {
+            Document current = itemAt(h);
+            if (current != null) listener.onFavorite(current);
+        });
+    }
+
+    private Document itemAt(DocHolder holder) {
+        int position = holder.getBindingAdapterPosition();
+        if (position == RecyclerView.NO_POSITION || position >= items.size()) return null;
+        return items.get(position);
     }
 
     @Override

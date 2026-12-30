@@ -62,7 +62,7 @@ PDF OP is a complete desktop app for working with PDFs. It opens in its own nati
 
 ### Customize
 - **Customize & Settings** tabs: Appearance, Layout & defaults, Accessibility, Read aloud, and Shortcuts.
-- Themes (Light, Dark, System, Sepia, Midnight, Ocean, Anime), eight accent-color presets or a custom color, interface scale (85%–125%), compact/larger text, high contrast, hide tool labels/status bar, and page background options.
+- Themes (Light, Dark, System, Sepia, Sakura, Midnight, Ocean, Nord, Forest, Ember, Royal, Anime), eight accent-color presets or a custom color, animated theme effects toggle, interface scale (85%–125%), compact/larger text, high contrast, hide tool labels/status bar, and page background options.
 - Defaults for new documents (layout, zoom, startup sidebar, highlight color, translation language, author name), all saved on this computer with a reset-to-defaults option.
 
 ## Run from source

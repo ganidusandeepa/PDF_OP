@@ -29,7 +29,7 @@
     fillMode: false,
     protection: null,
     author: 'You',
-    settings: { highContrast: false, largeUI: false, compact: false, theme: 'light', accent: '#2563eb', uiScale: 100, viewerBg: 'default', hideToolLabels: false, hideStatusBar: false, hideProps: false, hideSidebar: false, defaultLayout: 'continuous', defaultFit: 'width', defaultPanel: 'thumbs', highlightColor: '#ffe066', translateTo: 'en', raRate: 1, raVoice: '' },
+    settings: { highContrast: false, largeUI: false, compact: false, theme: 'light', themeAnimations: true, accent: '#2563eb', uiScale: 100, viewerBg: 'default', hideToolLabels: false, hideStatusBar: false, hideProps: false, hideSidebar: false, defaultLayout: 'continuous', defaultFit: 'width', defaultPanel: 'thumbs', highlightColor: '#ffe066', translateTo: 'en', raRate: 1, raVoice: '' },
     serverOnline: false,
   };
 

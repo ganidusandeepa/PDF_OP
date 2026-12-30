@@ -575,14 +575,14 @@
     if (t === 'system') {
       try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
     }
-    return (t === 'dark' || t === 'midnight' || t === 'ocean' || t === 'anime') ? 'dark' : 'light';
+    return (t === 'dark' || t === 'midnight' || t === 'ocean' || t === 'anime' || t === 'forest' || t === 'ember' || t === 'nord' || t === 'royal') ? 'dark' : 'light';
   }
 
   function applyTheme() {
     const t = state.settings.theme || 'light';
     const dark = effectiveTheme() === 'dark';
     document.body.classList.toggle('dark', dark);
-    ['sepia', 'midnight', 'ocean', 'anime'].forEach((n) => document.body.classList.toggle('theme-' + n, t === n));
+    ['sepia', 'sakura', 'midnight', 'ocean', 'nord', 'forest', 'ember', 'royal', 'anime'].forEach((n) => document.body.classList.toggle('theme-' + n, t === n));
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
     const btn = document.getElementById('btn-theme');
     if (btn) {
@@ -607,6 +607,7 @@
     document.body.classList.toggle('hc', !!state.settings.highContrast);
     document.body.classList.toggle('large', !!state.settings.largeUI);
     document.body.classList.toggle('compact', !!state.settings.compact && !state.settings.largeUI);
+    document.body.classList.toggle('theme-animations', state.settings.themeAnimations !== false);
     document.body.classList.toggle('no-tool-labels', !!state.settings.hideToolLabels);
     document.body.classList.toggle('no-statusbar', !!state.settings.hideStatusBar);
     const prevNoProps = document.body.classList.contains('no-props');
@@ -683,7 +684,7 @@
     /* --- Appearance --- */
     const appearance = el('div');
     const themeSeg = el('div', { class: 'seg wrap' });
-    [['light', 'Light'], ['dark', 'Dark'], ['system', 'System'], ['sepia', 'Sepia'], ['midnight', 'Midnight'], ['ocean', 'Ocean'], ['anime', 'Anime']].forEach(([val, label]) => {
+    [['light', 'Light'], ['dark', 'Dark'], ['system', 'System'], ['sepia', 'Sepia'], ['sakura', 'Sakura'], ['midnight', 'Midnight'], ['ocean', 'Ocean'], ['nord', 'Nord'], ['forest', 'Forest'], ['ember', 'Ember'], ['royal', 'Royal'], ['anime', 'Anime']].forEach(([val, label]) => {
       const b = el('button', { text: label, class: (state.settings.theme || 'light') === val ? 'active' : '', onclick: () => {
         state.settings.theme = val;
         applySettings();
@@ -722,6 +723,8 @@
       bgSeg.appendChild(b);
     });
 
+    const animChk = check('Animated theme effects (transitions and subtle motion)', state.settings.themeAnimations !== false);
+    animChk.input.addEventListener('change', () => { state.settings.themeAnimations = animChk.input.checked; applySettings(); });
     const labelsChk = check('Hide tool labels (icons only)', state.settings.hideToolLabels);
     labelsChk.input.addEventListener('change', () => { state.settings.hideToolLabels = labelsChk.input.checked; applySettings(); });
     const statusChk = check('Hide the status bar', state.settings.hideStatusBar);
@@ -732,11 +735,11 @@
     sideChk.input.addEventListener('change', () => { state.settings.hideSidebar = sideChk.input.checked; applySettings(); });
 
     appearance.append(
-      field('Theme', themeSeg, 'Light, Dark, System (follows Windows), a color palette, or the Anime theme.'),
+      field('Theme', themeSeg, 'Light, Dark, System (follows Windows), or a color theme.'),
       field('Accent color', swatchRow),
       field('Interface scale', el('div', { class: 'field-row' }, [scaleInp, scaleVal]), 'Scales the whole interface from 85% to 125%.'),
       field('Page background', bgSeg, 'Background behind the PDF pages.'),
-      labelsChk.el, statusChk.el, propsChk.el, sideChk.el,
+      animChk.el, labelsChk.el, statusChk.el, propsChk.el, sideChk.el,
     );
     t.addPane('appearance', appearance);
 
@@ -797,7 +800,7 @@
     lg.input.addEventListener('change', () => { state.settings.largeUI = lg.input.checked; applySettings(); });
     cp.input.addEventListener('change', () => { state.settings.compact = cp.input.checked; applySettings(); });
     const resetBtn = el('button', { class: 'btn sm', onclick: () => {
-      Object.assign(state.settings, { highContrast: false, largeUI: false, compact: false, theme: 'light', accent: '#2563eb', uiScale: 100, viewerBg: 'default', hideToolLabels: false, hideStatusBar: false, hideProps: false, hideSidebar: false, defaultLayout: 'continuous', defaultFit: 'width', defaultPanel: 'thumbs', highlightColor: '#ffe066', translateTo: 'en' });
+      Object.assign(state.settings, { highContrast: false, largeUI: false, compact: false, theme: 'light', themeAnimations: true, accent: '#2563eb', uiScale: 100, viewerBg: 'default', hideToolLabels: false, hideStatusBar: false, hideProps: false, hideSidebar: false, defaultLayout: 'continuous', defaultFit: 'width', defaultPanel: 'thumbs', highlightColor: '#ffe066', translateTo: 'en' });
       applySettings();
       modal.close();
       openAccessibility();

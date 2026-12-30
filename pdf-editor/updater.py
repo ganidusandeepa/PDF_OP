@@ -8,16 +8,120 @@ import urllib.parse
 UPDATE_REPO = "ganidusandeepa/PDF_OP"
 UPDATE_CHANNEL = "continuous"
 UPDATE_BASE_URL = f"https://github.com/{UPDATE_REPO}/releases/download/{UPDATE_CHANNEL}"
+RELEASE_API_URL = f"https://api.github.com/repos/{UPDATE_REPO}/releases/tags/{UPDATE_CHANNEL}"
 DEFAULT_VERSION = "1.3.0"
 MAX_NOTES = 4000
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 
 
+PRIMARY_ASSETS = {
+    "windows": "PDF-OP-Setup.exe",
+    "linux": "PDF-OP-Linux-x86_64.tar.gz",
+    "android": "PDF-OP-Android.apk",
+}
+ALT_ASSETS = {"windows": "PDF-OP.exe"}
+
+
+def release_url():
+    return RELEASE_API_URL
+
+
 def manifest_url(platform):
-    if platform not in ("windows", "linux", "android"):
+    if platform not in PRIMARY_ASSETS:
         raise ValueError("invalid platform")
     return f"{UPDATE_BASE_URL}/update-{platform}.json"
+
+
+def _release_metadata(body):
+    meta = {}
+    for line in str(body or "").splitlines():
+        m = re.match(r"^\s*(Version|Build|Android-VersionCode|Commit|Published)\s*:\s*(.+?)\s*$", line)
+        if m:
+            meta[m.group(1).lower()] = m.group(2)
+    return meta
+
+
+def _release_asset(assets, name):
+    for asset in assets:
+        if isinstance(asset, dict) and asset.get("name") == name:
+            return asset
+    return None
+
+
+def _asset_sha256(asset):
+    digest = asset.get("digest")
+    if isinstance(digest, str) and digest.lower().startswith("sha256:"):
+        sha = digest.split(":", 1)[1].strip().lower()
+        if _SHA256_RE.fullmatch(sha):
+            return sha
+    raise ValueError(f"release asset {asset.get('name')!r} is missing a SHA-256 digest")
+
+
+def parse_release(raw, platform):
+    """Turn a GitHub release API response into a validated update manifest."""
+    if platform not in PRIMARY_ASSETS:
+        raise ValueError("invalid platform")
+    if not isinstance(raw, dict):
+        raise ValueError("GitHub release response is not an object")
+    if raw.get("draft"):
+        raise ValueError("GitHub release is a draft")
+    meta = _release_metadata(raw.get("body"))
+    version = (meta.get("version") or "").strip()
+    if not version:
+        raise ValueError("release notes are missing Version")
+    try:
+        base_build = int(meta.get("build", ""))
+    except (TypeError, ValueError):
+        raise ValueError("release notes are missing Build")
+    if platform == "android":
+        try:
+            build = int(meta.get("android-versioncode", ""))
+        except (TypeError, ValueError):
+            build = base_build + 1000
+    else:
+        build = base_build
+    commit = (meta.get("commit") or "")[:64]
+    published = (meta.get("published") or raw.get("published_at") or "")[:64]
+    assets = raw.get("assets")
+    if not isinstance(assets, list):
+        raise ValueError("GitHub release has no assets")
+    primary_name = PRIMARY_ASSETS[platform]
+    primary = _release_asset(assets, primary_name)
+    if primary is None:
+        raise ValueError(f"release is missing {primary_name}")
+    manifest = {
+        "platform": platform,
+        "version": version[:40],
+        "build": build,
+        "commit": commit,
+        "publishedAt": published,
+        "notes": f"PDF OP {version} (build {build}) from commit {commit}.",
+        "downloadUrl": primary.get("browser_download_url"),
+        "sha256": _asset_sha256(primary),
+        "size": max(0, int(primary.get("size") or 0)),
+        "fileName": primary_name,
+    }
+    if platform == "linux":
+        alt = next((a for a in assets if isinstance(a, dict)
+                    and isinstance(a.get("name"), str)
+                    and a["name"].lower().endswith(".deb")), None)
+    elif platform in ALT_ASSETS:
+        alt = _release_asset(assets, ALT_ASSETS[platform])
+    else:
+        alt = None
+    if alt is not None:
+        manifest.update({
+            "altDownloadUrl": alt.get("browser_download_url"),
+            "altSha256": _asset_sha256(alt),
+            "altSize": max(0, int(alt.get("size") or 0)),
+            "altFileName": _safe_name(alt.get("name")),
+        })
+    return validate_manifest(manifest, platform)
+
+
+def evaluate_release(raw_release, local_info, platform):
+    return evaluate(parse_release(raw_release, platform), local_info, platform)
 
 
 def load_build_info(root=None):

@@ -296,11 +296,11 @@ def _validate_public_url(url):
 _SAFE_OPENER = urllib.request.build_opener(_SafeRedirectHandler())
 
 
-def _fetch(url, timeout=12, limit=6 * 1024 * 1024, ua=None):
+def _fetch(url, timeout=12, limit=6 * 1024 * 1024, ua=None, accept=None):
     _validate_public_url(url)
     req = urllib.request.Request(url, headers={
         "User-Agent": ua or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
-        "Accept": "*/*",
+        "Accept": accept or "*/*",
     })
     with _SAFE_OPENER.open(req, timeout=timeout) as r:
         # Redirects have already been checked by _SafeRedirectHandler.
@@ -339,12 +339,13 @@ def update_installed():
 def update_check():
     platform = update_platform()
     local = updater.load_build_info(ROOT)
-    data, _ = _fetch(updater.manifest_url(platform), timeout=15, limit=1024 * 1024)
+    data, _ = _fetch(updater.release_url(), timeout=15, limit=1024 * 1024,
+                     ua="PDF-OP-Updater/1.0", accept="application/vnd.github+json")
     try:
         raw = json.loads(data.decode("utf-8"))
     except Exception as e:
-        raise ValueError(f"invalid update manifest: {e}") from e
-    result = updater.evaluate(raw, local, platform)
+        raise ValueError(f"invalid GitHub release response: {e}") from e
+    result = updater.evaluate_release(raw, local, platform)
     result["installed"] = update_installed()
     return result
 

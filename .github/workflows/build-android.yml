@@ -75,14 +75,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
 
-      - name: Generate Android update manifest
+      - name: Generate release notes
         run: |
           set -euo pipefail
-          python3 scripts/update_manifest.py manifest \
-            --platform android \
+          python3 scripts/update_manifest.py release-notes \
             --build-info pdf-editor/build_info.json \
-            --primary pdf-editor/dist/PDF-OP-Android.apk \
-            --out pdf-editor/dist/update-android.json
+            --out pdf-editor/dist/release-notes.md
 
       - name: Upload Android package
         if: always()
@@ -92,7 +90,6 @@ jobs:
           if-no-files-found: warn
           path: |
             pdf-editor/dist/PDF-OP-Android.apk
-            pdf-editor/dist/update-android.json
 
       - name: Publish continuous update release
         env:
@@ -104,12 +101,12 @@ jobs:
             if ! gh release view "$TAG" >/dev/null 2>&1; then
               gh release create "$TAG" \
                 --title "PDF OP continuous builds" \
-                --notes "Latest PDF OP builds published automatically from pushes to main. Installed apps check this release for updates." || true
+                --notes-file pdf-editor/dist/release-notes.md || true
             fi
             if gh release upload "$TAG" \
               pdf-editor/dist/PDF-OP-Android.apk \
-              pdf-editor/dist/update-android.json \
               --clobber; then
+              gh release edit "$TAG" --notes-file pdf-editor/dist/release-notes.md
               exit 0
             fi
             sleep 5
@@ -124,4 +121,3 @@ jobs:
           generate_release_notes: true
           files: |
             pdf-editor/dist/PDF-OP-Android.apk
-            pdf-editor/dist/update-android.json

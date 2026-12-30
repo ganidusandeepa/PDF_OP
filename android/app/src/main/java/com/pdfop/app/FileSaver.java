@@ -1,4 +1,4 @@
-package com.pdfstudio.app;
+package com.pdfop.app;
 
 import android.content.ContentValues;
 import android.content.Context;

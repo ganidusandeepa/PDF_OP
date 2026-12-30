@@ -10,6 +10,7 @@ import server
 import updater
 
 SHA = "a" * 64
+ALT_SHA = "b" * 64
 BASE = "https://github.com/ganidusandeepa/PDF_OP/releases/download/continuous"
 
 
@@ -30,8 +31,53 @@ def manifest(platform="windows", **overrides):
     return data
 
 
+def release_asset(name, size=1234, sha=SHA):
+    return {
+        "name": name,
+        "size": size,
+        "digest": f"sha256:{sha}",
+        "browser_download_url": f"{BASE}/{name}",
+    }
+
+
+def release(platform="windows", build=42, version="1.3.0", commit="abc123", assets=None, body=None):
+    if body is None:
+        body = (
+            "Latest PDF OP builds published automatically from pushes to main.\n\n"
+            f"Version: {version}\n"
+            f"Build: {build}\n"
+            f"Android-VersionCode: {build + 1000}\n"
+            f"Commit: {commit}\n"
+            "Published: 2026-01-01T00:00:00Z\n"
+        )
+    if assets is None:
+        if platform == "windows":
+            assets = [
+                release_asset("PDF-OP-Setup.exe", 1234, SHA),
+                release_asset("PDF-OP.exe", 4321, ALT_SHA),
+            ]
+        elif platform == "linux":
+            assets = [
+                release_asset("PDF-OP-Linux-x86_64.tar.gz", 1234, SHA),
+                release_asset("pdf-op_1.3.0_amd64.deb", 4321, ALT_SHA),
+            ]
+        else:
+            assets = [release_asset("PDF-OP-Android.apk", 1234, SHA)]
+    return {
+        "tag_name": "continuous",
+        "draft": False,
+        "published_at": "2026-01-01T00:00:00Z",
+        "body": body,
+        "assets": assets,
+    }
+
+
 class UpdaterUnitTests(unittest.TestCase):
-    def test_manifest_urls(self):
+    def test_release_and_manifest_urls(self):
+        self.assertEqual(
+            updater.release_url(),
+            "https://api.github.com/repos/ganidusandeepa/PDF_OP/releases/tags/continuous",
+        )
         self.assertEqual(
             updater.manifest_url("windows"),
             f"{BASE}/update-windows.json",
@@ -46,6 +92,41 @@ class UpdaterUnitTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             updater.manifest_url("macos")
+
+    def test_parse_release_windows_uses_digest_and_alt_asset(self):
+        out = updater.parse_release(release("windows", build=42), "windows")
+        self.assertEqual(out["version"], "1.3.0")
+        self.assertEqual(out["build"], 42)
+        self.assertEqual(out["sha256"], SHA)
+        self.assertEqual(out["fileName"], "PDF-OP-Setup.exe")
+        self.assertEqual(out["altFileName"], "PDF-OP.exe")
+        self.assertEqual(out["altSha256"], ALT_SHA)
+        self.assertEqual(out["altSize"], 4321)
+
+    def test_parse_release_linux_and_android(self):
+        linux = updater.parse_release(release("linux", build=42), "linux")
+        self.assertEqual(linux["fileName"], "PDF-OP-Linux-x86_64.tar.gz")
+        self.assertEqual(linux["altFileName"], "pdf-op_1.3.0_amd64.deb")
+        self.assertEqual(linux["altSha256"], ALT_SHA)
+        android = updater.parse_release(release("android", build=42), "android")
+        self.assertEqual(android["fileName"], "PDF-OP-Android.apk")
+        self.assertEqual(android["build"], 1042)
+        self.assertEqual(android["sha256"], SHA)
+
+    def test_parse_release_rejects_missing_metadata_or_digest(self):
+        bad_cases = [
+            release(body="no metadata here"),
+            release(body="Version: 1.3.0\nBuild: 42\nCommit: abc\n", assets=[
+                {"name": "PDF-OP-Setup.exe", "size": 1, "browser_download_url": f"{BASE}/PDF-OP-Setup.exe"}
+            ]),
+            release(assets=[]),
+            dict(release(), draft=True),
+        ]
+        for raw in bad_cases:
+            with self.assertRaises(ValueError, msg=json.dumps(raw)):
+                updater.parse_release(raw, "windows")
+        with self.assertRaises(ValueError):
+            updater.parse_release(release("windows"), "linux")
 
     def test_validate_manifest_accepts_valid_and_alt_asset(self):
         raw = manifest(
@@ -148,18 +229,14 @@ class UpdateEndpointTests(unittest.TestCase):
         parsed = json.loads(payload.decode("utf-8")) if "application/json" in ctype and payload else None
         return res, parsed
 
-    def test_update_check_reports_available_from_manifest(self):
-        raw = manifest(platform=server.update_platform(), build=99999).copy()
-        name = "PDF-OP-Setup.exe" if os.name == "nt" else "PDF-OP-Linux-x86_64.tar.gz"
-        raw.update({
-            "downloadUrl": f"{BASE}/{name}",
-            "fileName": name,
-            "sha256": hashlib.sha256(b"x").hexdigest(),
-        })
+    def test_update_check_reports_available_from_github_release(self):
+        platform = server.update_platform()
+        raw = release(platform, build=99999)
+        raw["assets"][0]["digest"] = "sha256:" + hashlib.sha256(b"x").hexdigest()
         calls = []
 
-        def fake_fetch(url, timeout=12, limit=6 * 1024 * 1024, ua=None):
-            calls.append(url)
+        def fake_fetch(url, timeout=12, limit=6 * 1024 * 1024, ua=None, accept=None):
+            calls.append((url, accept))
             return json.dumps(raw).encode("utf-8"), "application/json"
 
         server._fetch = fake_fetch
@@ -167,9 +244,10 @@ class UpdateEndpointTests(unittest.TestCase):
         self.assertEqual(res.status, 200)
         self.assertTrue(data["available"])
         self.assertEqual(data["latest"]["build"], 99999)
-        self.assertEqual(calls[0], updater.manifest_url(server.update_platform()))
+        self.assertEqual(calls[0][0], updater.release_url())
+        self.assertEqual(calls[0][1], "application/vnd.github+json")
 
-    def test_update_check_surfaces_manifest_errors(self):
+    def test_update_check_surfaces_release_errors(self):
         server._fetch = lambda *a, **k: (b"not json", "text/plain")
         res, data = self.request("GET", "/api/update/check")
         self.assertEqual(res.status, 502)

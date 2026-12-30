@@ -39,17 +39,12 @@ jobs:
         working-directory: pdf-editor
         run: bash build_linux.sh
 
-      - name: Generate Linux update manifest
+      - name: Generate release notes
         run: |
           set -euo pipefail
-          TARBALL=$(ls pdf-editor/dist/PDF-OP-Linux-*.tar.gz | head -n 1)
-          DEB=$(ls pdf-editor/dist/pdf-op_*_amd64.deb | head -n 1)
-          python3 scripts/update_manifest.py manifest \
-            --platform linux \
+          python3 scripts/update_manifest.py release-notes \
             --build-info pdf-editor/build_info.json \
-            --primary "$TARBALL" \
-            --alt "$DEB" \
-            --out pdf-editor/dist/update-linux.json
+            --out pdf-editor/dist/release-notes.md
 
       - name: Smoke test bundled server (headless)
         working-directory: pdf-editor
@@ -105,7 +100,6 @@ jobs:
           path: |
             pdf-editor/dist/PDF-OP-Linux-*.tar.gz
             pdf-editor/dist/pdf-op_*_amd64.deb
-            pdf-editor/dist/update-linux.json
 
       - name: Publish continuous update release
         env:
@@ -119,13 +113,13 @@ jobs:
             if ! gh release view "$TAG" >/dev/null 2>&1; then
               gh release create "$TAG" \
                 --title "PDF OP continuous builds" \
-                --notes "Latest PDF OP builds published automatically from pushes to main. Installed apps check this release for updates." || true
+                --notes-file pdf-editor/dist/release-notes.md || true
             fi
             if gh release upload "$TAG" \
               "$TARBALL" \
               "$DEB" \
-              pdf-editor/dist/update-linux.json \
               --clobber; then
+              gh release edit "$TAG" --notes-file pdf-editor/dist/release-notes.md
               exit 0
             fi
             sleep 5
@@ -141,4 +135,3 @@ jobs:
           files: |
             pdf-editor/dist/PDF-OP-Linux-*.tar.gz
             pdf-editor/dist/pdf-op_*_amd64.deb
-            pdf-editor/dist/update-linux.json

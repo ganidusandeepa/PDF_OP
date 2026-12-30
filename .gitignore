@@ -8,3 +8,9 @@ build/
 __pycache__/
 *.pyc
 pdf-editor/build_info.json
+
+# Android build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

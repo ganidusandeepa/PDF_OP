@@ -2,9 +2,10 @@
 """Build metadata and GitHub release update manifest helper for PDF OP.
 
 Subcommands:
-  build-info  Write build_info.json (version, monotonic build number, commit).
-  manifest    Write update-<platform>.json describing release assets and hashes.
-  version     Print the version from version_app.txt.
+  build-info     Write build_info.json (version, monotonic build number, commit).
+  release-notes  Write the continuous release notes with build metadata.
+  manifest       Write update-<platform>.json describing release assets and hashes.
+  version        Print the version from version_app.txt.
 """
 
 import argparse
@@ -134,6 +135,30 @@ def cmd_manifest(args):
     print(json.dumps(manifest, indent=2))
 
 
+def cmd_release_notes(args):
+    with open(args.build_info, "r", encoding="utf-8") as f:
+        info = json.load(f)
+    build = int(info["build"])
+    version = info["version"]
+    commit = info.get("commit", "")
+    published = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    lines = [
+        "Latest PDF OP builds published automatically from pushes to main. Installed apps check this release for updates.",
+        "",
+        f"Version: {version}",
+        f"Build: {build}",
+        f"Android-VersionCode: {build + 1000}",
+        f"Commit: {commit}",
+        f"Published: {published}",
+        "",
+    ]
+    out = os.path.abspath(args.out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print(f"wrote release notes to {out}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -146,6 +171,11 @@ def main():
     p.add_argument("--version", default=None)
     p.add_argument("--build", type=int, default=None)
     p.set_defaults(func=cmd_build_info)
+
+    p = sub.add_parser("release-notes")
+    p.add_argument("--build-info", default=os.path.join(ROOT, "pdf-editor", "build_info.json"))
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=cmd_release_notes)
 
     p = sub.add_parser("manifest")
     p.add_argument("--platform", required=True, choices=["windows", "linux", "android"])

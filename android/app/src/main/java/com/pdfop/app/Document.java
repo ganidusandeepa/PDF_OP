@@ -1,4 +1,4 @@
-package com.pdfstudio.app;
+package com.pdfop.app;
 
 import org.json.JSONException;
 import org.json.JSONObject;

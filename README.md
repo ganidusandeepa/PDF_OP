@@ -67,7 +67,7 @@ PDF OP is a complete desktop app for working with PDFs. It opens in its own nati
 
 ## Updates
 
-PDF OP updates from GitHub Releases. Every push to `main` builds Windows, Linux, and Android packages and publishes them together with signed update manifests (`update-windows.json`, `update-linux.json`, `update-android.json`) to the rolling `continuous` release. Tagged releases (`v*`) also publish normal GitHub Releases.
+PDF OP updates from GitHub Releases. Every push to `main` builds Windows, Linux, and Android packages and publishes them to the rolling `continuous` release. Installed apps read the release metadata and asset SHA-256 digests directly from the GitHub Releases API. Tagged releases (`v*`) also publish normal GitHub Releases.
 
 - **Windows / Linux:** open **Customize & Settings → Updates** and click **Check for updates**. PDF OP compares the published build number with the installed build, downloads the package over HTTPS, verifies its SHA-256 checksum, installs it, and restarts. Installed Windows builds run the updated setup silently; portable builds replace the app executable (or folder on Linux) while keeping your `PDFStudio-data` folder; Linux `.deb` installs update through `pkexec dpkg -i`.
 - **Android:** open **Settings → Updates** (or the web editor's Settings → Updates) and tap **Check for updates**. PDF OP downloads the APK to its cache, verifies SHA-256, and opens the Android package installer. Allow "install unknown apps" for PDF OP when prompted.

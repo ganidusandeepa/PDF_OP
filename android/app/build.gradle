@@ -62,11 +62,11 @@ tasks.named("preBuild").configure {
 }
 
 android {
-    namespace "com.pdfstudio.app"
+    namespace "com.pdfop.app"
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.pdfstudio.app"
+        applicationId "com.pdfop.app"
         minSdk 26
         targetSdk 34
         versionCode pdfBuildNumber()

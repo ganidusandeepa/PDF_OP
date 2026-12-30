@@ -1,4 +1,4 @@
-package com.pdfstudio.app;
+package com.pdfop.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -34,10 +35,11 @@ import java.util.concurrent.Executors;
 
 /** Checks GitHub Releases for a newer APK, downloads it, verifies SHA-256 and opens the installer. */
 public final class UpdateManager {
-    public static final String MANIFEST_URL =
-            "https://github.com/ganidusandeepa/PDF_OP/releases/download/continuous/update-android.json";
+    public static final String RELEASE_URL =
+            "https://api.github.com/repos/ganidusandeepa/PDF_OP/releases/tags/continuous";
     private static final String REPO_PREFIX = "/ganidusandeepa/PDF_OP/releases/download/";
-    private static final int MAX_MANIFEST_BYTES = 1024 * 1024;
+    private static final String APK_NAME = "PDF-OP-Android.apk";
+    private static final int MAX_RELEASE_BYTES = 1024 * 1024;
     private static final long MAX_APK_BYTES = 700L * 1024L * 1024L;
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
@@ -49,6 +51,7 @@ public final class UpdateManager {
         public String version = "";
         public int build = 0;
         public String notes = "";
+        public String commit = "";
         public String downloadUrl = "";
         public String sha256 = "";
         public String fileName = "";
@@ -78,26 +81,51 @@ public final class UpdateManager {
             UpdateInfo result = null;
             String error = null;
             try {
-                JSONObject o = new JSONObject(fetchText(MANIFEST_URL, MAX_MANIFEST_BYTES));
-                if (!"android".equals(o.optString("platform"))) {
-                    throw new IOException("Update manifest is for a different platform");
+                JSONObject release = new JSONObject(fetchText(RELEASE_URL, MAX_RELEASE_BYTES));
+                if (release.optBoolean("draft", false)) {
+                    throw new IOException("GitHub release is a draft");
+                }
+                String body = release.optString("body", "");
+                String version = metaValue(body, "Version");
+                int baseBuild = parseMetaInt(body, "Build");
+                int androidBuild = parseMetaInt(body, "Android-VersionCode");
+                int build = androidBuild >= 0 ? androidBuild : (baseBuild >= 0 ? baseBuild + 1000 : -1);
+                String commit = metaValue(body, "Commit");
+                if (version.isEmpty() || build < 0) {
+                    throw new IOException("GitHub release is missing version information");
+                }
+                JSONArray assets = release.optJSONArray("assets");
+                JSONObject apk = null;
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject asset = assets.optJSONObject(i);
+                        if (asset != null && APK_NAME.equals(asset.optString("name"))) {
+                            apk = asset;
+                            break;
+                        }
+                    }
+                }
+                if (apk == null) {
+                    throw new IOException("GitHub release is missing " + APK_NAME);
+                }
+                String digest = apk.optString("digest", "").trim().toLowerCase(Locale.US);
+                if (!digest.startsWith("sha256:")) {
+                    throw new IOException("GitHub release asset is missing a SHA-256 digest");
                 }
                 UpdateInfo info = new UpdateInfo();
-                info.version = o.optString("version").trim();
-                info.build = o.optInt("build", -1);
-                info.notes = o.optString("notes", "");
-                info.downloadUrl = o.optString("downloadUrl", "");
-                info.sha256 = o.optString("sha256", "").toLowerCase(Locale.US);
-                info.fileName = o.optString("fileName", "");
-                info.size = o.optLong("size", 0);
-                if (info.version.isEmpty() || info.build < 0) {
-                    throw new IOException("Update manifest is missing version information");
-                }
+                info.version = version;
+                info.build = build;
+                info.commit = commit;
+                info.notes = "PDF OP " + version + " (build " + build + ") from commit " + commit + ".";
+                info.downloadUrl = apk.optString("browser_download_url", "");
+                info.sha256 = digest.substring("sha256:".length());
+                info.fileName = APK_NAME;
+                info.size = apk.optLong("size", 0);
                 if (!isValidAssetUrl(info.downloadUrl, info.fileName)) {
-                    throw new IOException("Update manifest has an invalid download URL");
+                    throw new IOException("GitHub release has an invalid download URL");
                 }
                 if (!info.sha256.matches("[0-9a-f]{64}")) {
-                    throw new IOException("Update manifest has an invalid checksum");
+                    throw new IOException("GitHub release has an invalid checksum");
                 }
                 long current = currentVersionCode(app);
                 info.available = info.build > current;
@@ -284,7 +312,7 @@ public final class UpdateManager {
             int n;
             while ((n = reader.read(buf)) != -1) {
                 if (sb.length() + n > limit) {
-                    throw new IOException("Update manifest is too large");
+                    throw new IOException("GitHub release response is too large");
                 }
                 sb.append(buf, 0, n);
             }
@@ -292,6 +320,27 @@ public final class UpdateManager {
             conn.disconnect();
         }
         return sb.toString();
+    }
+
+    private static String metaValue(String body, String key) {
+        if (body == null) return "";
+        String prefix = key.toLowerCase(Locale.US) + ":";
+        for (String line : body.split("\\r?\\n")) {
+            String trimmed = line.trim();
+            if (trimmed.toLowerCase(Locale.US).startsWith(prefix)) {
+                return trimmed.substring(prefix.length()).trim();
+            }
+        }
+        return "";
+    }
+
+    private static int parseMetaInt(String body, String key) {
+        try {
+            String value = metaValue(body, key);
+            return value.isEmpty() ? -1 : Integer.parseInt(value);
+        } catch (Exception e) {
+            return -1;
+        }
     }
 
     private static boolean isValidAssetUrl(String url, String fileName) {

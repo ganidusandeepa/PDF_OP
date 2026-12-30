@@ -33,16 +33,13 @@ jobs:
         shell: cmd
         run: build_portable.bat
 
-      - name: Generate Windows update manifest
+      - name: Generate release notes
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/update_manifest.py manifest \
-            --platform windows \
+          python scripts/update_manifest.py release-notes \
             --build-info pdf-editor/build_info.json \
-            --primary pdf-editor/dist/PDF-OP-Setup.exe \
-            --alt pdf-editor/dist/PDF-OP.exe \
-            --out pdf-editor/dist/update-windows.json
+            --out pdf-editor/dist/release-notes.md
 
       - name: Smoke test bundled server (headless)
         working-directory: pdf-editor
@@ -81,7 +78,6 @@ jobs:
           path: |
             pdf-editor/dist/PDF-OP.exe
             pdf-editor/dist/PDF-OP-Setup.exe
-            pdf-editor/dist/update-windows.json
 
       - name: Publish continuous update release
         shell: bash
@@ -94,13 +90,13 @@ jobs:
             if ! gh release view "$TAG" >/dev/null 2>&1; then
               gh release create "$TAG" \
                 --title "PDF OP continuous builds" \
-                --notes "Latest PDF OP builds published automatically from pushes to main. Installed apps check this release for updates." || true
+                --notes-file pdf-editor/dist/release-notes.md || true
             fi
             if gh release upload "$TAG" \
               pdf-editor/dist/PDF-OP-Setup.exe \
               pdf-editor/dist/PDF-OP.exe \
-              pdf-editor/dist/update-windows.json \
               --clobber; then
+              gh release edit "$TAG" --notes-file pdf-editor/dist/release-notes.md
               exit 0
             fi
             sleep 5
@@ -116,4 +112,3 @@ jobs:
           files: |
             pdf-editor/dist/PDF-OP.exe
             pdf-editor/dist/PDF-OP-Setup.exe
-            pdf-editor/dist/update-windows.json

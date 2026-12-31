@@ -9,12 +9,15 @@
     android:focusable="true"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="6dp">
+    android:paddingStart="4dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="8dp">
 
     <FrameLayout
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@drawable/bg_circle">
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:background="@drawable/bg_icon_tile">
 
         <ImageView
             android:id="@+id/tool_icon"
@@ -22,15 +25,16 @@
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
-            app:tint="?attr/pdfInk" />
+            app:tint="?attr/pdfBrand" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/tool_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="7dp"
         android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:maxLines="2"
         android:textColor="?attr/pdfInk"

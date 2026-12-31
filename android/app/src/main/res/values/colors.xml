@@ -2,24 +2,25 @@
 <resources>
     <color name="brand_blue">#2563EB</color>
     <color name="brand_blue_dark">#1D4ED8</color>
-    <color name="brand_blue_soft">#DBEAFE</color>
-    <color name="surface">#F6F8FC</color>
+    <color name="brand_blue_soft">#DCE9FF</color>
+    <color name="surface">#F4F7FB</color>
     <color name="surface_container">#FFFFFF</color>
-    <color name="surface_variant">#EEF2F8</color>
-    <color name="ink">#0F172A</color>
-    <color name="ink_muted">#64748B</color>
-    <color name="divider">#E2E8F0</color>
-    <color name="viewer_bg">#E9EEF5</color>
-    <color name="card_stroke">#E5EAF2</color>
+    <color name="surface_variant">#E9F0F8</color>
+    <color name="ink">#0B1220</color>
+    <color name="ink_muted">#5F6F86</color>
+    <color name="divider">#DFE7F1</color>
+    <color name="viewer_bg">#E8EEF6</color>
+    <color name="card_stroke">#D6E0EC</color>
     <color name="favorite">#F59E0B</color>
     <color name="danger">#DC2626</color>
     <color name="success">#059669</color>
     <color name="white">#FFFFFF</color>
+    <color name="on_brand">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="scrim">#99000000</color>
     <color name="toolbar_scrim">#CC0F172A</color>
     <color name="glass">#B8FFFFFF</color>
-    <color name="glass_strong">#E3FFFFFF</color>
-    <color name="glass_stroke">#240F172A</color>
+    <color name="glass_strong">#F2FFFFFF</color>
+    <color name="glass_stroke">#1F0F172A</color>
     <color name="glass_highlight">#FFFFFFFF</color>
 </resources>

@@ -11,88 +11,95 @@
         android:fitsSystemWindows="true"
         android:orientation="vertical">
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:background="@drawable/bg_glass_bar"
-            android:elevation="4dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp">
+            android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="8dp">
 
-            <ImageButton
-                android:id="@+id/btn_back"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/cancel"
-                android:padding="12dp"
-                android:src="@drawable/ic_arrow_back"
-                app:tint="?attr/pdfInk" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_glass_bar"
+                android:elevation="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp">
 
-            <TextView
-                android:id="@+id/viewer_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="?attr/pdfInk"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cancel"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="?attr/pdfInk" />
 
-            <ImageButton
-                android:id="@+id/btn_search"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/search_in_document"
-                android:padding="12dp"
-                android:src="@drawable/ic_search"
-                app:tint="?attr/pdfInk" />
+                <TextView
+                    android:id="@+id/viewer_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:singleLine="true"
+                    android:textColor="?attr/pdfInk"
+                    android:textSize="17sp" />
 
-            <ImageButton
-                android:id="@+id/btn_pages"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/pages"
-                android:padding="12dp"
-                android:src="@drawable/ic_pages"
-                app:tint="?attr/pdfInk" />
+                <ImageButton
+                    android:id="@+id/btn_search"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/search_in_document"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_search"
+                    app:tint="?attr/pdfInk" />
 
-            <ImageButton
-                android:id="@+id/btn_save"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/save"
-                android:padding="12dp"
-                android:src="@drawable/ic_save"
-                app:tint="?attr/pdfInk" />
+                <ImageButton
+                    android:id="@+id/btn_pages"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/pages"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_pages"
+                    app:tint="?attr/pdfInk" />
 
-            <ImageButton
-                android:id="@+id/btn_share"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/share"
-                android:padding="12dp"
-                android:src="@drawable/ic_share"
-                app:tint="?attr/pdfInk" />
+                <ImageButton
+                    android:id="@+id/btn_save"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/save"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_save"
+                    app:tint="?attr/pdfInk" />
 
-            <ImageButton
-                android:id="@+id/btn_more"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/all_tools"
-                android:padding="12dp"
-                android:src="@drawable/ic_more_vert"
-                app:tint="?attr/pdfInk" />
-        </LinearLayout>
+                <ImageButton
+                    android:id="@+id/btn_share"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/share"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_share"
+                    app:tint="?attr/pdfInk" />
+
+                <ImageButton
+                    android:id="@+id/btn_more"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/all_tools"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_more_vert"
+                    app:tint="?attr/pdfInk" />
+            </LinearLayout>
+        </FrameLayout>
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -109,13 +116,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|center_horizontal"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="16dp"
                 android:background="@drawable/bg_pill"
-                android:elevation="2dp"
-                android:paddingStart="12dp"
-                android:paddingTop="5dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="5dp"
+                android:elevation="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:paddingStart="14dp"
+                android:paddingTop="7dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="7dp"
                 android:textColor="?attr/pdfInk"
                 android:textSize="12sp" />
         </FrameLayout>
@@ -124,7 +132,11 @@
             android:id="@+id/options_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="6dp"
             android:background="@drawable/bg_glass_bar"
+            android:elevation="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="8dp"
@@ -136,6 +148,7 @@
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:overScrollMode="never"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -148,10 +161,15 @@
         </LinearLayout>
 
         <HorizontalScrollView
+            android:id="@+id/tool_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/bg_glass_bar"
-            android:elevation="3dp"
+                android:elevation="6dp"
+            android:overScrollMode="never"
             android:scrollbars="none">
 
             <LinearLayout
@@ -161,9 +179,9 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="6dp"
+                android:paddingTop="4dp"
                 android:paddingEnd="8dp"
-                android:paddingBottom="6dp" />
+                android:paddingBottom="4dp" />
         </HorizontalScrollView>
     </LinearLayout>
 
@@ -181,20 +199,22 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="@drawable/bg_progress_card"
+            android:elevation="16dp"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:padding="26dp">
 
             <ProgressBar
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:indeterminateTint="?attr/pdfBrand" />
 
             <TextView
                 android:id="@+id/viewer_progress_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="@string/loading"
                 android:textColor="?attr/pdfInk"
                 android:textSize="14sp" />

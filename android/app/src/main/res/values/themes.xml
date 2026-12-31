@@ -47,8 +47,13 @@
 
     <style name="Theme.PDFStudio.Viewer" parent="Theme.PDFStudio">
         <item name="android:windowBackground">@color/viewer_bg</item>
-        <item name="android:statusBarColor">@color/surface_container</item>
-        <item name="android:navigationBarColor">@color/surface_container</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="ShapeAppearance.PDFStudio.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
     </style>
 
     <style name="FilterPill">
@@ -58,10 +63,12 @@
         <item name="android:background">@drawable/bg_pill</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:paddingStart">14dp</item>
-        <item name="android:paddingTop">7dp</item>
-        <item name="android:paddingEnd">14dp</item>
-        <item name="android:paddingBottom">7dp</item>
+        <item name="android:foreground">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">9dp</item>
         <item name="android:textColor">?attr/pdfInk</item>
         <item name="android:textSize">13sp</item>
     </style>
@@ -69,11 +76,32 @@
     <style name="SettingsSection">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">20dp</item>
-        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.09</item>
+        <item name="android:textAllCaps">true</item>
         <item name="android:textColor">?attr/pdfInkMuted</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">11sp</item>
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="PageHeading">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:textColor">?attr/pdfInk</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="PageSubtitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:textColor">?attr/pdfInkMuted</item>
+        <item name="android:textSize">14sp</item>
     </style>
 
     <style name="ThemeOverlay.PDFStudio.Sepia" parent="">
@@ -163,11 +191,11 @@
         <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Mint" parent="">
-        <item name="colorPrimary">#059669</item>
+        <item name="colorPrimary">#047857</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryContainer">#D1FAE5</item>
         <item name="colorOnPrimaryContainer">#047857</item>
-        <item name="colorSecondary">#059669</item>
+        <item name="colorSecondary">#047857</item>
         <item name="colorOnSecondary">#FFFFFF</item>
         <item name="colorSecondaryContainer">#D1FAE5</item>
         <item name="colorOnSecondaryContainer">#047857</item>
@@ -194,7 +222,7 @@
         <item name="pdfDivider">#CBEBDD</item>
         <item name="pdfViewerBg">#DDF3E8</item>
         <item name="pdfCardStroke">#C2E6D5</item>
-        <item name="pdfBrand">#059669</item>
+        <item name="pdfBrand">#047857</item>
         <item name="pdfBrandDark">#047857</item>
         <item name="pdfBrandSoft">#D1FAE5</item>
         <item name="pdfFavorite">#F59E0B</item>
@@ -249,11 +277,11 @@
         <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Arctic" parent="">
-        <item name="colorPrimary">#0284C7</item>
+        <item name="colorPrimary">#0369A1</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryContainer">#E0F2FE</item>
         <item name="colorOnPrimaryContainer">#0369A1</item>
-        <item name="colorSecondary">#0284C7</item>
+        <item name="colorSecondary">#0369A1</item>
         <item name="colorOnSecondary">#FFFFFF</item>
         <item name="colorSecondaryContainer">#E0F2FE</item>
         <item name="colorOnSecondaryContainer">#0369A1</item>
@@ -280,7 +308,7 @@
         <item name="pdfDivider">#CDE6F4</item>
         <item name="pdfViewerBg">#DDEFF9</item>
         <item name="pdfCardStroke">#C0DDEC</item>
-        <item name="pdfBrand">#0284C7</item>
+        <item name="pdfBrand">#0369A1</item>
         <item name="pdfBrandDark">#0369A1</item>
         <item name="pdfBrandSoft">#E0F2FE</item>
         <item name="pdfFavorite">#F59E0B</item>
@@ -292,11 +320,11 @@
         <item name="pdfGlassHighlight">#FFFFFFFF</item>
     </style>
     <style name="ThemeOverlay.PDFStudio.Sunset" parent="">
-        <item name="colorPrimary">#EA580C</item>
+        <item name="colorPrimary">#C2410C</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryContainer">#FFEDD5</item>
         <item name="colorOnPrimaryContainer">#C2410C</item>
-        <item name="colorSecondary">#EA580C</item>
+        <item name="colorSecondary">#C2410C</item>
         <item name="colorOnSecondary">#FFFFFF</item>
         <item name="colorSecondaryContainer">#FFEDD5</item>
         <item name="colorOnSecondaryContainer">#C2410C</item>
@@ -323,7 +351,7 @@
         <item name="pdfDivider">#FAD8BF</item>
         <item name="pdfViewerBg">#FCE3D0</item>
         <item name="pdfCardStroke">#F3C7A6</item>
-        <item name="pdfBrand">#EA580C</item>
+        <item name="pdfBrand">#C2410C</item>
         <item name="pdfBrandDark">#C2410C</item>
         <item name="pdfBrandSoft">#FFEDD5</item>
         <item name="pdfFavorite">#D97706</item>
@@ -336,11 +364,11 @@
     </style>
     <style name="ThemeOverlay.PDFStudio.Midnight" parent="">
         <item name="colorPrimary">#818CF8</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">#0B1026</item>
         <item name="colorPrimaryContainer">#1E1B4B</item>
         <item name="colorOnPrimaryContainer">#A5B4FC</item>
         <item name="colorSecondary">#818CF8</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondary">#0B1026</item>
         <item name="colorSecondaryContainer">#1E1B4B</item>
         <item name="colorOnSecondaryContainer">#A5B4FC</item>
         <item name="colorSurface">#05070C</item>
@@ -551,11 +579,11 @@
     </style>
     <style name="ThemeOverlay.PDFStudio.Royal" parent="">
         <item name="colorPrimary">#818CF8</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">#0B1026</item>
         <item name="colorPrimaryContainer">#312E81</item>
         <item name="colorOnPrimaryContainer">#A5B4FC</item>
         <item name="colorSecondary">#818CF8</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondary">#0B1026</item>
         <item name="colorSecondaryContainer">#312E81</item>
         <item name="colorOnSecondaryContainer">#A5B4FC</item>
         <item name="colorSurface">#0A0A1F</item>
@@ -594,11 +622,11 @@
     </style>
     <style name="ThemeOverlay.PDFStudio.Anime" parent="">
         <item name="colorPrimary">#EC4899</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">#2A0A19</item>
         <item name="colorPrimaryContainer">#701A75</item>
         <item name="colorOnPrimaryContainer">#F9A8D4</item>
         <item name="colorSecondary">#EC4899</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondary">#2A0A19</item>
         <item name="colorSecondaryContainer">#701A75</item>
         <item name="colorOnSecondaryContainer">#F9A8D4</item>
         <item name="colorSurface">#140B24</item>

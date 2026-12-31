@@ -161,6 +161,10 @@ public final class ToolsOnboarding {
             View child = group.getChildAt(i);
             if (child instanceof ViewGroup && child.getVisibility() == View.VISIBLE
                     && child.getWidth() > 0 && child.getHeight() > 0) {
+                ViewGroup card = (ViewGroup) child;
+                if (card.getChildCount() > 0 && card.getChildAt(0) instanceof ViewGroup) {
+                    return card.getChildAt(0);
+                }
                 return child;
             }
         }
@@ -220,6 +224,7 @@ public final class ToolsOnboarding {
         int ink = Themes.color(activity, R.attr.pdfInk);
         int muted = Themes.color(activity, R.attr.pdfInkMuted);
         int brand = Themes.color(activity, R.attr.pdfBrand);
+        int onBrand = Themes.color(activity, com.google.android.material.R.attr.colorOnPrimary);
         Card holder = new Card();
 
         LinearLayout card = new LinearLayout(activity);
@@ -278,7 +283,7 @@ public final class ToolsOnboarding {
         actions.addView(skip);
 
         TextView open = makeButton(activity, activity.getString(R.string.onboarding_show_tools),
-                brand, Color.WHITE, 0, true);
+                brand, onBrand, 0, true);
         holder.open = open;
         LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -299,16 +304,18 @@ public final class ToolsOnboarding {
         button.setSingleLine(true);
         button.setClickable(true);
         button.setFocusable(true);
-        button.setTypeface(Typeface.create(Typeface.SANS_SERIF, bold ? Typeface.BOLD : Typeface.NORMAL));
+        button.setTypeface(Typeface.create("sans-serif-medium",
+                bold ? Typeface.BOLD : Typeface.NORMAL));
         int padH = dp(activity, 20);
         int padV = dp(activity, 11);
         button.setPadding(padH, padV, padH, padV);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(dp(activity, 14));
+        bg.setCornerRadius(dp(activity, 22));
         bg.setColor(fill);
         if (stroke != 0) bg.setStroke(dp(activity, 1), stroke);
-        button.setBackground(bg);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33FFFFFF), bg, null));
         return button;
     }
 

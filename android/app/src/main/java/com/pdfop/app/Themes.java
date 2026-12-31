@@ -115,8 +115,10 @@ public final class Themes {
     /** Apply window background and system bar icon colors after setContentView(). */
     public static void applyWindow(Activity activity) {
         boolean dark = isDark(activity);
+        int backgroundAttr = activity instanceof ViewerActivity
+                ? R.attr.pdfViewerBg : R.attr.pdfSurface;
         activity.getWindow().setBackgroundDrawable(new ColorDrawable(
-                color(activity, R.attr.pdfSurface)));
+                color(activity, backgroundAttr)));
         WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView())
                 .setAppearanceLightStatusBars(!dark);
         WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView())

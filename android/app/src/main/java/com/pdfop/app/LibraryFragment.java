@@ -181,6 +181,7 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
         if (pill == null) return;
         pill.setBackgroundResource(selected ? R.drawable.bg_pill_selected : R.drawable.bg_pill);
         pill.setTextColor(Themes.color(requireContext(), selected ? R.attr.pdfBrandDark : R.attr.pdfInk));
+        pill.setElevation(selected ? FormatUtils.dp(requireContext(), 2) : 0f);
     }
 
     private void toggleView() {
@@ -189,6 +190,7 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
         recycler.setLayoutManager(grid
                 ? new GridLayoutManager(requireContext(), 2)
                 : new LinearLayoutManager(requireContext()));
+        recycler.scheduleLayoutAnimation();
         updateViewButton();
     }
 

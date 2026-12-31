@@ -3,6 +3,7 @@ package com.pdfop.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.GradientDrawable;
@@ -15,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -68,15 +68,21 @@ public class SettingsFragment extends Fragment {
         populateThemes();
         updateCustomizeHeader();
 
-        view.findViewById(R.id.row_default_app).setOnClickListener(v -> {
+        View defaultAppRow = view.findViewById(R.id.row_default_app);
+        defaultAppRow.setClipToOutline(true);
+        defaultAppRow.setOnClickListener(v -> {
             if (getActivity() != null) ToolLauncher.openDefaultAppSettings(getActivity());
         });
 
-        view.findViewById(R.id.row_check_updates).setOnClickListener(v -> {
+        View updatesRow = view.findViewById(R.id.row_check_updates);
+        updatesRow.setClipToOutline(true);
+        updatesRow.setOnClickListener(v -> {
             if (getActivity() != null) UpdateManager.checkAndPrompt(getActivity());
         });
 
-        view.findViewById(R.id.btn_clear_library).setOnClickListener(v -> {
+        View clearButton = view.findViewById(R.id.btn_clear_library);
+        clearButton.setClipToOutline(true);
+        clearButton.setOnClickListener(v -> {
             new AlertDialog.Builder(requireContext())
                     .setTitle(R.string.clear_library)
                     .setMessage(R.string.clear_library_confirm)
@@ -163,15 +169,19 @@ public class SettingsFragment extends Fragment {
         themeGroup.removeAllViews();
         String current = Themes.currentKey(requireContext());
         int ink = Themes.color(requireContext(), R.attr.pdfInk);
+        int brand = Themes.color(requireContext(), R.attr.pdfBrand);
+        int brandDark = Themes.color(requireContext(), R.attr.pdfBrandDark);
         int size = FormatUtils.dp(requireContext(), 20);
-        int padH = FormatUtils.dp(requireContext(), 10);
-        int padV = FormatUtils.dp(requireContext(), 8);
+        int padH = FormatUtils.dp(requireContext(), 12);
+        int padV = FormatUtils.dp(requireContext(), 10);
+        int checkSize = FormatUtils.dp(requireContext(), 22);
         for (Themes.Option option : Themes.all()) {
+            boolean selected = option.key.equals(current);
             LinearLayout row = new LinearLayout(requireContext());
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(padH, padV, padH, padV);
-            row.setBackgroundResource(android.R.drawable.list_selector_background);
+            row.setBackgroundResource(selected ? R.drawable.bg_row_selected : R.drawable.bg_row_item);
             row.setClickable(true);
             row.setFocusable(true);
 
@@ -188,16 +198,20 @@ public class SettingsFragment extends Fragment {
 
             TextView label = new TextView(requireContext());
             label.setText(option.labelRes);
-            label.setTextColor(ink);
+            label.setTextColor(selected ? brandDark : ink);
             label.setTextSize(15f);
+            if (selected) {
+                label.setTypeface(android.graphics.Typeface.create(
+                        "sans-serif-medium", android.graphics.Typeface.NORMAL));
+            }
             row.addView(label, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            RadioButton radio = new RadioButton(requireContext());
-            radio.setClickable(false);
-            radio.setFocusable(false);
-            radio.setChecked(option.key.equals(current));
-            row.addView(radio);
+            ImageView check = new ImageView(requireContext());
+            check.setImageResource(R.drawable.ic_check);
+            check.setImageTintList(ColorStateList.valueOf(brand));
+            check.setAlpha(selected ? 1f : 0f);
+            row.addView(check, new LinearLayout.LayoutParams(checkSize, checkSize));
 
             row.setOnClickListener(v -> applyThemeOption(option));
             themeGroup.addView(row);

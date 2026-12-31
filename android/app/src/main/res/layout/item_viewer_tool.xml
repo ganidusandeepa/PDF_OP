@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="64dp"
+    android:layout_width="60dp"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="4dp"
+    android:layout_marginEnd="2dp"
     android:background="?attr/selectableItemBackgroundBorderless"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center"
     android:orientation="vertical"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
 
     <ImageView
         android:id="@+id/tool_icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="23dp"
+        android:layout_height="23dp"
         android:contentDescription="@null"
         app:tint="?attr/pdfInk" />
 
@@ -23,7 +23,8 @@
         android:id="@+id/tool_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="4dp"
+        android:fontFamily="sans-serif-medium"
         android:singleLine="true"
         android:textColor="?attr/pdfInk"
         android:textSize="11sp" />

@@ -205,6 +205,8 @@ public class ViewerActivity extends AppCompatActivity {
         optionsBar = findViewById(R.id.options_bar);
         optionsContent = findViewById(R.id.options_content);
         toolBar = findViewById(R.id.tool_bar);
+        View toolScroll = findViewById(R.id.tool_scroll);
+        if (toolScroll != null) toolScroll.setClipToOutline(true);
         canvas = findViewById(R.id.pdf_canvas);
         updateTitle();
 

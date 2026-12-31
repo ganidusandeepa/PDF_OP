@@ -29,16 +29,32 @@ public class ToolsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         LinearLayout container = view.findViewById(R.id.tools_container);
         LayoutInflater inflater = LayoutInflater.from(requireContext());
+        int cardPad = FormatUtils.dp(requireContext(), 8);
+        int headerTop = FormatUtils.dp(requireContext(), 22);
+        int headerBottom = FormatUtils.dp(requireContext(), 10);
+        int sectionGap = FormatUtils.dp(requireContext(), 4);
+
         for (ToolLauncher.Section section : ToolLauncher.sections()) {
             TextView header = new TextView(requireContext());
             header.setText(section.titleRes);
-            header.setTextSize(14);
-            header.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+            header.setTextSize(11);
+            header.setAllCaps(true);
+            header.setLetterSpacing(0.09f);
+            header.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             header.setTextColor(Themes.color(requireContext(), R.attr.pdfInkMuted));
-            int top = FormatUtils.dp(requireContext(), 18);
-            int bottom = FormatUtils.dp(requireContext(), 4);
-            header.setPadding(0, top, 0, bottom);
+            header.setPadding(FormatUtils.dp(requireContext(), 2), headerTop,
+                    FormatUtils.dp(requireContext(), 2), headerBottom);
             container.addView(header);
+
+            LinearLayout card = new LinearLayout(requireContext());
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackgroundResource(R.drawable.bg_card);
+            card.setElevation(FormatUtils.dp(requireContext(), 1));
+            card.setPadding(cardPad, cardPad, cardPad, cardPad);
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cardLp.bottomMargin = sectionGap;
+            container.addView(card, cardLp);
 
             LinearLayout row = null;
             List<ToolLauncher.Tool> tools = section.tools;
@@ -47,8 +63,9 @@ public class ToolsFragment extends Fragment {
                     row = new LinearLayout(requireContext());
                     row.setOrientation(LinearLayout.HORIZONTAL);
                     row.setLayoutParams(new LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-                    container.addView(row);
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT));
+                    card.addView(row);
                 }
                 ToolLauncher.Tool tool = tools.get(i);
                 View item = inflater.inflate(R.layout.item_tool, row, false);

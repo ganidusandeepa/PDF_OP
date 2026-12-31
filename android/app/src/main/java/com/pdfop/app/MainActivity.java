@@ -71,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         Themes.applyWindow(this);
         bottomNav = findViewById(R.id.bottom_nav);
+        bottomNav.setClipToOutline(true);
         progressOverlay = findViewById(R.id.progress_overlay);
         progressText = findViewById(R.id.progress_text);
 

@@ -1,8 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="315"
-        android:startColor="?attr/pdfSurface"
-        android:centerColor="?attr/pdfSurface"
-        android:endColor="?attr/pdfSurfaceVariant" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/pdfSurface" />
+        </shape>
+    </item>
+    <item
+        android:width="360dp"
+        android:height="360dp"
+        android:gravity="top|end">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="180dp"
+                android:startColor="?attr/pdfBrandSoft"
+                android:centerColor="?attr/pdfBrandSoft"
+                android:endColor="?attr/pdfSurface" />
+        </shape>
+    </item>
+    <item
+        android:width="320dp"
+        android:height="320dp"
+        android:gravity="bottom|start">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="160dp"
+                android:startColor="?attr/pdfSurfaceVariant"
+                android:centerColor="?attr/pdfSurfaceVariant"
+                android:endColor="?attr/pdfSurface" />
+        </shape>
+    </item>
+</layer-list>

@@ -3,19 +3,24 @@ package com.pdfop.app;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -216,8 +221,32 @@ public final class UpdateManager {
         return spin;
     }
 
-    private static AlertDialog showUpdateDialog(Activity activity, int titleRes, int statusRes,
-                                                boolean indeterminate, ObjectAnimator[] spinOut) {
+    private static Dialog createCardDialog(Activity activity, View view) {
+        Dialog dialog = new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(view);
+        dialog.setCancelable(false);
+        dialog.setCanceledOnTouchOutside(false);
+        return dialog;
+    }
+
+    private static void showCardDialog(Dialog dialog, Activity activity) {
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setDimAmount(0.48f);
+        DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        int margin = Math.round(24 * metrics.density);
+        int maxWidth = Math.round(380 * metrics.density);
+        int width = Math.max(Math.round(240 * metrics.density),
+                Math.min(maxWidth, metrics.widthPixels - margin * 2));
+        window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+    }
+
+    private static Dialog showUpdateDialog(Activity activity, int titleRes, int statusRes,
+                                           boolean indeterminate, ObjectAnimator[] spinOut) {
         View view = LayoutInflater.from(activity).inflate(R.layout.dialog_update, null);
         ImageView icon = view.findViewById(R.id.update_icon);
         TextView title = view.findViewById(R.id.update_title);
@@ -226,37 +255,46 @@ public final class UpdateManager {
         title.setText(titleRes);
         status.setText(statusRes);
         progress.setIndeterminate(indeterminate);
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setView(view)
-                .setCancelable(false)
-                .create();
-        dialog.show();
+        Dialog dialog = createCardDialog(activity, view);
         spinOut[0] = spinIcon(icon);
         dialog.setOnDismissListener(d -> {
             if (spinOut[0] != null) spinOut[0].cancel();
         });
+        showCardDialog(dialog, activity);
         return dialog;
     }
 
     private static void showAvailableDialog(Activity activity, UpdateInfo info, Runnable onLater) {
-        String message = activity.getString(R.string.update_available_message, info.version, info.build);
-        if (info.notes != null && !info.notes.trim().isEmpty()) {
-            message += "\n\n" + info.notes.trim();
+        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_update_available, null);
+        TextView subtitle = view.findViewById(R.id.update_available_subtitle);
+        TextView notes = view.findViewById(R.id.update_available_notes);
+        TextView install = view.findViewById(R.id.update_install_button);
+        TextView later = view.findViewById(R.id.update_later_button);
+        subtitle.setText(activity.getString(R.string.update_available_message, info.version, info.build));
+        String noteText = info.notes == null ? "" : info.notes.trim();
+        if (noteText.isEmpty()) {
+            notes.setVisibility(View.GONE);
+        } else {
+            notes.setText(noteText);
         }
-        new AlertDialog.Builder(activity)
-                .setTitle(R.string.update_available_title)
-                .setMessage(message)
-                .setPositiveButton(R.string.update_download, (d, w) -> downloadAndInstall(activity, info))
-                .setNegativeButton(R.string.update_later, (d, w) -> {
-                    if (onLater != null) onLater.run();
-                })
-                .show();
+        Dialog dialog = createCardDialog(activity, view);
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+        install.setOnClickListener(v -> {
+            dialog.dismiss();
+            downloadAndInstall(activity, info);
+        });
+        later.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (onLater != null) onLater.run();
+        });
+        showCardDialog(dialog, activity);
     }
 
     public static void checkAndPrompt(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         ObjectAnimator[] spin = new ObjectAnimator[1];
-        AlertDialog checking = showUpdateDialog(activity, R.string.update_checking,
+        Dialog checking = showUpdateDialog(activity, R.string.update_checking,
                 R.string.update_checking_message, true, spin);
         check(activity, (info, error) -> {
             if (checking.isShowing()) checking.dismiss();
@@ -339,13 +377,10 @@ public final class UpdateManager {
         title.setText(R.string.update_downloading);
         status.setText(R.string.update_downloading_message);
         progress.setIndeterminate(true);
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setView(view)
-                .setCancelable(false)
-                .create();
-        dialog.show();
+        Dialog dialog = createCardDialog(activity, view);
         final ObjectAnimator spin = spinIcon(icon);
         dialog.setOnDismissListener(d -> spin.cancel());
+        showCardDialog(dialog, activity);
         final int[] lastPercent = {-1};
 
         final Context app = activity.getApplicationContext();
@@ -467,7 +502,7 @@ public final class UpdateManager {
         void onProgress(int percent);
     }
 
-    private static void postProgress(Activity activity, AlertDialog dialog, ProgressBar progress,
+    private static void postProgress(Activity activity, Dialog dialog, ProgressBar progress,
                                      TextView percentView, int percent, int[] lastPercent) {
         MAIN.post(() -> {
             if (!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) return;
@@ -478,11 +513,11 @@ public final class UpdateManager {
                 progress.setProgress(0, false);
             }
             progress.setProgress(percent, true);
-            percentView.setText(activity.getString(R.string.update_download_progress, percent));
+            percentView.setText(activity.getString(R.string.update_percent_value, percent));
         });
     }
 
-    private static void postStatus(Activity activity, AlertDialog dialog, TextView status, int resId) {
+    private static void postStatus(Activity activity, Dialog dialog, TextView status, int resId) {
         MAIN.post(() -> {
             if (dialog.isShowing() && !activity.isFinishing() && !activity.isDestroyed()) {
                 status.setText(resId);

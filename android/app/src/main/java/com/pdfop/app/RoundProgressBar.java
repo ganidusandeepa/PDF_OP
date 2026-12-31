@@ -20,6 +20,7 @@ public class RoundProgressBar extends ProgressBar {
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF ring = new RectF();
     private final int brand;
     private final int trackColor;
@@ -53,6 +54,8 @@ public class RoundProgressBar extends ProgressBar {
         arcPaint.setStyle(Paint.Style.STROKE);
         arcPaint.setStrokeCap(Paint.Cap.ROUND);
         arcPaint.setColor(brand);
+        fillPaint.setStyle(Paint.Style.FILL);
+        fillPaint.setColor(withAlpha(brand, 18));
         setWillNotDraw(false);
     }
 
@@ -107,7 +110,7 @@ public class RoundProgressBar extends ProgressBar {
         int h = getHeight();
         if (w <= 0 || h <= 0) return;
         float size = Math.min(w, h);
-        float stroke = Math.max(dp(4f), size * 0.085f);
+        float stroke = Math.max(dp(4f), size * 0.078f);
         float inset = stroke * 0.5f + dp(3f);
         ring.set((w - size) * 0.5f + inset, (h - size) * 0.5f + inset,
                 (w + size) * 0.5f - inset, (h + size) * 0.5f - inset);
@@ -128,6 +131,11 @@ public class RoundProgressBar extends ProgressBar {
                     new float[]{0f, 0.53f, 1f}));
         }
 
+        float innerRadius = radius - stroke * 1.15f;
+        if (innerRadius > 0f) {
+            fillPaint.setColor(withAlpha(brand, spinning ? 14 : 22));
+            canvas.drawCircle(cx, cy, innerRadius, fillPaint);
+        }
         canvas.drawCircle(cx, cy, radius, trackPaint);
 
         float now = SystemClock.uptimeMillis();

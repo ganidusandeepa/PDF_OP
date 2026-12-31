@@ -9,12 +9,14 @@
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="12dp"
+    android:tag="glass:row">
 
     <FrameLayout
         android:layout_width="46dp"
         android:layout_height="46dp"
-        android:background="@drawable/bg_icon_tile">
+        android:background="@drawable/bg_icon_tile"
+        android:tag="glass:tile">
 
         <ImageView
             android:id="@+id/option_icon"

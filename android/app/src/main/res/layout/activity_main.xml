@@ -31,8 +31,9 @@
                 android:layout_height="wrap_content"
                 android:minHeight="72dp"
                 android:background="@drawable/bg_glass_bar"
-                        android:elevation="12dp"
+                android:elevation="12dp"
                 android:paddingTop="4dp"
+                android:tag="glass:nav"
                 android:paddingBottom="4dp"
                 app:itemIconSize="23dp"
                 app:itemIconTint="@color/nav_item_color"
@@ -57,6 +58,7 @@
             android:layout_gravity="center"
             android:background="@drawable/bg_progress_card"
             android:elevation="16dp"
+            android:tag="glass:progress"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="26dp">

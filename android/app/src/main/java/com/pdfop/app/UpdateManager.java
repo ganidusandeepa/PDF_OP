@@ -63,6 +63,10 @@ public final class UpdateManager {
     public static final String RELEASE_URL =
             "https://api.github.com/repos/ganidusandeepa/PDF_OP/releases/tags/continuous";
     private static final String REPO_PREFIX = "/ganidusandeepa/PDF_OP/releases/download/";
+    private static final String PATCHES_URL =
+            "https://pdf-op-releases.pages.dev/patches.json";
+    private static final String PATCH_HOST = "pdf-op-releases.pages.dev";
+    private static final String PATCH_PATH_PREFIX = "/patches/";
     private static final String APK_NAME = "PDF-OP-Android.apk";
     private static final Pattern PATCH_NAME = Pattern.compile(
             "^PDF-OP-Android-from-(\\d+)-to-(\\d+)\\.patch\\.gz$");
@@ -170,42 +174,11 @@ public final class UpdateManager {
                 if (!info.sha256.matches("[0-9a-f]{64}")) {
                     throw new IOException("GitHub release has an invalid checksum");
                 }
-                if (assets != null) {
-                    for (int i = 0; i < assets.length(); i++) {
-                        JSONObject asset = assets.optJSONObject(i);
-                        if (asset == null) continue;
-                        String assetName = asset.optString("name", "");
-                        Matcher matcher = PATCH_NAME.matcher(assetName);
-                        if (!matcher.matches()) continue;
-                        int from;
-                        int to;
-                        try {
-                            from = Integer.parseInt(matcher.group(1));
-                            to = Integer.parseInt(matcher.group(2));
-                        } catch (Exception e) {
-                            continue;
-                        }
-                        if (from <= 0 || to <= from || to > info.build) continue;
-                        String patchDigest = asset.optString("digest", "").trim().toLowerCase(Locale.US);
-                        if (!patchDigest.startsWith("sha256:")) continue;
-                        String patchSha = patchDigest.substring("sha256:".length());
-                        if (!patchSha.matches("[0-9a-f]{64}")) continue;
-                        long patchSize = asset.optLong("size", 0);
-                        if (patchSize <= 0 || patchSize > MAX_PATCH_BYTES) continue;
-                        String patchUrl = asset.optString("browser_download_url", "");
-                        if (!isValidAssetUrl(patchUrl, assetName)) continue;
-                        PatchAsset patch = new PatchAsset();
-                        patch.fromBuild = from;
-                        patch.toBuild = to;
-                        patch.downloadUrl = patchUrl;
-                        patch.sha256 = patchSha;
-                        patch.fileName = assetName;
-                        patch.size = patchSize;
-                        info.patches.add(patch);
-                    }
-                }
                 long current = currentVersionCode(app);
                 info.available = info.build > current;
+                if (info.available) {
+                    loadPatches(info);
+                }
                 result = info;
             } catch (Exception e) {
                 error = e.getMessage() == null ? "Could not check for updates" : e.getMessage();
@@ -214,6 +187,53 @@ public final class UpdateManager {
             final String err = error;
             MAIN.post(() -> callback.onUpdateChecked(out, err));
         });
+    }
+
+    /**
+     * Patches are listed in an unlisted update manifest rather than in the
+     * GitHub release assets so the release page and website only show
+     * installable packages. Missing or invalid patch metadata is non-fatal:
+     * the updater simply falls back to the full APK.
+     */
+    private static void loadPatches(UpdateInfo info) {
+        try {
+            JSONObject manifest = new JSONObject(fetchText(PATCHES_URL, MAX_RELEASE_BYTES));
+            JSONArray patches = manifest.optJSONArray("patches");
+            if (patches == null) return;
+            for (int i = 0; i < patches.length(); i++) {
+                JSONObject entry = patches.optJSONObject(i);
+                if (entry == null) continue;
+                String assetName = entry.optString("name", "");
+                Matcher matcher = PATCH_NAME.matcher(assetName);
+                if (!matcher.matches()) continue;
+                int from;
+                int to;
+                try {
+                    from = Integer.parseInt(matcher.group(1));
+                    to = Integer.parseInt(matcher.group(2));
+                } catch (Exception e) {
+                    continue;
+                }
+                if (entry.optInt("from", -1) != from || entry.optInt("to", -1) != to) continue;
+                if (from <= 0 || to <= from || to > info.build) continue;
+                String patchSha = entry.optString("sha256", "").trim().toLowerCase(Locale.US);
+                if (!patchSha.matches("[0-9a-f]{64}")) continue;
+                long patchSize = entry.optLong("size", 0);
+                if (patchSize <= 0 || patchSize > MAX_PATCH_BYTES) continue;
+                String patchUrl = entry.optString("url", "");
+                if (!isValidPatchUrl(patchUrl, assetName)) continue;
+                PatchAsset patch = new PatchAsset();
+                patch.fromBuild = from;
+                patch.toBuild = to;
+                patch.downloadUrl = patchUrl;
+                patch.sha256 = patchSha;
+                patch.fileName = assetName;
+                patch.size = patchSize;
+                info.patches.add(patch);
+            }
+        } catch (Exception ignored) {
+            // Patches are optional; the full APK download remains available.
+        }
     }
 
     private static ObjectAnimator spinIcon(View icon) {
@@ -799,6 +819,17 @@ public final class UpdateManager {
         if (path == null || !path.startsWith(REPO_PREFIX)) return false;
         if (fileName == null || !fileName.matches("[A-Za-z0-9._-]{1,120}")) return false;
         return path.endsWith("/" + fileName);
+    }
+
+    private static boolean isValidPatchUrl(String url, String fileName) {
+        if (url == null) return false;
+        Uri uri = Uri.parse(url);
+        if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+        if (!PATCH_HOST.equalsIgnoreCase(uri.getHost())) return false;
+        String path = uri.getPath();
+        if (path == null || !path.startsWith(PATCH_PATH_PREFIX)) return false;
+        if (fileName == null || !fileName.matches("[A-Za-z0-9._-]{1,120}")) return false;
+        return path.equals(PATCH_PATH_PREFIX + fileName);
     }
 
     private static String toHex(byte[] bytes) {

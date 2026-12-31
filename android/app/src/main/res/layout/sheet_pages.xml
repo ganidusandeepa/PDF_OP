@@ -8,7 +8,8 @@
     android:paddingStart="18dp"
     android:paddingTop="10dp"
     android:paddingEnd="18dp"
-    android:paddingBottom="24dp">
+    android:paddingBottom="24dp"
+    android:tag="glass:sheet;interactive=false">
 
     <View
         android:layout_width="40dp"
@@ -39,6 +40,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:tag="glass:button"
             android:text="@string/page_actions"
             app:cornerRadius="16dp" />
     </LinearLayout>

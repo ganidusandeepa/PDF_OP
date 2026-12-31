@@ -7,7 +7,8 @@
     android:paddingStart="18dp"
     android:paddingTop="10dp"
     android:paddingEnd="18dp"
-    android:paddingBottom="28dp">
+    android:paddingBottom="28dp"
+    android:tag="glass:sheet;interactive=false">
 
     <View
         android:layout_width="40dp"

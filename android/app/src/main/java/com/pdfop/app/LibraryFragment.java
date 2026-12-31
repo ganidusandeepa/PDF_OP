@@ -106,6 +106,7 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        GlassUI.enhanceTree(view);
         titleView = view.findViewById(R.id.library_title);
         subtitleView = view.findViewById(R.id.library_subtitle);
         searchInput = view.findViewById(R.id.search_input);
@@ -203,9 +204,11 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
 
     private void stylePill(TextView pill, boolean selected) {
         if (pill == null) return;
-        pill.setBackgroundResource(selected ? R.drawable.bg_pill_selected : R.drawable.bg_pill);
+        if (GlassUI.drawableOf(pill) == null) {
+            GlassUI.enhance(pill, LiquidGlassDrawable.STYLE_PILL);
+        }
+        GlassUI.setSelectedGlass(pill, selected);
         pill.setTextColor(Themes.color(requireContext(), selected ? R.attr.pdfBrandDark : R.attr.pdfInk));
-        pill.setElevation(selected ? FormatUtils.dp(requireContext(), 2) : 0f);
     }
 
     private void toggleView() {
@@ -346,13 +349,15 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
 
     private void showRenameDialog(Document doc) {
         Context context = requireContext();
+        android.app.Activity activity = getActivity();
+        if (activity == null) return;
         EditText input = new EditText(context);
         input.setSingleLine(true);
         input.setText(doc.title);
         input.setSelection(input.getText().length());
         int pad = FormatUtils.dp(context, 20);
         input.setPadding(pad, input.getPaddingTop(), pad, input.getPaddingBottom());
-        new AlertDialog.Builder(context)
+        GlassUI.showAlert(new AlertDialog.Builder(context)
                 .setTitle(R.string.rename)
                 .setView(input)
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -362,21 +367,21 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
                         refresh();
                     }
                 })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .setNegativeButton(R.string.cancel, null), activity);
     }
 
     private void confirmDelete(Document doc) {
         Context context = requireContext();
-        new AlertDialog.Builder(context)
+        android.app.Activity activity = getActivity();
+        if (activity == null) return;
+        GlassUI.showAlert(new AlertDialog.Builder(context)
                 .setTitle(R.string.delete_confirm_title)
                 .setMessage(R.string.delete_confirm_message)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
                     PdfStudioApplication.get(context).getRepository().delete(doc.id);
                     refresh();
                 })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .setNegativeButton(R.string.cancel, null), activity);
     }
 
     private void shareDocument(Document doc) {

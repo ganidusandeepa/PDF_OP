@@ -48,6 +48,7 @@ public class SettingsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        GlassUI.enhanceTree(view);
         PdfStudioApplication app = PdfStudioApplication.get(requireContext());
         themeGroup = view.findViewById(R.id.theme_group);
         customizePanel = view.findViewById(R.id.customize_panel);
@@ -83,15 +84,16 @@ public class SettingsFragment extends Fragment {
         View clearButton = view.findViewById(R.id.btn_clear_library);
         clearButton.setClipToOutline(true);
         clearButton.setOnClickListener(v -> {
-            new AlertDialog.Builder(requireContext())
+            Activity activity = getActivity();
+            if (activity == null) return;
+            GlassUI.showAlert(new AlertDialog.Builder(requireContext())
                     .setTitle(R.string.clear_library)
                     .setMessage(R.string.clear_library_confirm)
                     .setPositiveButton(R.string.delete, (dialog, which) -> {
                         app.getRepository().clearAll();
                         updateStorage();
                     })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(R.string.cancel, null), activity);
         });
 
         String version = "";
@@ -181,9 +183,10 @@ public class SettingsFragment extends Fragment {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(padH, padV, padH, padV);
-            row.setBackgroundResource(selected ? R.drawable.bg_row_selected : R.drawable.bg_row_item);
             row.setClickable(true);
             row.setFocusable(true);
+            GlassUI.enhance(row, LiquidGlassDrawable.STYLE_ROW);
+            GlassUI.setSelectedGlass(row, selected);
 
             View swatch = new View(requireContext());
             GradientDrawable gd = new GradientDrawable();

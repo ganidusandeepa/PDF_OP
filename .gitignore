@@ -16,3 +16,6 @@ android/app/build/
 android/local.properties
 
 .wrangler/
+
+# Unlisted Android update patches deployed to Cloudflare Pages
+releases-site/patches/

@@ -98,8 +98,17 @@ public final class ToolsOnboarding {
                     prefs, onDismiss), 70);
         });
 
-        overlay.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                positionSpotlight(activity, overlay, anchor[0], nav, spotlight, card.root));
+        final boolean[] positionPending = {false};
+        overlay.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (positionPending[0]) return;
+            positionPending[0] = true;
+            overlay.post(() -> {
+                positionPending[0] = false;
+                if (overlay.getParent() != null) {
+                    positionSpotlight(activity, overlay, anchor[0], nav, spotlight, card.root);
+                }
+            });
+        });
         overlay.addView(card.root);
         content.addView(overlay, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -223,13 +232,16 @@ public final class ToolsOnboarding {
         int navTop = navLoc[1] - overlayLoc[1];
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
         if (lp != null) {
-            lp.bottomMargin = Math.max(dp(activity, 18), overlayHeight - navTop + dp(activity, 16));
+            int bottom = Math.max(dp(activity, 18), overlayHeight - navTop + dp(activity, 16));
+            boolean changed = lp.bottomMargin != bottom;
+            if (changed) {
+                lp.bottomMargin = bottom;
+                card.setLayoutParams(lp);
+            }
             if (card instanceof CardScrollView) {
-                int available = overlayHeight - lp.bottomMargin - dp(activity, 8);
+                int available = overlayHeight - bottom - dp(activity, 8);
                 ((CardScrollView) card).setMaxHeight(Math.max(dp(activity, 120), available));
             }
-            card.setLayoutParams(lp);
-            card.requestLayout();
         }
     }
 
@@ -290,8 +302,10 @@ public final class ToolsOnboarding {
         LinearLayout card = new LinearLayout(activity);
         holder.content = card;
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(ContextCompat.getDrawable(activity, R.drawable.bg_progress_card));
-        card.setElevation(dp(activity, 12));
+        LiquidGlassDrawable glass = GlassUI.enhance(card, LiquidGlassDrawable.STYLE_DIALOG);
+        if (glass != null) {
+            glass.setBackdrop(GlassBackdrop.capture(activity));
+        }
         int padH = dp(activity, 22);
         int padV = dp(activity, 20);
         card.setPadding(padH, padV, padH, padV);
@@ -376,13 +390,8 @@ public final class ToolsOnboarding {
         int padH = dp(activity, 20);
         int padV = dp(activity, 11);
         button.setPadding(padH, padV, padH, padV);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(dp(activity, 22));
-        bg.setColor(fill);
-        if (stroke != 0) bg.setStroke(dp(activity, 1), stroke);
-        button.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x33FFFFFF), bg, null));
+        GlassUI.enhance(button, bold
+                ? LiquidGlassDrawable.STYLE_FAB : LiquidGlassDrawable.STYLE_BUTTON);
         return button;
     }
 

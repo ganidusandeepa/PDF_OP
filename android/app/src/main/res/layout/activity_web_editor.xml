@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/pdfSurface"
+    android:background="@drawable/bg_app_backdrop"
     android:fitsSystemWindows="true">
 
     <WebView
@@ -10,22 +11,39 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <ProgressBar
-        android:id="@+id/progress"
-        style="?android:attr/progressBarStyleLarge"
+    <LinearLayout
+        android:id="@+id/progress_card"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:indeterminateTint="?attr/pdfBrand" />
+        android:background="@drawable/bg_progress_card"
+        android:elevation="16dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="26dp"
+        android:tag="glass:progress">
+
+        <ProgressBar
+            android:id="@+id/progress"
+            style="?android:attr/progressBarStyleLarge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:indeterminateTint="?attr/pdfBrand" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/error_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/bg_card"
+        android:elevation="8dp"
         android:gravity="center"
         android:lineSpacingExtra="4dp"
         android:padding="24dp"
+        android:tag="glass:card;interactive=false"
         android:textColor="?attr/pdfDanger"
         android:textSize="14sp"
         android:visibility="gone" />

@@ -17,12 +17,14 @@
         android:foreground="?attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:padding="12dp"
+        android:tag="glass:card">
 
         <FrameLayout
             android:layout_width="54dp"
             android:layout_height="72dp"
-            android:background="@drawable/bg_thumb">
+            android:background="@drawable/bg_thumb"
+            android:tag="glass:tile">
 
             <ImageView
                 android:id="@+id/doc_thumb"
@@ -69,6 +71,7 @@
             android:contentDescription="@string/favorite"
             android:padding="8dp"
             android:src="@drawable/ic_star_border"
+            android:tag="glass:circle"
             app:tint="?attr/pdfInkMuted" />
 
         <ImageButton
@@ -79,6 +82,7 @@
             android:contentDescription="@string/all_tools"
             android:padding="8dp"
             android:src="@drawable/ic_more_vert"
+            android:tag="glass:circle"
             app:tint="?attr/pdfInkMuted" />
     </LinearLayout>
 </LinearLayout>

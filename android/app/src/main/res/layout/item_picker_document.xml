@@ -9,12 +9,14 @@
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:padding="10dp"
+    android:tag="glass:row">
 
     <FrameLayout
         android:layout_width="46dp"
         android:layout_height="60dp"
-        android:background="@drawable/bg_thumb">
+        android:background="@drawable/bg_thumb"
+        android:tag="glass:tile">
 
         <ImageView
             android:id="@+id/pick_thumb"

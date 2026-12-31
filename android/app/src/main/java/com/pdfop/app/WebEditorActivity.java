@@ -47,6 +47,7 @@ public class WebEditorActivity extends AppCompatActivity {
 
     private WebView webView;
     private ProgressBar progressBar;
+    private View progressCard;
     private TextView errorView;
     private ValueCallback<Uri[]> pendingFileChooser;
     private PermissionRequest pendingPermissionRequest;
@@ -67,6 +68,8 @@ public class WebEditorActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_web_editor);
         Themes.applyWindow(this);
+        GlassUI.install(this);
+        GlassUI.enhanceTree(findViewById(android.R.id.content));
 
         docId = getIntent().getStringExtra(EXTRA_DOC_ID);
         toolId = getIntent().getStringExtra(EXTRA_TOOL);
@@ -74,10 +77,12 @@ public class WebEditorActivity extends AppCompatActivity {
 
         webView = findViewById(R.id.webview);
         progressBar = findViewById(R.id.progress);
+        progressCard = findViewById(R.id.progress_card);
         errorView = findViewById(R.id.error_view);
         configureWebView();
 
         progressBar.setVisibility(View.VISIBLE);
+        if (progressCard != null) progressCard.setVisibility(View.VISIBLE);
         errorView.setVisibility(View.GONE);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -151,6 +156,7 @@ public class WebEditorActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 progressBar.setVisibility(View.GONE);
+                if (progressCard != null) progressCard.setVisibility(View.GONE);
                 pageFinishedAt = System.currentTimeMillis();
                 if (toolId != null && !toolId.isEmpty() && !toolRan) {
                     handler.postDelayed(WebEditorActivity.this::maybeRunTool, 400);
@@ -397,6 +403,7 @@ public class WebEditorActivity extends AppCompatActivity {
 
     private void showError(Throwable t) {
         if (progressBar != null) progressBar.setVisibility(View.GONE);
+        if (progressCard != null) progressCard.setVisibility(View.GONE);
         if (errorView != null) {
             String message = t.getMessage();
             if (message == null || message.isEmpty()) message = t.getClass().getSimpleName();

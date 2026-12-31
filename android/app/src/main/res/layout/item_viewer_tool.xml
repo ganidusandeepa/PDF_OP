@@ -10,7 +10,8 @@
     android:gravity="center"
     android:orientation="vertical"
     android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="8dp"
+    android:tag="glass:button;radius=16">
 
     <ImageView
         android:id="@+id/tool_icon"

@@ -26,7 +26,8 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="0dp"
-                android:paddingEnd="0dp">
+                android:paddingEnd="0dp"
+                android:tag="glass:bar">
 
                 <ImageButton
                     android:id="@+id/btn_back"
@@ -35,6 +36,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/cancel"
                     android:padding="10dp"
+                    android:tag="glass:circle"
                     android:src="@drawable/ic_arrow_back"
                     app:tint="?attr/pdfInk" />
 
@@ -56,6 +58,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/search_in_document"
                     android:padding="12dp"
+                    android:tag="glass:circle"
                     android:src="@drawable/ic_search"
                     app:tint="?attr/pdfInk" />
 
@@ -66,6 +69,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/pages"
                     android:padding="12dp"
+                    android:tag="glass:circle"
                     android:src="@drawable/ic_pages"
                     app:tint="?attr/pdfInk" />
 
@@ -76,6 +80,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/save"
                     android:padding="12dp"
+                    android:tag="glass:circle"
                     android:src="@drawable/ic_save"
                     app:tint="?attr/pdfInk" />
 
@@ -86,6 +91,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/open_full_editor"
                     android:padding="12dp"
+                    android:tag="glass:circle"
                     android:src="@drawable/ic_open_new"
                     app:tint="?attr/pdfInk" />
 
@@ -96,6 +102,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/all_tools"
                     android:padding="12dp"
+                    android:tag="glass:circle"
                     android:src="@drawable/ic_more_vert"
                     app:tint="?attr/pdfInk" />
             </LinearLayout>
@@ -119,6 +126,7 @@
                 android:layout_marginBottom="16dp"
                 android:background="@drawable/bg_pill"
                 android:elevation="4dp"
+                android:tag="glass:pill"
                 android:fontFamily="sans-serif-medium"
                 android:paddingStart="14dp"
                 android:paddingTop="7dp"
@@ -143,6 +151,7 @@
             android:paddingTop="6dp"
             android:paddingEnd="8dp"
             android:paddingBottom="6dp"
+            android:tag="glass:bar"
             android:visibility="gone">
 
             <HorizontalScrollView
@@ -168,7 +177,8 @@
             android:layout_marginEnd="12dp"
             android:layout_marginBottom="12dp"
             android:background="@drawable/bg_glass_bar"
-                android:elevation="6dp"
+            android:elevation="6dp"
+            android:tag="glass:bar"
             android:overScrollMode="never"
             android:scrollbars="none">
 
@@ -200,6 +210,7 @@
             android:layout_gravity="center"
             android:background="@drawable/bg_progress_card"
             android:elevation="16dp"
+            android:tag="glass:progress"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="26dp">

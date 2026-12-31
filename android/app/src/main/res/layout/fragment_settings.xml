@@ -30,13 +30,15 @@
             android:background="@drawable/bg_card"
             android:elevation="1dp"
             android:orientation="vertical"
-            android:padding="6dp">
+            android:padding="6dp"
+            android:tag="glass:card">
 
             <LinearLayout
                 android:id="@+id/row_customize"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_row_item"
+                android:tag="glass:row"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
@@ -46,7 +48,8 @@
                 <FrameLayout
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:background="@drawable/bg_icon_tile">
+                    android:background="@drawable/bg_icon_tile"
+                android:tag="glass:tile">
 
                     <ImageView
                         android:layout_width="22dp"
@@ -145,17 +148,19 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
             android:clickable="true"
-                android:elevation="1dp"
+            android:elevation="1dp"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="14dp">
+            android:padding="14dp"
+            android:tag="glass:row">
 
             <FrameLayout
                 android:layout_width="44dp"
                 android:layout_height="44dp"
-                android:background="@drawable/bg_icon_tile">
+                android:background="@drawable/bg_icon_tile"
+                android:tag="glass:tile">
 
                 <ImageView
                     android:layout_width="22dp"
@@ -208,7 +213,8 @@
             android:background="@drawable/bg_card"
             android:elevation="1dp"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="16dp"
+            android:tag="glass:card">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -220,7 +226,8 @@
                 <FrameLayout
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:background="@drawable/bg_icon_tile">
+                    android:background="@drawable/bg_icon_tile"
+                android:tag="glass:tile">
 
                     <ImageView
                         android:layout_width="22dp"
@@ -264,8 +271,9 @@
                 android:layout_marginStart="58dp"
                 android:layout_marginTop="14dp"
                 android:background="@drawable/bg_danger_outline"
+                android:tag="glass:danger"
                 android:clickable="true"
-                        android:focusable="true"
+                android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
                 android:paddingStart="14dp"
                 android:paddingTop="9dp"
@@ -287,17 +295,19 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
             android:clickable="true"
-                android:elevation="1dp"
+            android:elevation="1dp"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="14dp">
+            android:padding="14dp"
+            android:tag="glass:row">
 
             <FrameLayout
                 android:layout_width="44dp"
                 android:layout_height="44dp"
-                android:background="@drawable/bg_icon_tile">
+                android:background="@drawable/bg_icon_tile"
+                android:tag="glass:tile">
 
                 <ImageView
                     android:layout_width="22dp"
@@ -350,7 +360,8 @@
             android:background="@drawable/bg_card"
             android:elevation="1dp"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="18dp"
+            android:tag="glass:card">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -362,7 +373,8 @@
                 <FrameLayout
                     android:layout_width="52dp"
                     android:layout_height="52dp"
-                    android:background="@drawable/bg_icon_tile">
+                    android:background="@drawable/bg_icon_tile"
+                android:tag="glass:tile">
 
                     <ImageView
                         android:layout_width="26dp"
@@ -414,6 +426,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:background="@drawable/bg_pill"
+                android:tag="glass:pill"
                 android:fontFamily="sans-serif-medium"
                 android:paddingStart="12dp"
                 android:paddingTop="6dp"

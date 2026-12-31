@@ -16,12 +16,14 @@
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
         android:orientation="vertical"
-        android:padding="9dp">
+        android:padding="9dp"
+        android:tag="glass:card">
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="172dp"
-            android:background="@drawable/bg_thumb">
+            android:background="@drawable/bg_thumb"
+            android:tag="glass:tile">
 
             <ImageView
                 android:id="@+id/doc_thumb"
@@ -42,6 +44,7 @@
                 android:elevation="2dp"
                 android:padding="8dp"
                 android:src="@drawable/ic_star_border"
+                android:tag="glass:circle"
                 app:tint="?attr/pdfInkMuted" />
         </FrameLayout>
 
@@ -87,6 +90,7 @@
                 android:contentDescription="@string/all_tools"
                 android:padding="5dp"
                 android:src="@drawable/ic_more_vert"
+                android:tag="glass:circle"
                 app:tint="?attr/pdfInkMuted" />
         </LinearLayout>
     </LinearLayout>

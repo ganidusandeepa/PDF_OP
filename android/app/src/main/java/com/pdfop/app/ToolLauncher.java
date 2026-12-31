@@ -218,7 +218,9 @@ public final class ToolLauncher {
                 ((MainActivity) activity).pickPdfForTool(toolId, toolLabel);
             }
         });
+        GlassUI.enhanceTree(view);
         sheet.show();
+        GlassUI.styleSheet(sheet, activity, view);
     }
 
     public static void openDefaultAppSettings(Activity activity) {
@@ -255,6 +257,7 @@ public final class ToolLauncher {
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_picker_document, parent, false);
+            GlassUI.enhanceTree(v);
             return new Holder(v);
         }
 

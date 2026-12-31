@@ -18,4 +18,32 @@
     <attr name="pdfGlassStrong" format="color" />
     <attr name="pdfGlassStroke" format="color" />
     <attr name="pdfGlassHighlight" format="color" />
+
+    <declare-styleable name="LiquidGlassView">
+        <attr name="glassStyle" format="enum">
+            <enum name="card" value="0" />
+            <enum name="bar" value="1" />
+            <enum name="pill" value="2" />
+            <enum name="button" value="3" />
+            <enum name="icon" value="4" />
+            <enum name="row" value="5" />
+            <enum name="sheet" value="6" />
+            <enum name="search" value="7" />
+            <enum name="tile" value="8" />
+            <enum name="fab" value="9" />
+            <enum name="nav" value="10" />
+            <enum name="circle" value="11" />
+            <enum name="page" value="12" />
+            <enum name="progress" value="13" />
+            <enum name="dialog" value="14" />
+            <enum name="input" value="15" />
+            <enum name="selected" value="16" />
+            <enum name="danger" value="17" />
+            <enum name="swatch" value="18" />
+        </attr>
+        <attr name="glassRadius" format="dimension" />
+        <attr name="glassElevation" format="dimension" />
+        <attr name="glassBlur" format="boolean" />
+        <attr name="glassInteractive" format="boolean" />
+    </declare-styleable>
 </resources>

@@ -2,4 +2,7 @@
 <resources>
     <item name="dialog_glass_root" type="id" />
     <item name="dialog_glass_backdrop" type="id" />
+    <item name="glass_drawable_key" type="id" />
+    <item name="glass_touch_key" type="id" />
+    <item name="glass_lifecycle_key" type="id" />
 </resources>

@@ -11,7 +11,8 @@
         android:layout_width="match_parent"
         android:layout_height="150dp"
         android:background="@drawable/bg_page_normal"
-        android:padding="6dp">
+        android:padding="6dp"
+        android:tag="glass:page">
 
         <ImageView
             android:id="@+id/page_thumb"

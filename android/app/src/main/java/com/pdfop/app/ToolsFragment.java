@@ -48,8 +48,7 @@ public class ToolsFragment extends Fragment {
 
             LinearLayout card = new LinearLayout(requireContext());
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackgroundResource(R.drawable.bg_card);
-            card.setElevation(FormatUtils.dp(requireContext(), 1));
+            GlassUI.enhance(card, LiquidGlassDrawable.STYLE_CARD);
             card.setPadding(cardPad, cardPad, cardPad, cardPad);
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -69,6 +68,7 @@ public class ToolsFragment extends Fragment {
                 }
                 ToolLauncher.Tool tool = tools.get(i);
                 View item = inflater.inflate(R.layout.item_tool, row, false);
+                GlassUI.enhanceTree(item);
                 ImageView icon = item.findViewById(R.id.tool_icon);
                 icon.setImageResource(tool.iconRes);
                 icon.setImageTintList(android.content.res.ColorStateList.valueOf(

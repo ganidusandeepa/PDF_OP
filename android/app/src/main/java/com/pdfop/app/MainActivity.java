@@ -75,6 +75,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         Themes.applyWindow(this);
+        GlassUI.install(this);
+        GlassUI.enhanceTree(findViewById(android.R.id.content));
         bottomNav = findViewById(R.id.bottom_nav);
         bottomNav.setClipToOutline(true);
         progressOverlay = findViewById(R.id.progress_overlay);
@@ -270,12 +272,15 @@ public class MainActivity extends AppCompatActivity {
                     sheet.dismiss();
                     pickPdfForTool("editor", getString(R.string.full_editor));
                 });
+        GlassUI.enhanceTree(view);
         sheet.show();
+        GlassUI.styleSheet(sheet, this, view);
     }
 
     private void addSheetOption(LayoutInflater inflater, LinearLayout parent, int iconRes,
                                 int titleRes, int subtitleRes, Runnable onClick) {
         View row = inflater.inflate(R.layout.item_sheet_option, parent, false);
+        GlassUI.enhanceTree(row);
         ImageView icon = row.findViewById(R.id.option_icon);
         icon.setImageResource(iconRes);
         TextView title = row.findViewById(R.id.option_title);
@@ -354,13 +359,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void askAddAnotherPage() {
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.add_another_page)
                 .setMessage(getString(R.string.scan_page_number, scanPages.size()))
                 .setPositiveButton(R.string.add_page, (dialog, which) -> launchCamera())
                 .setNegativeButton(R.string.finish, (dialog, which) -> finishScan())
-                .setCancelable(false)
-                .show();
+                .setCancelable(false), this);
     }
 
     private void finishScan() {
@@ -447,7 +451,7 @@ public class MainActivity extends AppCompatActivity {
                     dialog.dismiss();
                     createFromText(title, body);
                 }));
-        dialog.show();
+        GlassUI.showAlert(dialog, this);
     }
 
     private void createFromText(String title, String body) {
@@ -518,7 +522,9 @@ public class MainActivity extends AppCompatActivity {
                     sheet.dismiss();
                     pickDocumentForCloudExport();
                 });
+        GlassUI.enhanceTree(view);
         sheet.show();
+        GlassUI.styleSheet(sheet, this, view);
     }
 
     private void pickDocumentForCloudExport() {
@@ -529,7 +535,7 @@ public class MainActivity extends AppCompatActivity {
         }
         String[] titles = new String[docs.size()];
         for (int i = 0; i < docs.size(); i++) titles[i] = docs.get(i).title;
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.choose_document)
                 .setItems(titles, (dialog, which) -> {
                     Document d = docs.get(which);
@@ -544,8 +550,7 @@ public class MainActivity extends AppCompatActivity {
                         pendingCloudDocId = null;
                         toast(getString(R.string.cloud_export_failed));
                     }
-                })
-                .show();
+                }), this);
     }
 
     private void combineUris(List<Uri> uris) {

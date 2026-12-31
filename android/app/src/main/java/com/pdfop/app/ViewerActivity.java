@@ -192,6 +192,8 @@ public class ViewerActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_viewer);
         Themes.applyWindow(this);
+        GlassUI.install(this);
+        GlassUI.enhanceTree(findViewById(android.R.id.content));
 
         app = PdfStudioApplication.get(this);
         repo = app.getRepository();
@@ -409,7 +411,7 @@ public class ViewerActivity extends AppCompatActivity {
             finish();
             return;
         }
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.save_changes_title)
                 .setMessage(R.string.save_changes_message)
                 .setPositiveButton(R.string.save, (dialog, which) -> saveThen(true, this::finish))
@@ -418,7 +420,7 @@ public class ViewerActivity extends AppCompatActivity {
                     finish();
                 })
                 .setNeutralButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     @Override
@@ -473,6 +475,7 @@ public class ViewerActivity extends AppCompatActivity {
 
     private void addToolButton(LayoutInflater inflater, String id, int labelRes, int iconRes) {
         View item = inflater.inflate(R.layout.item_viewer_tool, toolBar, false);
+        GlassUI.enhanceTree(item);
         ImageView icon = item.findViewById(R.id.tool_icon);
         TextView label = item.findViewById(R.id.tool_label);
         icon.setImageResource(iconRes);
@@ -485,6 +488,7 @@ public class ViewerActivity extends AppCompatActivity {
     private View addActionButton(LayoutInflater inflater, int labelRes, int iconRes,
                                  View.OnClickListener click) {
         View item = inflater.inflate(R.layout.item_viewer_tool, toolBar, false);
+        GlassUI.enhanceTree(item);
         ImageView icon = item.findViewById(R.id.tool_icon);
         TextView label = item.findViewById(R.id.tool_label);
         icon.setImageResource(iconRes);
@@ -514,7 +518,8 @@ public class ViewerActivity extends AppCompatActivity {
             View item = toolViews.get(id);
             if (item == null) continue;
             boolean selected = id.equals(currentTool);
-            item.setBackgroundResource(selected ? R.drawable.bg_tool_selected : 0);
+            GlassUI.enhanceTree(item);
+            GlassUI.setSelectedGlass(item, selected);
             ImageView icon = item.findViewById(R.id.tool_icon);
             TextView label = item.findViewById(R.id.tool_label);
             icon.setImageTintList(ColorStateList.valueOf(selected ? blue : ink));
@@ -601,7 +606,8 @@ public class ViewerActivity extends AppCompatActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
         lp.setMarginEnd(FormatUtils.dp(this, 4));
         frame.setLayoutParams(lp);
-        frame.setBackgroundResource(selected ? R.drawable.bg_swatch_selected : R.drawable.bg_swatch);
+        GlassUI.enhance(frame, LiquidGlassDrawable.STYLE_SWATCH);
+        GlassUI.setSelectedGlass(frame, selected);
         int pad = FormatUtils.dp(this, 4);
         frame.setPadding(pad, pad, pad, pad);
         View dot = new View(this);
@@ -646,7 +652,8 @@ public class ViewerActivity extends AppCompatActivity {
             pill.setText(labels[i]);
             pill.setTextSize(13f);
             pill.setTextColor(selected ? Themes.color(this, R.attr.pdfBrand) : Themes.color(this, R.attr.pdfInk));
-            pill.setBackgroundResource(selected ? R.drawable.bg_pill_selected : R.drawable.bg_pill);
+            GlassUI.enhance(pill, LiquidGlassDrawable.STYLE_PILL);
+            GlassUI.setSelectedGlass(pill, selected);
             pill.setOnClickListener(v -> onPick.accept(width));
             optionsContent.addView(pill);
         }
@@ -681,7 +688,9 @@ public class ViewerActivity extends AppCompatActivity {
             pagesSheet = null;
             pagesAdapter = null;
         });
+        GlassUI.enhanceTree(view);
         pagesSheet.show();
+        GlassUI.styleSheet(pagesSheet, this, view);
     }
 
     private class PagesAdapter extends RecyclerView.Adapter<PagesAdapter.Holder> {
@@ -690,14 +699,14 @@ public class ViewerActivity extends AppCompatActivity {
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View v = LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.item_page_thumb, parent, false);
+            GlassUI.enhanceTree(v);
             return new Holder(v);
         }
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             boolean selected = position == canvas.getCurrentPage();
-            holder.card.setBackgroundResource(selected
-                    ? R.drawable.bg_page_selected : R.drawable.bg_page_normal);
+            GlassUI.setSelectedGlass(holder.card, selected);
             holder.number.setText(String.valueOf(position + 1));
             holder.number.setTextColor(selected
                     ? Themes.color(ViewerActivity.this, R.attr.pdfBrand)
@@ -775,12 +784,12 @@ public class ViewerActivity extends AppCompatActivity {
     }
 
     private void confirmDeletePage(int pageIndex) {
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_page_confirm_title)
                 .setMessage(getString(R.string.delete_page_confirm_message, pageIndex + 1))
                 .setPositiveButton(R.string.delete, (dialog, which) -> applyPageOp("delete", pageIndex))
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private void applyPageOp(String op, int pageIndex) {
@@ -882,7 +891,9 @@ public class ViewerActivity extends AppCompatActivity {
             }
             return false;
         });
+        GlassUI.enhanceTree(view);
         sheet.show();
+        GlassUI.styleSheet(sheet, this, view);
         input.requestFocus();
     }
 
@@ -926,7 +937,7 @@ public class ViewerActivity extends AppCompatActivity {
             row.setLayoutParams(lp);
             int pad = FormatUtils.dp(this, 10);
             row.setPadding(pad, pad, pad, pad);
-            row.setBackgroundResource(R.drawable.bg_card);
+            GlassUI.enhance(row, LiquidGlassDrawable.STYLE_ROW);
             String header = getString(R.string.search_result_page, pageIndex + 1);
             SpannableString span = new SpannableString(header + "\n" + snippets.get(i));
             span.setSpan(new StyleSpan(Typeface.BOLD), 0, header.length(),
@@ -1068,7 +1079,7 @@ public class ViewerActivity extends AppCompatActivity {
         container.setPadding(padH, padV, padH, 0);
         container.addView(input, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(existing == null ? R.string.add_text_note : R.string.edit_text_note)
                 .setView(container)
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -1078,7 +1089,7 @@ public class ViewerActivity extends AppCompatActivity {
                     else canvas.addTextNote(x, y, text);
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     /* ------------------------------------------------------------------ */
@@ -1240,7 +1251,7 @@ public class ViewerActivity extends AppCompatActivity {
         container.setPadding(padH, padV, padH, 0);
         container.addView(input, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.edit_pdf_text)
                 .setView(container)
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -1254,7 +1265,7 @@ public class ViewerActivity extends AppCompatActivity {
                 .setNeutralButton(R.string.remove_text, (dialog, which) ->
                         applyPdfTextEdit(element, "", true))
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private void applyPdfTextEdit(JSONObject element, String newText, boolean removed) {
@@ -1332,7 +1343,7 @@ public class ViewerActivity extends AppCompatActivity {
                 getString(R.string.download_image),
                 getString(R.string.remove_image)
         };
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.image_edit_title)
                 .setItems(actions, (dialog, which) -> {
                     if (which == 0) {
@@ -1359,7 +1370,7 @@ public class ViewerActivity extends AppCompatActivity {
                         applyPdfImageOp(element.toString(), "{\"remove\":true}", true);
                     }
                 })
-                .show();
+                , this);
     }
 
     private void showResizeImageDialog(JSONObject element) {
@@ -1463,7 +1474,7 @@ public class ViewerActivity extends AppCompatActivity {
                         toast(getString(R.string.image_edit_failed));
                     }
                 }));
-        dialog.show();
+        GlassUI.showAlert(dialog, this);
     }
 
     private static float parsePositiveFloat(String raw) {
@@ -1922,7 +1933,7 @@ public class ViewerActivity extends AppCompatActivity {
             toast(getString(R.string.no_form_fields));
             return;
         }
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.form_fields_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -1953,19 +1964,19 @@ public class ViewerActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     /* --- OCR ---------------------------------------------------------- */
 
     private void showOcrDialog() {
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.ocr_title)
                 .setMessage(R.string.ocr_prompt)
                 .setPositiveButton(R.string.ocr_all_pages, (d, w) -> runOcr(true))
                 .setNeutralButton(R.string.ocr_this_page, (d, w) -> runOcr(false))
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private void runOcr(boolean allPages) {
@@ -2101,14 +2112,14 @@ public class ViewerActivity extends AppCompatActivity {
         toSpin.setAdapter(languageAdapter());
         toSpin.setSelection(1);
         col.addView(toSpin);
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.translate_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.translate_run, (d, w) ->
                         translateCurrentPage(TRANSLATE_CODES[fromSpin.getSelectedItemPosition()],
                                 TRANSLATE_CODES[toSpin.getSelectedItemPosition()]))
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private ArrayAdapter<String> languageAdapter() {
@@ -2210,7 +2221,7 @@ public class ViewerActivity extends AppCompatActivity {
         view.setTextColor(Themes.color(this, R.attr.pdfInk));
         ScrollView scroll = new ScrollView(this);
         scroll.addView(view);
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.translate_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.translate_copy, (d, w) -> {
@@ -2219,7 +2230,7 @@ public class ViewerActivity extends AppCompatActivity {
                     toast(getString(R.string.translate_copied));
                 })
                 .setNegativeButton(R.string.close, null)
-                .show();
+                , this);
     }
 
     /* --- Header, page numbers, watermark ------------------------------ */
@@ -2235,7 +2246,7 @@ public class ViewerActivity extends AppCompatActivity {
         CheckBox skip = new CheckBox(this);
         skip.setText(R.string.skip_first_page);
         col.addView(skip);
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.header_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -2262,7 +2273,7 @@ public class ViewerActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private void showPageNumbersDialog() {
@@ -2286,7 +2297,7 @@ public class ViewerActivity extends AppCompatActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         pos.setAdapter(adapter);
         col.addView(pos);
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.page_numbers_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -2313,7 +2324,7 @@ public class ViewerActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private void showWatermarkDialog() {
@@ -2326,7 +2337,7 @@ public class ViewerActivity extends AppCompatActivity {
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         EditText color = labeledInput(col, getString(R.string.watermark_color), "#94a3b8",
                 InputType.TYPE_CLASS_TEXT);
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.watermark_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -2363,7 +2374,7 @@ public class ViewerActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     /* --- Compress ----------------------------------------------------- */
@@ -2377,7 +2388,7 @@ public class ViewerActivity extends AppCompatActivity {
 
     private void confirmCompress() {
         final long before = file.length();
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.compress_title)
                 .setMessage(getString(R.string.compress_confirm, formatSize(before)))
                 .setPositiveButton(R.string.compress, (d, w) -> {
@@ -2392,7 +2403,7 @@ public class ViewerActivity extends AppCompatActivity {
                             getString(R.string.compress_title));
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     /* --- Protect ------------------------------------------------------ */
@@ -2402,13 +2413,13 @@ public class ViewerActivity extends AppCompatActivity {
                 getString(R.string.protect_with_password),
                 getString(R.string.remove_password)
         };
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.protect_title)
                 .setItems(actions, (d, which) -> {
                     if (which == 0) promptProtect();
                     else unprotectPicker.launch(new String[]{"application/pdf"});
                 })
-                .show();
+                , this);
     }
 
     private void promptProtect() {
@@ -2417,7 +2428,7 @@ public class ViewerActivity extends AppCompatActivity {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText confirm = labeledInput(col, getString(R.string.confirm_password), "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.protect_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.protect_title, (d, w) -> {
@@ -2434,7 +2445,7 @@ public class ViewerActivity extends AppCompatActivity {
                     protectCurrent(password);
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private void protectCurrent(String password) {
@@ -2476,12 +2487,12 @@ public class ViewerActivity extends AppCompatActivity {
         LinearLayout col = dialogColumn();
         EditText pw = labeledInput(col, getString(R.string.password), "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.remove_password)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.ok, (d, w) -> unprotectUri(uri, pw.getText().toString()))
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private void unprotectUri(Uri uri, String password) {
@@ -2697,11 +2708,11 @@ public class ViewerActivity extends AppCompatActivity {
             row.addView(remove);
             col.addView(row);
         }
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.bookmarks_title)
                 .setView(scrollWrap(col))
                 .setNegativeButton(R.string.close, null)
-                .show();
+                , this);
     }
 
     private void promptAddBookmark(JSONArray items, int pageIndex) {
@@ -2714,7 +2725,7 @@ public class ViewerActivity extends AppCompatActivity {
         container.setPadding(padH, FormatUtils.dp(this, 8), padH, 0);
         container.addView(input, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        new AlertDialog.Builder(this)
+        GlassUI.showAlert(new AlertDialog.Builder(this)
                 .setTitle(R.string.bookmarks_title)
                 .setView(container)
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -2732,7 +2743,7 @@ public class ViewerActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                , this);
     }
 
     private void removeBookmark(JSONArray items, int index, int pageIndex) {
@@ -2864,7 +2875,7 @@ public class ViewerActivity extends AppCompatActivity {
                     stampSignature(bmp);
                     dialog.dismiss();
                 }));
-        dialog.show();
+        GlassUI.showAlert(dialog, this);
     }
 
     private void stampSignature(Bitmap bitmap) {

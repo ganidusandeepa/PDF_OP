@@ -5,6 +5,7 @@ Subcommands:
   build-info     Write build_info.json (version, monotonic build number, commit).
   release-notes  Write the continuous release notes with build metadata.
   manifest       Write update-<platform>.json describing release assets and hashes.
+  patches        Write the unlisted Android incremental patch manifest.
   version        Print the version from version_app.txt.
 """
 
@@ -135,6 +136,43 @@ def cmd_manifest(args):
     print(json.dumps(manifest, indent=2))
 
 
+def cmd_patches(args):
+    directory = os.path.abspath(args.dir)
+    base = args.base_url.rstrip("/")
+    patches = []
+    if os.path.isdir(directory):
+        for name in sorted(os.listdir(directory)):
+            m = re.match(r"^PDF-OP-Android-from-(\d+)-to-(\d+)\.patch\.gz$", name)
+            if not m:
+                continue
+            path = os.path.join(directory, name)
+            if not os.path.isfile(path):
+                continue
+            src = int(m.group(1))
+            dst = int(m.group(2))
+            if src <= 0 or dst <= src:
+                continue
+            patches.append({
+                "name": name,
+                "from": src,
+                "to": dst,
+                "url": f"{base}/{urllib.parse.quote(name)}",
+                "sha256": sha256_file(path),
+                "size": os.path.getsize(path),
+            })
+    patches.sort(key=lambda item: (item["to"], item["from"], item["name"]))
+    manifest = {
+        "generatedAt": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "patches": patches,
+    }
+    out = os.path.abspath(args.out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    print(f"wrote {len(patches)} patches to {out}")
+
+
 def cmd_release_notes(args):
     with open(args.build_info, "r", encoding="utf-8") as f:
         info = json.load(f)
@@ -185,6 +223,12 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--notes", default=None)
     p.set_defaults(func=cmd_manifest)
+
+    p = sub.add_parser("patches")
+    p.add_argument("--dir", default=os.path.join(ROOT, "releases-site", "patches"))
+    p.add_argument("--base-url", default="https://pdf-op-releases.pages.dev/patches")
+    p.add_argument("--out", default=os.path.join(ROOT, "releases-site", "patches.json"))
+    p.set_defaults(func=cmd_patches)
 
     args = ap.parse_args()
     args.func(args)

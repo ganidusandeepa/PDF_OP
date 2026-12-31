@@ -39,6 +39,17 @@ export WRANGLER_HIDE_BANNER=true
 $WRANGLER pages deploy "$STAGE/pdf-op" \
   --project-name=pdf-op --branch=main --commit-dirty=true
 
-# Releases site: the whole directory is static.
-$WRANGLER pages deploy "$ROOT/releases-site" \
+# Releases site: stage only public files plus unlisted incremental patches.
+mkdir -p "$STAGE/releases-site"
+cd "$ROOT/releases-site"
+cp 404.html _headers _redirects app.js config.js editor-preview.png favicon.ico \
+   icon.png index.html releases-data.js robots.txt sitemap.xml styles.css \
+   theme-init.js patches.json "$STAGE/releases-site/"
+PATCH_DIR="${PATCH_DIR:-$ROOT/releases-site/patches}"
+if [[ -d "$PATCH_DIR" ]]; then
+  mkdir -p "$STAGE/releases-site/patches"
+  find "$PATCH_DIR" -maxdepth 1 -type f -name '*.patch.gz' \
+    -exec cp {} "$STAGE/releases-site/patches/" \;
+fi
+$WRANGLER pages deploy "$STAGE/releases-site" \
   --project-name=pdf-op-releases --branch=main --commit-dirty=true

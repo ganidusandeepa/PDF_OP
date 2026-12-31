@@ -8,7 +8,8 @@
     android:paddingStart="18dp"
     android:paddingTop="10dp"
     android:paddingEnd="18dp"
-    android:paddingBottom="24dp">
+    android:paddingBottom="24dp"
+    android:tag="glass:sheet;interactive=false">
 
     <View
         android:layout_width="40dp"
@@ -78,6 +79,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:tag="glass:button"
         android:text="@string/import_pdf"
         app:cornerRadius="18dp"
         app:icon="@drawable/ic_folder" />

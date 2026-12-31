@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-12-31T13:07:27Z",
+  "patches": [
+    {
+      "name": "PDF-OP-Android-from-1053-to-1055.patch.gz",
+      "from": 1053,
+      "to": 1055,
+      "url": "https://pdf-op-releases.pages.dev/patches/PDF-OP-Android-from-1053-to-1055.patch.gz",
+      "sha256": "1e8af69dda57989bfdc981ccc7773a8c52b2bdfbf69cf0e7bb588f0d8ebe32d4",
+      "size": 3604199
+    },
+    {
+      "name": "PDF-OP-Android-from-1055-to-1057.patch.gz",
+      "from": 1055,
+      "to": 1057,
+      "url": "https://pdf-op-releases.pages.dev/patches/PDF-OP-Android-from-1055-to-1057.patch.gz",
+      "sha256": "ded7761789ab55f66170087e55e3082e8cd4c2d1456cce149a9a6d51e6f10cdc",
+      "size": 3929432
+    },
+    {
+      "name": "PDF-OP-Android-from-1057-to-1059.patch.gz",
+      "from": 1057,
+      "to": 1059,
+      "url": "https://pdf-op-releases.pages.dev/patches/PDF-OP-Android-from-1057-to-1059.patch.gz",
+      "sha256": "cd037adcfea6f8f4bbba795d4beb51d87fb6fa2ba3b1f483e883035aa2a5cd40",
+      "size": 3884567
+    },
+    {
+      "name": "PDF-OP-Android-from-1059-to-1061.patch.gz",
+      "from": 1059,
+      "to": 1061,
+      "url": "https://pdf-op-releases.pages.dev/patches/PDF-OP-Android-from-1059-to-1061.patch.gz",
+      "sha256": "95dfeff87800afdeac21f396602e5f9ef73f0947afc80ce052e594f9cc3f2873",
+      "size": 3941525
+    }
+  ]
+}

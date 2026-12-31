@@ -12,12 +12,14 @@
     android:paddingStart="4dp"
     android:paddingTop="8dp"
     android:paddingEnd="4dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="8dp"
+    android:tag="glass:card;radius=22">
 
     <FrameLayout
         android:layout_width="54dp"
         android:layout_height="54dp"
-        android:background="@drawable/bg_icon_tile">
+        android:background="@drawable/bg_icon_tile"
+        android:tag="glass:tile">
 
         <ImageView
             android:id="@+id/tool_icon"

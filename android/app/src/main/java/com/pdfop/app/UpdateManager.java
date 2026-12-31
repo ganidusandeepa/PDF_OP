@@ -39,9 +39,15 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Checks GitHub Releases for a newer APK, downloads it, verifies SHA-256 and opens the installer. */
 public final class UpdateManager {
@@ -49,8 +55,12 @@ public final class UpdateManager {
             "https://api.github.com/repos/ganidusandeepa/PDF_OP/releases/tags/continuous";
     private static final String REPO_PREFIX = "/ganidusandeepa/PDF_OP/releases/download/";
     private static final String APK_NAME = "PDF-OP-Android.apk";
+    private static final Pattern PATCH_NAME = Pattern.compile(
+            "^PDF-OP-Android-from-(\\d+)-to-(\\d+)\\.patch\\.gz$");
     private static final int MAX_RELEASE_BYTES = 1024 * 1024;
     private static final long MAX_APK_BYTES = 700L * 1024L * 1024L;
+    private static final long MAX_PATCH_BYTES = 100L * 1024L * 1024L;
+    private static final int MAX_PATCH_CHAIN = 16;
     private static final long AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
     private static final String PREF_LAST_AUTO_CHECK = "update_last_auto_check";
     private static final String PREF_SKIPPED_BUILD = "update_skipped_build";
@@ -60,6 +70,15 @@ public final class UpdateManager {
     private static boolean autoCheckRunning;
 
     private UpdateManager() {}
+
+    public static final class PatchAsset {
+        public int fromBuild = 0;
+        public int toBuild = 0;
+        public String downloadUrl = "";
+        public String sha256 = "";
+        public String fileName = "";
+        public long size = 0;
+    }
 
     public static final class UpdateInfo {
         public String version = "";
@@ -71,6 +90,7 @@ public final class UpdateManager {
         public String fileName = "";
         public long size = 0;
         public boolean available = false;
+        public final List<PatchAsset> patches = new ArrayList<>();
     }
 
     public interface CheckCallback {
@@ -140,6 +160,40 @@ public final class UpdateManager {
                 }
                 if (!info.sha256.matches("[0-9a-f]{64}")) {
                     throw new IOException("GitHub release has an invalid checksum");
+                }
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject asset = assets.optJSONObject(i);
+                        if (asset == null) continue;
+                        String assetName = asset.optString("name", "");
+                        Matcher matcher = PATCH_NAME.matcher(assetName);
+                        if (!matcher.matches()) continue;
+                        int from;
+                        int to;
+                        try {
+                            from = Integer.parseInt(matcher.group(1));
+                            to = Integer.parseInt(matcher.group(2));
+                        } catch (Exception e) {
+                            continue;
+                        }
+                        if (from <= 0 || to <= from || to > info.build) continue;
+                        String patchDigest = asset.optString("digest", "").trim().toLowerCase(Locale.US);
+                        if (!patchDigest.startsWith("sha256:")) continue;
+                        String patchSha = patchDigest.substring("sha256:".length());
+                        if (!patchSha.matches("[0-9a-f]{64}")) continue;
+                        long patchSize = asset.optLong("size", 0);
+                        if (patchSize <= 0 || patchSize > MAX_PATCH_BYTES) continue;
+                        String patchUrl = asset.optString("browser_download_url", "");
+                        if (!isValidAssetUrl(patchUrl, assetName)) continue;
+                        PatchAsset patch = new PatchAsset();
+                        patch.fromBuild = from;
+                        patch.toBuild = to;
+                        patch.downloadUrl = patchUrl;
+                        patch.sha256 = patchSha;
+                        patch.fileName = assetName;
+                        patch.size = patchSize;
+                        info.patches.add(patch);
+                    }
                 }
                 long current = currentVersionCode(app);
                 info.available = info.build > current;
@@ -307,21 +361,48 @@ public final class UpdateManager {
                 if (name.isEmpty()) name = "PDF-OP-Android.apk";
                 apk = new File(dir, name);
                 File tmp = new File(dir, name + ".part");
-                downloadApk(info.downloadUrl, tmp, info.sha256, info.size, percent ->
-                        MAIN.post(() -> {
-                            if (!dialog.isShowing() || percent == lastPercent[0]) return;
-                            lastPercent[0] = percent;
-                            if (progress.isIndeterminate()) {
-                                progress.setIndeterminate(false);
-                                progress.setProgress(0, false);
+                boolean patched = false;
+                List<PatchAsset> chain = buildPatchChain(info, currentVersionCode(app));
+                if (!chain.isEmpty()) {
+                    try {
+                        applyPatchChain(app, info, chain, dir, tmp, new PatchCallbacks() {
+                            @Override
+                            public void onDownloadStart() {
+                                postStatus(activity, dialog, status, R.string.update_downloading_changes);
                             }
-                            progress.setProgress(percent, true);
-                            percentView.setText(activity.getString(R.string.update_download_progress, percent));
-                            status.animate().alpha(0.55f).setDuration(90).withEndAction(() -> {
-                                status.setText(R.string.update_downloading_message);
-                                status.animate().alpha(1f).setDuration(140).start();
-                            }).start();
-                        }));
+
+                            @Override
+                            public void onApplyStart() {
+                                postStatus(activity, dialog, status, R.string.update_applying);
+                            }
+
+                            @Override
+                            public void onProgress(int percent) {
+                                postProgress(activity, dialog, progress, percentView, percent, lastPercent);
+                            }
+                        });
+                        patched = true;
+                    } catch (Exception patchError) {
+                        // The installed package may not match the patch, or the
+                        // network may have dropped; fall back to the full APK.
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                        cleanupPatchFiles(dir);
+                        patched = false;
+                    }
+                }
+                if (!patched) {
+                    postStatus(activity, dialog, status, R.string.update_downloading_message);
+                    MAIN.post(() -> {
+                        lastPercent[0] = -1;
+                        if (!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) return;
+                        progress.setIndeterminate(true);
+                        progress.setProgress(0, false);
+                        percentView.setText("");
+                    });
+                    downloadApk(info.downloadUrl, tmp, info.sha256, info.size, percent ->
+                            postProgress(activity, dialog, progress, percentView, percent, lastPercent));
+                }
                 MAIN.post(() -> {
                     if (dialog.isShowing()) {
                         status.setText(R.string.update_verifying);
@@ -378,54 +459,186 @@ public final class UpdateManager {
         void onProgress(int percent);
     }
 
+    private interface PatchCallbacks {
+        void onDownloadStart();
+
+        void onApplyStart();
+
+        void onProgress(int percent);
+    }
+
+    private static void postProgress(Activity activity, AlertDialog dialog, ProgressBar progress,
+                                     TextView percentView, int percent, int[] lastPercent) {
+        MAIN.post(() -> {
+            if (!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) return;
+            if (percent == lastPercent[0]) return;
+            lastPercent[0] = percent;
+            if (progress.isIndeterminate()) {
+                progress.setIndeterminate(false);
+                progress.setProgress(0, false);
+            }
+            progress.setProgress(percent, true);
+            percentView.setText(activity.getString(R.string.update_download_progress, percent));
+        });
+    }
+
+    private static void postStatus(Activity activity, AlertDialog dialog, TextView status, int resId) {
+        MAIN.post(() -> {
+            if (dialog.isShowing() && !activity.isFinishing() && !activity.isDestroyed()) {
+                status.setText(resId);
+            }
+        });
+    }
+
+    private static List<PatchAsset> buildPatchChain(UpdateInfo info, long currentVersion) {
+        List<PatchAsset> chain = new ArrayList<>();
+        if (currentVersion <= 0 || currentVersion >= info.build) return chain;
+        Map<Integer, PatchAsset> byFrom = new HashMap<>();
+        for (PatchAsset patch : info.patches) {
+            PatchAsset existing = byFrom.get(patch.fromBuild);
+            if (existing == null || patch.toBuild > existing.toBuild) {
+                byFrom.put(patch.fromBuild, patch);
+            }
+        }
+        int current = (int) currentVersion;
+        for (int i = 0; i < MAX_PATCH_CHAIN && current != info.build; i++) {
+            PatchAsset next = byFrom.get(current);
+            if (next == null || next.toBuild <= current || next.toBuild > info.build) {
+                return new ArrayList<>();
+            }
+            chain.add(next);
+            current = next.toBuild;
+        }
+        return current == info.build ? chain : new ArrayList<>();
+    }
+
+    private static void cleanupPatchFiles(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            if (file.getName().startsWith("update-step-")) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+        }
+    }
+
+    private static void applyPatchChain(Context app, UpdateInfo info, List<PatchAsset> chain,
+                                        File dir, File finalTmp, PatchCallbacks callbacks) throws Exception {
+        String sourceDir = app.getApplicationInfo().sourceDir;
+        File base = sourceDir == null ? null : new File(sourceDir);
+        if (base == null || !base.isFile() || !base.canRead()) {
+            throw new IOException("Installed app package is unavailable");
+        }
+        int steps = chain.size();
+        File input = base;
+        List<File> intermediates = new ArrayList<>();
+        try {
+            for (int i = 0; i < steps; i++) {
+                final int stepIndex = i;
+                final int totalSteps = steps;
+                PatchAsset patch = chain.get(i);
+                boolean last = i == steps - 1;
+                File patchFile = new File(dir, "update-step-" + i + ".patch");
+                File output = last ? finalTmp : new File(dir, "update-step-" + i + ".apk");
+                //noinspection ResultOfMethodCallIgnored
+                patchFile.delete();
+                //noinspection ResultOfMethodCallIgnored
+                output.delete();
+                try {
+                    callbacks.onDownloadStart();
+                    downloadFile(patch.downloadUrl, patchFile, patch.sha256, patch.size,
+                            MAX_PATCH_BYTES, percent -> {
+                                int stepPercent = (int) (percent * 0.7);
+                                int overall = (int) ((stepIndex * 100.0 + stepPercent) / totalSteps);
+                                callbacks.onProgress(overall);
+                            });
+                    callbacks.onApplyStart();
+                    ApkPatcher.apply(input, patchFile, output, percent -> {
+                        int stepPercent = 70 + (int) (percent * 0.3);
+                        int overall = (int) ((stepIndex * 100.0 + stepPercent) / totalSteps);
+                        callbacks.onProgress(overall);
+                    });
+                } finally {
+                    //noinspection ResultOfMethodCallIgnored
+                    patchFile.delete();
+                }
+                if (!last) {
+                    intermediates.add(output);
+                    input = output;
+                } else if (!info.sha256.equalsIgnoreCase(ApkPatcher.sha256Hex(output))) {
+                    throw new IOException("Updated package failed SHA-256 verification");
+                }
+            }
+        } finally {
+            for (File file : intermediates) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+        }
+    }
+
     private static void downloadApk(String url, File dest, String expectedSha256, long expectedSize,
                                     ProgressListener listener) throws Exception {
+        downloadFile(url, dest, expectedSha256, expectedSize, MAX_APK_BYTES, listener);
+    }
+
+    private static void downloadFile(String url, File dest, String expectedSha256, long expectedSize,
+                                     long maxBytes, ProgressListener listener) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         conn.setConnectTimeout(20000);
         conn.setReadTimeout(60000);
         conn.setInstanceFollowRedirects(true);
         conn.setRequestProperty("User-Agent", "PDF-OP-Android-Updater");
         conn.setRequestProperty("Accept", "application/octet-stream");
-        int code = conn.getResponseCode();
-        if (code != HttpURLConnection.HTTP_OK) {
-            throw new IOException("Download server returned HTTP " + code);
-        }
-        long length = conn.getContentLengthLong();
-        if (length > MAX_APK_BYTES) {
-            throw new IOException("Update package is too large");
-        }
-        if (expectedSize > 0 && length > 0 && length != expectedSize) {
-            throw new IOException("Update package size does not match the manifest");
-        }
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        long total = 0;
-        long lastReported = -1;
-        byte[] buffer = new byte[64 * 1024];
-        try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(dest)) {
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                total += read;
-                if (total > MAX_APK_BYTES) {
-                    throw new IOException("Update package is too large");
-                }
-                digest.update(buffer, 0, read);
-                out.write(buffer, 0, read);
-                if (length > 0) {
-                    int percent = (int) Math.min(100, (total * 100L) / length);
-                    if (percent != lastReported) {
-                        lastReported = percent;
-                        listener.onProgress(percent);
+        try {
+            int code = conn.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw new IOException("Download server returned HTTP " + code);
+            }
+            long length = conn.getContentLengthLong();
+            if (length > maxBytes) {
+                throw new IOException("Update package is too large");
+            }
+            if (expectedSize > 0 && length > 0 && length != expectedSize) {
+                throw new IOException("Update package size does not match the manifest");
+            }
+            long progressTotal = length > 0 ? length : expectedSize;
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            long total = 0;
+            long lastReported = -1;
+            byte[] buffer = new byte[64 * 1024];
+            try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(dest)) {
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    total += read;
+                    if (total > maxBytes) {
+                        throw new IOException("Update package is too large");
+                    }
+                    digest.update(buffer, 0, read);
+                    out.write(buffer, 0, read);
+                    if (progressTotal > 0) {
+                        int percent = (int) Math.min(100, (total * 100L) / progressTotal);
+                        if (percent != lastReported) {
+                            lastReported = percent;
+                            listener.onProgress(percent);
+                        }
                     }
                 }
             }
-        } finally {
-            conn.disconnect();
-        }
-        String actual = toHex(digest.digest());
-        if (!actual.equalsIgnoreCase(expectedSha256)) {
+            if (expectedSize > 0 && total != expectedSize) {
+                throw new IOException("Update package size does not match the manifest");
+            }
+            String actual = toHex(digest.digest());
+            if (!actual.equalsIgnoreCase(expectedSha256)) {
+                throw new IOException("Update package failed SHA-256 verification");
+            }
+        } catch (Exception e) {
             //noinspection ResultOfMethodCallIgnored
             dest.delete();
-            throw new IOException("Update package failed SHA-256 verification");
+            throw e;
+        } finally {
+            conn.disconnect();
         }
     }
 

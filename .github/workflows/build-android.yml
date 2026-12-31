@@ -82,6 +82,29 @@ jobs:
             --build-info pdf-editor/build_info.json \
             --out pdf-editor/dist/release-notes.md
 
+      - name: Generate incremental update patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          NEW_APK=pdf-editor/dist/PDF-OP-Android.apk
+          NEW_CODE="$("$AAPT" dump badging "$NEW_APK" | sed -n "s/^package:.*versionCode='\([0-9][0-9]*\)'.*/\1/p" | head -n1)"
+          PREV_DIR="$RUNNER_TEMP/previous-android"
+          mkdir -p "$PREV_DIR"
+          if gh release download continuous --pattern PDF-OP-Android.apk --dir "$PREV_DIR" --clobber; then
+            PREV_APK="$PREV_DIR/PDF-OP-Android.apk"
+            PREV_CODE="$("$AAPT" dump badging "$PREV_APK" | sed -n "s/^package:.*versionCode='\([0-9][0-9]*\)'.*/\1/p" | head -n1)"
+            if [ -n "$PREV_CODE" ] && [ -n "$NEW_CODE" ] && [ "$PREV_CODE" != "$NEW_CODE" ]; then
+              java -Xmx512m scripts/ApkPatchTool.java diff "$PREV_APK" "$NEW_APK" \
+                "pdf-editor/dist/PDF-OP-Android-from-${PREV_CODE}-to-${NEW_CODE}.patch.gz"
+            else
+              echo "Previous Android package is not a distinct build; skipping patch."
+            fi
+          else
+            echo "::warning::No previous Android package found; publishing full APK only."
+          fi
+
       - name: Upload Android package
         if: always()
         uses: actions/upload-artifact@v4
@@ -90,6 +113,7 @@ jobs:
           if-no-files-found: warn
           path: |
             pdf-editor/dist/PDF-OP-Android.apk
+            pdf-editor/dist/PDF-OP-Android-from-*.patch.gz
 
       - name: Publish continuous update release
         env:
@@ -103,8 +127,12 @@ jobs:
                 --title "PDF OP continuous builds" \
                 --notes-file pdf-editor/dist/release-notes.md || true
             fi
+            PATCHES=()
+            for patch in pdf-editor/dist/PDF-OP-Android-from-*.patch.gz; do
+              if [ -f "$patch" ]; then PATCHES+=("$patch"); fi
+            done
             if gh release upload "$TAG" \
-              pdf-editor/dist/PDF-OP-Android.apk \
+              pdf-editor/dist/PDF-OP-Android.apk "${PATCHES[@]}" \
               --clobber; then
               gh release edit "$TAG" --notes-file pdf-editor/dist/release-notes.md
               exit 0
@@ -121,3 +149,4 @@ jobs:
           generate_release_notes: true
           files: |
             pdf-editor/dist/PDF-OP-Android.apk
+            pdf-editor/dist/PDF-OP-Android-from-*.patch.gz

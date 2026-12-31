@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
@@ -17,11 +18,14 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -221,28 +225,76 @@ public final class UpdateManager {
         return spin;
     }
 
-    private static Dialog createCardDialog(Activity activity, View view) {
+    private static Dialog createCardDialog(Activity activity, View card) {
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(view);
-        dialog.setCancelable(false);
-        dialog.setCanceledOnTouchOutside(false);
-        return dialog;
-    }
 
-    private static void showCardDialog(Dialog dialog, Activity activity) {
-        dialog.show();
-        Window window = dialog.getWindow();
-        if (window == null) return;
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.setDimAmount(0.48f);
+        FrameLayout container = new FrameLayout(activity);
+        container.setId(R.id.dialog_glass_root);
+
+        ImageView backdrop = new ImageView(activity);
+        backdrop.setId(R.id.dialog_glass_backdrop);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        container.addView(backdrop, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        View scrim = new View(activity);
+        scrim.setBackgroundColor(0x660B1220);
+        container.addView(scrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
         DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
         int margin = Math.round(24 * metrics.density);
         int maxWidth = Math.round(380 * metrics.density);
         int width = Math.max(Math.round(240 * metrics.density),
                 Math.min(maxWidth, metrics.widthPixels - margin * 2));
-        window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        card.setClickable(true);
+        container.addView(card, new FrameLayout.LayoutParams(
+                width, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+
+        dialog.setContentView(container);
+        dialog.setCancelable(false);
+        dialog.setCanceledOnTouchOutside(false);
+        return dialog;
+    }
+
+    private static void showCardDialog(Dialog dialog, Activity activity, View card,
+                                       boolean dismissOnBackdrop) {
+        View root = dialog.findViewById(R.id.dialog_glass_root);
+        ImageView backdrop = dialog.findViewById(R.id.dialog_glass_backdrop);
+        if (backdrop != null) {
+            Bitmap blurred = GlassBackdrop.captureBlurred(activity);
+            if (blurred != null) backdrop.setImageBitmap(blurred);
+        }
+        if (root != null && dismissOnBackdrop) {
+            root.setOnClickListener(v -> dialog.dismiss());
+        }
+        if (card != null) {
+            card.setAlpha(0f);
+            card.setScaleX(0.94f);
+            card.setScaleY(0.94f);
+        }
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setDimAmount(0f);
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false);
+        }
+        window.getDecorView().setPadding(0, 0, 0, 0);
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT);
+        if (card != null) {
+            card.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setDuration(220)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
     }
 
     private static Dialog showUpdateDialog(Activity activity, int titleRes, int statusRes,
@@ -260,7 +312,7 @@ public final class UpdateManager {
         dialog.setOnDismissListener(d -> {
             if (spinOut[0] != null) spinOut[0].cancel();
         });
-        showCardDialog(dialog, activity);
+        showCardDialog(dialog, activity, view, false);
         return dialog;
     }
 
@@ -288,7 +340,7 @@ public final class UpdateManager {
             dialog.dismiss();
             if (onLater != null) onLater.run();
         });
-        showCardDialog(dialog, activity);
+        showCardDialog(dialog, activity, view, true);
     }
 
     public static void checkAndPrompt(Activity activity) {
@@ -380,7 +432,7 @@ public final class UpdateManager {
         Dialog dialog = createCardDialog(activity, view);
         final ObjectAnimator spin = spinIcon(icon);
         dialog.setOnDismissListener(d -> spin.cancel());
-        showCardDialog(dialog, activity);
+        showCardDialog(dialog, activity, view, false);
         final int[] lastPercent = {-1};
 
         final Context app = activity.getApplicationContext();

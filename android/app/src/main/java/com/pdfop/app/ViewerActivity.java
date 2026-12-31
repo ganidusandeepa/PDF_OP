@@ -23,6 +23,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -2125,11 +2126,10 @@ public class ViewerActivity extends AppCompatActivity {
                 }
                 if (code >= 400) throw new IllegalStateException("HTTP " + code);
                 JSONObject json = new JSONObject(body.toString());
-                String translated = json.optString("responseData", "");
-                if (translated.isEmpty()) {
-                    JSONObject data = json.optJSONObject("responseData");
-                    if (data != null) translated = data.optString("translatedText", "");
-                }
+                JSONObject data = json.optJSONObject("responseData");
+                String translated = data == null
+                        ? json.optString("responseData", "")
+                        : data.optString("translatedText", "");
                 if (translated.isEmpty()) throw new IllegalStateException("Empty response");
                 if (out.length() > 0) out.append(' ');
                 out.append(translated);
@@ -2513,12 +2513,32 @@ public class ViewerActivity extends AppCompatActivity {
             pendingReadText = text;
             tts = new TextToSpeech(this, status -> {
                 ttsReady = status == TextToSpeech.SUCCESS;
-                if (ttsReady && tts != null) {
-                    tts.setLanguage(Locale.getDefault());
-                    String pending = pendingReadText;
+                if (tts == null || isDestroyed()) return;
+                if (!ttsReady) {
                     pendingReadText = null;
-                    if (pending != null) speakNow(pending);
+                    ttsSpeaking = false;
+                    return;
                 }
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override
+                    public void onStart(String utteranceId) {
+                        handler.post(() -> ttsSpeaking = true);
+                    }
+
+                    @Override
+                    public void onDone(String utteranceId) {
+                        handler.post(() -> ttsSpeaking = false);
+                    }
+
+                    @Override
+                    public void onError(String utteranceId) {
+                        handler.post(() -> ttsSpeaking = false);
+                    }
+                });
+                tts.setLanguage(Locale.getDefault());
+                String pending = pendingReadText;
+                pendingReadText = null;
+                if (pending != null) speakNow(pending);
             });
         } else if (ttsReady) {
             speakNow(text);
@@ -2530,10 +2550,12 @@ public class ViewerActivity extends AppCompatActivity {
     private void speakNow(String text) {
         if (tts == null) return;
         try {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pdfop-read");
-            ttsSpeaking = true;
-            toast(getString(R.string.reading));
+            int result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pdfop-read");
+            ttsSpeaking = result != TextToSpeech.ERROR;
+            if (ttsSpeaking) toast(getString(R.string.reading));
+            else toast(getString(R.string.read_empty));
         } catch (Exception e) {
+            ttsSpeaking = false;
             toast(getString(R.string.read_empty));
         }
     }

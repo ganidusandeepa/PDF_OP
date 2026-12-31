@@ -21,6 +21,9 @@
       state.serverOnline = false;
     }
     PDFE.ui.updateStatus();
+    setTimeout(() => {
+      if (PDFE.extras && PDFE.extras.autoCheckForUpdates) PDFE.extras.autoCheckForUpdates();
+    }, 1200);
 
     const path = location.pathname;
     const mReview = path.match(/^\/r\/([^/]+)/);

@@ -1,0 +1,348 @@
+package com.pdfop.app;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+
+/**
+ * First-launch quick tour that spotlights the Tools tab with a pulsing ring
+ * and an animated callout. Shows once and can be dismissed with Skip.
+ */
+public final class ToolsOnboarding {
+    private static final String KEY_SEEN = "onboarding_tools_seen";
+    private static final String TAG = "tools_onboarding";
+
+    private ToolsOnboarding() {
+    }
+
+    public static boolean isShowing(Activity activity) {
+        if (activity == null) return false;
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        return content != null && content.findViewWithTag(TAG) != null;
+    }
+
+    public static boolean maybeShow(Activity activity, BottomNavigationView nav, Runnable onDismiss) {
+        if (activity == null || nav == null || activity.isFinishing() || activity.isDestroyed()) {
+            return false;
+        }
+        SharedPreferences prefs = activity.getSharedPreferences(
+                PdfStudioApplication.PREFS, Context.MODE_PRIVATE);
+        if (prefs.getBoolean(KEY_SEEN, false)) return false;
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        if (content == null || content.findViewWithTag(TAG) != null) return false;
+        View anchor = nav.findViewById(R.id.nav_tools);
+        if (anchor == null) return false;
+
+        final FrameLayout overlay = new FrameLayout(activity);
+        overlay.setTag(TAG);
+        overlay.setClickable(true);
+        overlay.setFocusable(true);
+        final SpotlightView spotlight = new SpotlightView(activity);
+        overlay.addView(spotlight, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        final LinearLayout card = buildCard(activity, () -> finish(activity, overlay, spotlight,
+                prefs, onDismiss, false), () -> finish(activity, overlay, spotlight,
+                prefs, onDismiss, true));
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int side = dp(activity, 18);
+        cardLp.setMargins(side, 0, side, dp(activity, 22));
+        card.setLayoutParams(cardLp);
+
+        overlay.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int[] anchorLoc = new int[2];
+            int[] overlayLoc = new int[2];
+            anchor.getLocationInWindow(anchorLoc);
+            overlay.getLocationInWindow(overlayLoc);
+            int[] navLoc = new int[2];
+            nav.getLocationInWindow(navLoc);
+            int left = anchorLoc[0] - overlayLoc[0];
+            int top = anchorLoc[1] - overlayLoc[1];
+            spotlight.setAnchor(left, top, anchor.getWidth(), anchor.getHeight());
+            int navTop = navLoc[1] - overlayLoc[1];
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
+            lp.bottomMargin = Math.max(dp(activity, 18), b - navTop + dp(activity, 16));
+            card.setLayoutParams(lp);
+        });
+        overlay.addView(card);
+        content.addView(overlay, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        overlay.setAlpha(0f);
+        overlay.animate().alpha(1f).setDuration(220).start();
+        card.setTranslationY(dp(activity, 26));
+        card.setAlpha(0f);
+        card.animate().translationY(0f).alpha(1f).setDuration(340)
+                .setInterpolator(new DecelerateInterpolator()).start();
+
+        anchor.post(() -> {
+            if (overlay.getParent() == null) return;
+            int[] anchorLoc = new int[2];
+            int[] overlayLoc = new int[2];
+            int[] navLoc = new int[2];
+            anchor.getLocationInWindow(anchorLoc);
+            overlay.getLocationInWindow(overlayLoc);
+            nav.getLocationInWindow(navLoc);
+            spotlight.setAnchor(anchorLoc[0] - overlayLoc[0], anchorLoc[1] - overlayLoc[1],
+                    anchor.getWidth(), anchor.getHeight());
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
+            lp.bottomMargin = Math.max(dp(activity, 18),
+                    overlay.getHeight() - (navLoc[1] - overlayLoc[1]) + dp(activity, 16));
+            card.setLayoutParams(lp);
+        });
+        spotlight.start();
+        return true;
+    }
+
+    private static void finish(Activity activity, FrameLayout overlay, SpotlightView spotlight,
+                               SharedPreferences prefs, Runnable onDismiss, boolean openTools) {
+        if (overlay.getParent() == null) return;
+        prefs.edit().putBoolean(KEY_SEEN, true).apply();
+        spotlight.stop();
+        overlay.animate().alpha(0f).setDuration(170).withEndAction(() -> {
+            ViewGroup parent = (ViewGroup) overlay.getParent();
+            if (parent != null) parent.removeView(overlay);
+            if (openTools && !activity.isFinishing() && !activity.isDestroyed()) {
+                BottomNavigationView nav = activity.findViewById(R.id.bottom_nav);
+                if (nav != null) nav.setSelectedItemId(R.id.nav_tools);
+            }
+            if (onDismiss != null) onDismiss.run();
+        }).start();
+    }
+
+    private static LinearLayout buildCard(Activity activity, Runnable onSkip, Runnable onOpenTools) {
+        int ink = Themes.color(activity, R.attr.pdfInk);
+        int muted = Themes.color(activity, R.attr.pdfInkMuted);
+        int brand = Themes.color(activity, R.attr.pdfBrand);
+
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(ContextCompat.getDrawable(activity, R.drawable.bg_progress_card));
+        card.setElevation(dp(activity, 12));
+        int padH = dp(activity, 22);
+        int padV = dp(activity, 20);
+        card.setPadding(padH, padV, padH, padV);
+
+        TextView badge = new TextView(activity);
+        badge.setText(R.string.onboarding_tools_badge);
+        badge.setTextColor(brand);
+        badge.setTextSize(11);
+        badge.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        badge.setLetterSpacing(0.12f);
+        card.addView(badge);
+
+        TextView title = new TextView(activity);
+        title.setText(R.string.onboarding_tools_title);
+        title.setTextColor(ink);
+        title.setTextSize(20);
+        title.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLp.topMargin = dp(activity, 6);
+        title.setLayoutParams(titleLp);
+        card.addView(title);
+
+        TextView body = new TextView(activity);
+        body.setText(R.string.onboarding_tools_body);
+        body.setTextColor(muted);
+        body.setTextSize(14);
+        body.setLineSpacing(dp(activity, 3), 1f);
+        LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bodyLp.topMargin = dp(activity, 8);
+        body.setLayoutParams(bodyLp);
+        card.addView(body);
+
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionsLp.topMargin = dp(activity, 18);
+        actions.setLayoutParams(actionsLp);
+
+        TextView skip = makeButton(activity, activity.getString(R.string.onboarding_skip),
+                0x00000000, ink, 0x337A8699, false);
+        skip.setOnClickListener(v -> {
+            animatePress(v);
+            v.postDelayed(onSkip, 70);
+        });
+        actions.addView(skip);
+
+        TextView open = makeButton(activity, activity.getString(R.string.onboarding_show_tools),
+                brand, Color.WHITE, 0, true);
+        LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        openLp.leftMargin = dp(activity, 10);
+        open.setLayoutParams(openLp);
+        open.setOnClickListener(v -> {
+            animatePress(v);
+            v.postDelayed(onOpenTools, 70);
+        });
+        actions.addView(open);
+        card.addView(actions);
+        return card;
+    }
+
+    private static TextView makeButton(Activity activity, String label, int fill, int textColor,
+                                       int stroke, boolean bold) {
+        TextView button = new TextView(activity);
+        button.setText(label);
+        button.setTextColor(textColor);
+        button.setTextSize(14);
+        button.setGravity(Gravity.CENTER);
+        button.setSingleLine(true);
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setTypeface(Typeface.create(Typeface.SANS_SERIF, bold ? Typeface.BOLD : Typeface.NORMAL));
+        int padH = dp(activity, 20);
+        int padV = dp(activity, 11);
+        button.setPadding(padH, padV, padH, padV);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(dp(activity, 14));
+        bg.setColor(fill);
+        if (stroke != 0) bg.setStroke(dp(activity, 1), stroke);
+        button.setBackground(bg);
+        return button;
+    }
+
+    private static void animatePress(View v) {
+        v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(80).start();
+    }
+
+    private static int dp(Context context, float value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    /** Dims the screen with a soft spotlight and animated pulse around the Tools tab. */
+    private static final class SpotlightView extends View {
+        private final Paint dimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint pulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint arrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path scrimPath = new Path();
+        private final Path arrowPath = new Path();
+        private final RectF hole = new RectF();
+        private final RectF pulseRect = new RectF();
+        private final float density;
+        private final int brand;
+        private ValueAnimator animator;
+        private float pulse;
+
+        SpotlightView(Context context) {
+            super(context);
+            density = context.getResources().getDisplayMetrics().density;
+            brand = Themes.color(context, R.attr.pdfBrand);
+            dimPaint.setColor(0xB8000000);
+            dimPaint.setStyle(Paint.Style.FILL);
+            pulsePaint.setStyle(Paint.Style.STROKE);
+            pulsePaint.setStrokeWidth(dp(5));
+            pulsePaint.setColor(brand);
+            borderPaint.setStyle(Paint.Style.STROKE);
+            borderPaint.setStrokeWidth(dp(2.5f));
+            borderPaint.setColor(brand);
+            arrowPaint.setStyle(Paint.Style.FILL);
+            arrowPaint.setColor(brand);
+            setLayerType(LAYER_TYPE_HARDWARE, null);
+        }
+
+        void setAnchor(float left, float top, float width, float height) {
+            float pad = dp(7);
+            hole.set(left - pad, top - pad, left + width + pad, top + height + pad);
+            invalidate();
+        }
+
+        void start() {
+            stop();
+            animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(1500);
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(a -> {
+                pulse = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            animator.start();
+        }
+
+        void stop() {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            stop();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (hole.isEmpty()) return;
+            float radius = hole.height() / 2f;
+
+            // Cut a soft rounded hole out of the dim scrim.
+            scrimPath.reset();
+            scrimPath.setFillType(Path.FillType.EVEN_ODD);
+            scrimPath.addRect(0, 0, getWidth(), getHeight(), Path.Direction.CW);
+            scrimPath.addRoundRect(hole, radius, radius, Path.Direction.CW);
+            canvas.drawPath(scrimPath, dimPaint);
+
+            // Expanding pulse rings around the highlighted tab.
+            for (int i = 0; i < 2; i++) {
+                float p = (pulse + i * 0.5f) % 1f;
+                float spread = dp(22) * p;
+                pulseRect.set(hole.left - spread, hole.top - spread,
+                        hole.right + spread, hole.bottom + spread);
+                float r = pulseRect.height() / 2f;
+                pulsePaint.setAlpha((int) (170 * (1f - p)));
+                canvas.drawRoundRect(pulseRect, r, r, pulsePaint);
+            }
+            canvas.drawRoundRect(hole, radius, radius, borderPaint);
+
+            // Bouncing arrow pointing down at the Tools tab.
+            float cx = hole.centerX();
+            float bounce = (float) Math.sin(pulse * Math.PI * 2f) * dp(5);
+            float tipY = hole.top - dp(12) + bounce;
+            float half = dp(9);
+            float body = dp(13);
+            arrowPath.reset();
+            arrowPath.moveTo(cx, tipY);
+            arrowPath.lineTo(cx - half, tipY - body);
+            arrowPath.lineTo(cx + half, tipY - body);
+            arrowPath.close();
+            arrowPaint.setAlpha((int) (220 - 40 * ((float) Math.cos(pulse * Math.PI * 2f))));
+            canvas.drawPath(arrowPath, arrowPaint);
+        }
+
+        private float dp(float value) {
+            return value * density;
+        }
+    }
+}

@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -22,6 +23,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -48,9 +51,13 @@ public final class UpdateManager {
     private static final String APK_NAME = "PDF-OP-Android.apk";
     private static final int MAX_RELEASE_BYTES = 1024 * 1024;
     private static final long MAX_APK_BYTES = 700L * 1024L * 1024L;
+    private static final long AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
+    private static final String PREF_LAST_AUTO_CHECK = "update_last_auto_check";
+    private static final String PREF_SKIPPED_BUILD = "update_skipped_build";
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static boolean autoCheckRunning;
 
     private UpdateManager() {}
 
@@ -177,6 +184,21 @@ public final class UpdateManager {
         return dialog;
     }
 
+    private static void showAvailableDialog(Activity activity, UpdateInfo info, Runnable onLater) {
+        String message = activity.getString(R.string.update_available_message, info.version, info.build);
+        if (info.notes != null && !info.notes.trim().isEmpty()) {
+            message += "\n\n" + info.notes.trim();
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle(R.string.update_available_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.update_download, (d, w) -> downloadAndInstall(activity, info))
+                .setNegativeButton(R.string.update_later, (d, w) -> {
+                    if (onLater != null) onLater.run();
+                })
+                .show();
+    }
+
     public static void checkAndPrompt(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         ObjectAnimator[] spin = new ObjectAnimator[1];
@@ -193,16 +215,49 @@ public final class UpdateManager {
                 Toast.makeText(activity, R.string.update_up_to_date, Toast.LENGTH_SHORT).show();
                 return;
             }
-            String message = activity.getString(R.string.update_available_message, info.version, info.build);
-            if (info.notes != null && !info.notes.trim().isEmpty()) {
-                message += "\n\n" + info.notes.trim();
+            showAvailableDialog(activity, info, null);
+        });
+    }
+
+    /**
+     * Silently checks for updates on app launch at most once per interval.
+     * Up-to-date results and network failures are silent; an available update
+     * shows the same prompt as the manual check. Choosing "Later" remembers
+     * that build so the user is not nagged about it again.
+     */
+    public static void autoCheck(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        final Context app = activity.getApplicationContext();
+        final SharedPreferences prefs = app.getSharedPreferences(
+                PdfStudioApplication.PREFS, Context.MODE_PRIVATE);
+        long last = prefs.getLong(PREF_LAST_AUTO_CHECK, 0L);
+        if (System.currentTimeMillis() - last < AUTO_CHECK_INTERVAL_MS) return;
+        synchronized (UpdateManager.class) {
+            if (autoCheckRunning) return;
+            autoCheckRunning = true;
+        }
+        check(activity, (info, error) -> {
+            synchronized (UpdateManager.class) {
+                autoCheckRunning = false;
             }
-            new AlertDialog.Builder(activity)
-                    .setTitle(R.string.update_available_title)
-                    .setMessage(message)
-                    .setPositiveButton(R.string.update_download, (d, w) -> downloadAndInstall(activity, info))
-                    .setNegativeButton(R.string.update_later, null)
-                    .show();
+            if (error != null || info == null) return;
+            if (!info.available) {
+                prefs.edit().putLong(PREF_LAST_AUTO_CHECK, System.currentTimeMillis()).apply();
+                return;
+            }
+            if (prefs.getInt(PREF_SKIPPED_BUILD, -1) == info.build) {
+                prefs.edit().putLong(PREF_LAST_AUTO_CHECK, System.currentTimeMillis()).apply();
+                return;
+            }
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (activity instanceof LifecycleOwner && !((LifecycleOwner) activity)
+                    .getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+                return;
+            }
+            prefs.edit().putLong(PREF_LAST_AUTO_CHECK, System.currentTimeMillis()).apply();
+            showAvailableDialog(activity, info, () -> prefs.edit()
+                    .putInt(PREF_SKIPPED_BUILD, info.build)
+                    .apply());
         });
     }
 

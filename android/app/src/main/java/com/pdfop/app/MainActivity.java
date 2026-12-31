@@ -62,6 +62,7 @@ public class MainActivity extends AppCompatActivity {
     private String pendingToolId;
     private String pendingToolLabel;
     private String pendingCloudDocId;
+    private boolean autoCheckReady;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,7 +97,26 @@ public class MainActivity extends AppCompatActivity {
         });
 
         if (savedInstanceState == null) {
-            handleIncomingIntent(getIntent());
+            boolean openedFile = handleIncomingIntent(getIntent());
+            View root = findViewById(android.R.id.content);
+            root.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                autoCheckReady = true;
+                boolean onboarding = !openedFile
+                        && ToolsOnboarding.maybeShow(this, bottomNav,
+                        () -> UpdateManager.autoCheck(this));
+                if (!openedFile && !onboarding) {
+                    UpdateManager.autoCheck(this);
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (autoCheckReady && !ToolsOnboarding.isShowing(this)) {
+            UpdateManager.autoCheck(this);
         }
     }
 
@@ -164,8 +184,8 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void handleIncomingIntent(Intent intent) {
-        if (intent == null) return;
+    private boolean handleIncomingIntent(Intent intent) {
+        if (intent == null) return false;
         String action = intent.getAction();
         Uri uri = null;
         if (Intent.ACTION_VIEW.equals(action)) {
@@ -174,8 +194,9 @@ public class MainActivity extends AppCompatActivity {
             uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
             if (uri == null) uri = intent.getData();
         }
-        if (uri == null) return;
+        if (uri == null) return false;
         importUriAndOpen(uri, null, null);
+        return true;
     }
 
     public void showNewSheet() {

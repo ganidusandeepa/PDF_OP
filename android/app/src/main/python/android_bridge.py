@@ -1718,7 +1718,7 @@ def apply_image_op(src, dst, page_index, op_json, opts_json):
         raise ValueError("Document has no pages")
     i = max(0, min(int(page_index), n - 1))
     page = writer.pages[i]
-    _, _, images, _, streams = _analyze_page_content(page)
+    _, _, images, dims, streams = _analyze_page_content(page)
     op_info = json.loads(op_json or "{}")
     opts = json.loads(opts_json or "{}")
     want_stream = int(_num(op_info.get("stream", 0), 0))
@@ -1749,6 +1749,55 @@ def apply_image_op(src, dst, page_index, op_json, opts_json):
     original_op = ops[target_index]
     replacement = []
 
+    # Optional resize/reposition: opts["rect"] is the desired displayed rect
+    # in the same coordinate space as get_page_images(). Build a matrix M to
+    # append to the current placement CTM (C) so that the placed image moves
+    # and scales to the new rect while preserving any existing rotation/flip.
+    resize_matrix = None
+    want_rect = opts.get("rect")
+    if not opts.get("remove") and isinstance(want_rect, (list, tuple)) and len(want_rect) >= 4:
+        try:
+            nr = [float(v) for v in want_rect[:4]]
+        except Exception:
+            raise ValueError("Invalid image rect")
+        old_rect = target.get("rect") or []
+        if len(old_rect) < 4:
+            raise ValueError("Image placement is missing")
+        old_w = abs(_num(old_rect[2]) - _num(old_rect[0]))
+        old_h = abs(_num(old_rect[3]) - _num(old_rect[1]))
+        new_x1, new_x2 = sorted((nr[0], nr[2]))
+        new_y1, new_y2 = sorted((nr[1], nr[3]))
+        new_w = new_x2 - new_x1
+        new_h = new_y2 - new_y1
+        if old_w < 0.01 or old_h < 0.01 or new_w < 0.01 or new_h < 0.01:
+            raise ValueError("Invalid image size")
+        sx = new_w / old_w
+        sy = new_h / old_h
+        ow, oh, _, _, rot = dims
+        ox, oy, _, _ = _page_box(page)
+        old_display_tx = (_num(old_rect[0]) + _num(old_rect[2])) / 2.0
+        old_display_ty = (_num(old_rect[1]) + _num(old_rect[3])) / 2.0
+        new_display_tx = (new_x1 + new_x2) / 2.0
+        new_display_ty = (new_y1 + new_y2) / 2.0
+        old_ux, old_uy = _from_display(old_display_tx, old_display_ty, ow, oh, rot)
+        new_ux, new_uy = _from_display(new_display_tx, new_display_ty, ow, oh, rot)
+        old_ux += ox
+        old_uy += oy
+        new_ux += ox
+        new_uy += oy
+        if rot in (90, 270):
+            ux_scale, uy_scale = sy, sx
+        else:
+            ux_scale, uy_scale = sx, sy
+        a_mat = [
+            ux_scale, 0.0, 0.0, uy_scale,
+            new_ux - ux_scale * old_ux,
+            new_uy - uy_scale * old_uy,
+        ]
+        ctm = target.get("ctm") or [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+        desired_ctm = _mat_mul(a_mat, ctm)
+        resize_matrix = _mat_mul(_invert_mat(ctm), desired_ctm)
+
     if not opts.get("remove"):
         rotation = _num(opts.get("rotation"), 0.0)
         image_path = opts.get("imagePath")
@@ -1763,29 +1812,31 @@ def apply_image_op(src, dst, page_index, op_json, opts_json):
             # The current graphics state at this op already contains the
             # original placement CTM; draw in the same unit image square.
             replacement.append(([], b"q"))
-            if abs(rotation) > 0.001:
+            if resize_matrix is not None:
+                replacement.append(([FloatObject(round(_num(v), 5)) for v in resize_matrix], b"cm"))
+            elif abs(rotation) > 0.001:
                 new_ctm = _rotation_about_unit_center(
                     rotation, target.get("localCtm") or target.get("ctm"))
                 replacement.append(([FloatObject(round(_num(v), 5)) for v in new_ctm], b"cm"))
             replacement.append(([NameObject(name)], b"Do"))
             replacement.append(([], b"Q"))
-        elif abs(rotation) > 0.001:
-            # Rotate the existing image around the center of its unit square.
+        elif abs(rotation) > 0.001 or resize_matrix is not None:
+            # Rotate or resize the existing image around its placement.
             # The placement CTM is already active at this point in the stream.
-            new_ctm = _rotation_about_unit_center(
-                rotation, target.get("localCtm") or target.get("ctm"))
             replacement.append(([], b"q"))
-            replacement.append(([FloatObject(round(_num(v), 5)) for v in new_ctm], b"cm"))
+            if resize_matrix is not None:
+                replacement.append(([FloatObject(round(_num(v), 5)) for v in resize_matrix], b"cm"))
+            else:
+                new_ctm = _rotation_about_unit_center(
+                    rotation, target.get("localCtm") or target.get("ctm"))
+                replacement.append(([FloatObject(round(_num(v), 5)) for v in new_ctm], b"cm"))
             if target["kind"] == "xobject" and target["name"]:
                 replacement.append(([NameObject(target["name"])], b"Do"))
             else:
                 replacement.append(original_op)
                 original_op = None
             replacement.append(([], b"Q"))
-    if original_op is not None:
-        ops[target_index:target_index + 1] = replacement
-    else:
-        ops[target_index:target_index + 1] = replacement
+    ops[target_index:target_index + 1] = replacement
 
     _write_stream_ops(writer, i, node, ops, reader)
     with open(dst, "wb") as f:

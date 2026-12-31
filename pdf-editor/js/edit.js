@@ -427,6 +427,17 @@
       startImageTransform(pageNum, op, dataURL);
     }));
 
+    pop.appendChild(mkBtn('save', 'Download image', () => {
+      closeImageActions();
+      const dataURL = extractRegionDataURL(pageNum, rect);
+      if (!dataURL) { PDFE.toast('Could not read image region', 'error'); return; }
+      const bytes = PDFE.dataURLToBytes(dataURL);
+      const base = String(state.name || 'document.pdf').replace(/\.pdf$/i, '');
+      PDFE.downloadBlob(new Blob([bytes], { type: 'image/png' }),
+        `${base}-image-page-${pageNum}.png`);
+      PDFE.toast('Image downloaded');
+    }));
+
     pop.appendChild(mkBtn('trash', 'Remove image', async () => {
       closeImageActions();
       await applyImageChange(pageNum, op, { remove: true }, 'remove');

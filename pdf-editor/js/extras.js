@@ -996,5 +996,73 @@
     modal.body.appendChild(t.el);
     modal.footer.appendChild(el('button', { class: 'btn primary', text: 'Done', onclick: modal.close }));
   }
-  PDFE.extras = { openHeaderFooter, openWatermark, openCompress, renderBookmarks, addBookmark, openAccessibility, applySettings, toggleTheme, getOutline, setDefaultApp };
+  let autoUpdateChecking = false;
+  async function autoCheckForUpdates() {
+    if (autoUpdateChecking) return;
+    if (window.PDFStudioAndroid && window.PDFStudioAndroid.checkForUpdates) return;
+    if (!state.serverOnline) return;
+    const AUTO_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
+    let store;
+    try { store = window.localStorage; } catch (e) { store = null; }
+    const now = Date.now();
+    try {
+      const last = Number(store && store.getItem('pdfop.update.autoCheckAt')) || 0;
+      if (now - last < AUTO_CHECK_INTERVAL_MS) return;
+    } catch (e) {}
+    autoUpdateChecking = true;
+    try {
+      const res = await fetch('/api/update/check', { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (!data || !data.latest) return;
+      try { store && store.setItem('pdfop.update.autoCheckAt', String(now)); } catch (e) {}
+      if (!data.available) return;
+      const latest = data.latest || {};
+      try {
+        if (store && String(store.getItem('pdfop.update.skippedBuild') || '') === String(latest.build)) return;
+      } catch (e) {}
+      const cur = data.current || {};
+      if (!document.getElementById('modal-root')) return;
+      const modal = PDFE.ui.modal({
+        title: 'Update available',
+        subtitle: `PDF OP ${latest.version || ''} (build ${latest.build != null ? latest.build : '—'}) is ready to install.`,
+        icon: 'refresh',
+        width: 'narrow',
+      });
+      const notes = el('div', { style: { whiteSpace: 'pre-wrap', fontSize: '13px', lineHeight: '1.6' } });
+      notes.appendChild(el('div', { text: `Installed: PDF OP ${cur.version || ''} (build ${cur.build != null ? cur.build : '—'})` }));
+      if (latest.notes) notes.appendChild(el('div', { style: { marginTop: '10px' }, text: latest.notes }));
+      if (latest.publishedAt) notes.appendChild(el('div', { class: 'prop-hint', style: { marginTop: '10px' }, text: 'Published ' + latest.publishedAt }));
+      modal.body.appendChild(notes);
+      const later = el('button', { class: 'btn', text: 'Later', onclick: () => {
+        try { store && store.setItem('pdfop.update.skippedBuild', String(latest.build)); } catch (e) {}
+        modal.close();
+      } });
+      const install = el('button', { class: 'btn primary' }, [svgIcon('save'), el('span', { text: 'Download & install' })]);
+      install.addEventListener('click', async () => {
+        install.disabled = true;
+        later.disabled = true;
+        modal.close();
+        PDFE.busy(true, 'Downloading and verifying update…');
+        try {
+          const r = await fetch('/api/update/install', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          const out = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(out.error || 'Could not install update');
+          PDFE.busy(false);
+          PDFE.toast(out.message || 'Update installed - restarting PDF OP');
+        } catch (e) {
+          PDFE.busy(false);
+          PDFE.toast(e.message || 'Could not install update', 'error');
+        }
+      });
+      modal.footer.appendChild(later);
+      modal.footer.appendChild(install);
+    } catch (e) {
+      // Automatic checks stay silent on network or server errors.
+    } finally {
+      autoUpdateChecking = false;
+    }
+  }
+
+  PDFE.extras = { openHeaderFooter, openWatermark, openCompress, renderBookmarks, addBookmark, openAccessibility, applySettings, toggleTheme, getOutline, setDefaultApp, autoCheckForUpdates };
 })();

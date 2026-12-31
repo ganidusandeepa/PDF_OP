@@ -163,6 +163,15 @@ public class PdfCanvasView extends View {
     private VelocityTracker velocityTracker;
     private int lastFlingX;
     private int lastFlingY;
+    private boolean pinched;
+    private boolean atFitWidth = true;
+    private volatile int renderWindowMin = 0;
+    private volatile int renderWindowMax = 0;
+
+    // Owned exclusively by renderExecutor's single worker thread.
+    private PdfRenderer workerRenderer;
+    private ParcelFileDescriptor workerPfd;
+    private int workerGeneration = -1;
 
     // Origin of the page currently being drawn (pixels).
     private float originX;
@@ -222,14 +231,22 @@ public class PdfCanvasView extends View {
         redoStack.clear();
         activeStroke = null;
         touchMode = MODE_NONE;
+        pinched = false;
         if (scroller != null) scroller.abortAnimation();
+        if (velocityTracker != null) {
+            velocityTracker.recycle();
+            velocityTracker = null;
+        }
         currentPage = 0;
         pageCount = 0;
         needsFit = true;
+        atFitWidth = true;
         maxPageWidth = 595f;
         totalHeight = 842f;
         lastViewportWidth = 0f;
         lastViewportHeight = 0f;
+        renderWindowMin = 0;
+        renderWindowMax = 0;
 
         ParcelFileDescriptor pfd = null;
         PdfRenderer renderer = null;
@@ -314,12 +331,21 @@ public class PdfCanvasView extends View {
         return currentPage;
     }
 
+    public float getPageDisplayWidth(int index) {
+        PageSlot slot = pageAt(index);
+        return slot == null ? 0f : slot.width;
+    }
+
+    public float getPageDisplayHeight(int index) {
+        PageSlot slot = pageAt(index);
+        return slot == null ? 0f : slot.height;
+    }
+
     public void goToPage(int index) {
         if (index < 0 || index >= pageCount) return;
         if (scroller != null) scroller.abortAnimation();
         PageSlot slot = pages.get(index);
-        float top = ty + slot.top * scale;
-        ty += dp(10f) - top;
+        ty = dp(10f) - slot.top * scale;
         clampTranslation();
         setCurrentPage(index, true);
         ensureVisibleRendered();
@@ -335,12 +361,61 @@ public class PdfCanvasView extends View {
     }
 
     private void evictDistantPages() {
+        if (pages.isEmpty()) return;
+        int[] range = visibleRange();
+        int keepMin = Math.max(0, Math.min(range[0], currentPage) - 2);
+        int keepMax = Math.min(pages.size() - 1, Math.max(range[1], currentPage) + 2);
         for (PageSlot slot : pages) {
-            if (slot.bitmap != null && Math.abs(slot.index - currentPage) > 2) {
-                slot.bitmap.recycle();
-                slot.bitmap = null;
+            boolean keep = slot.index >= keepMin && slot.index <= keepMax;
+            if (!keep) {
+                if (slot.bitmap != null) {
+                    slot.bitmap.recycle();
+                    slot.bitmap = null;
+                }
+                if (slot.failed) slot.failed = false;
             }
         }
+    }
+
+    private void ensureWorkerRenderer(File source, int gen) throws java.io.IOException {
+        if (workerRenderer != null && workerGeneration == gen) return;
+        closeWorkerRenderer();
+        ParcelFileDescriptor pfd = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY);
+        try {
+            PdfRenderer renderer = new PdfRenderer(pfd);
+            workerPfd = pfd;
+            workerRenderer = renderer;
+            workerGeneration = gen;
+        } catch (Throwable t) {
+            try {
+                pfd.close();
+            } catch (Exception ignored) {
+            }
+            if (t instanceof RuntimeException) throw (RuntimeException) t;
+            throw new java.io.IOException("Could not open PDF renderer", t);
+        }
+    }
+
+    private void closeWorkerRenderer() {
+        if (workerRenderer != null) {
+            try {
+                workerRenderer.close();
+            } catch (Exception ignored) {
+            }
+            workerRenderer = null;
+        }
+        if (workerPfd != null) {
+            try {
+                workerPfd.close();
+            } catch (Exception ignored) {
+            }
+            workerPfd = null;
+        }
+        workerGeneration = -1;
+    }
+
+    private boolean isInRenderWindow(int index) {
+        return index >= renderWindowMin - 1 && index <= renderWindowMax + 1;
     }
 
     private void requestRender(int index) {
@@ -354,25 +429,29 @@ public class PdfCanvasView extends View {
         final int renderWidth = targetWidth;
         final File source = file;
         final int pageIndex = index;
+        final Runnable clearLoading = () -> {
+            if (pageIndex >= 0 && pageIndex < pages.size() && pages.get(pageIndex) == slot) {
+                slot.loading = false;
+                // If the page re-entered the render window while this stale
+                // task was finishing, queue it again now that loading is clear.
+                if (gen == renderGeneration && isInRenderWindow(pageIndex)
+                        && slot.bitmap == null && !slot.failed) {
+                    requestRender(pageIndex);
+                }
+            }
+        };
         renderExecutor.execute(() -> {
-            if (gen != renderGeneration) {
-                mainHandler.post(() -> {
-                    if (pageIndex < pages.size() && pages.get(pageIndex) == slot) {
-                        slot.loading = false;
-                    }
-                });
+            if (gen != renderGeneration || !isInRenderWindow(pageIndex)) {
+                mainHandler.post(clearLoading);
                 return;
             }
             Bitmap bmp = null;
             float w = 0f;
             float h = 0f;
-            ParcelFileDescriptor pfd = null;
-            PdfRenderer renderer = null;
             try {
-                pfd = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY);
-                renderer = new PdfRenderer(pfd);
-                if (pageIndex < renderer.getPageCount()) {
-                    PdfRenderer.Page page = renderer.openPage(pageIndex);
+                ensureWorkerRenderer(source, gen);
+                if (pageIndex < workerRenderer.getPageCount()) {
+                    PdfRenderer.Page page = workerRenderer.openPage(pageIndex);
                     try {
                         w = Math.max(1f, page.getWidth());
                         h = Math.max(1f, page.getHeight());
@@ -387,32 +466,18 @@ public class PdfCanvasView extends View {
                 }
             } catch (Throwable t) {
                 bmp = null;
-            } finally {
-                if (renderer != null) {
-                    try {
-                        renderer.close();
-                    } catch (Exception ignored) {
-                    }
-                }
-                if (pfd != null) {
-                    try {
-                        pfd.close();
-                    } catch (Exception ignored) {
-                    }
-                }
+                closeWorkerRenderer();
             }
             final Bitmap result = bmp;
             final float fw = w;
             final float fh = h;
             mainHandler.post(() -> {
-                if (gen != renderGeneration) {
+                if (gen != renderGeneration || !isInRenderWindow(pageIndex)) {
                     if (result != null) result.recycle();
-                    if (pageIndex < pages.size() && pages.get(pageIndex) == slot) {
-                        slot.loading = false;
-                    }
+                    clearLoading.run();
                     return;
                 }
-                if (pageIndex < pages.size()) {
+                if (pageIndex >= 0 && pageIndex < pages.size() && pages.get(pageIndex) == slot) {
                     PageSlot current = pages.get(pageIndex);
                     current.loading = false;
                     if (result == null) {
@@ -427,6 +492,8 @@ public class PdfCanvasView extends View {
                         current.height = fh;
                         recomputeLayout();
                     }
+                } else if (result != null) {
+                    result.recycle();
                 }
                 invalidate();
             });
@@ -456,6 +523,8 @@ public class PdfCanvasView extends View {
     private void ensureVisibleRendered() {
         if (file == null || pages.isEmpty()) return;
         int[] range = visibleRange();
+        renderWindowMin = range[0];
+        renderWindowMax = range[1];
         for (int i = range[0]; i <= range[1]; i++) requestRender(i);
         int before = Math.max(0, range[0] - 1);
         int after = Math.min(pages.size() - 1, range[1] + 1);
@@ -855,6 +924,7 @@ public class PdfCanvasView extends View {
         float availW = Math.max(1f, getWidth() - pad * 2f);
         fitScale = availW / maxPageWidth;
         scale = fitScale;
+        atFitWidth = true;
         tx = (getWidth() - maxPageWidth * scale) / 2f;
         ty = pad;
         clampTranslation();
@@ -884,6 +954,7 @@ public class PdfCanvasView extends View {
         float docX = (focusX - tx) / scale;
         float docY = (focusY - ty) / scale;
         scale = newScale;
+        atFitWidth = Math.abs(scale - fitScale) < 0.001f;
         tx = focusX - docX * scale;
         ty = focusY - docY * scale;
         clampTranslation();
@@ -948,10 +1019,25 @@ public class PdfCanvasView extends View {
             lastViewportHeight = h;
             ensureVisibleRendered();
         } else if (w > 0 && h > 0) {
-            // Keep the current reading position when the viewport changes.
-            if (lastViewportWidth > 0 && lastViewportHeight > 0 && scale > 0) {
-                ty += (h - lastViewportHeight) * 0.5f;
+            // Keep the current reading position and re-fit width on rotation.
+            float prevW = lastViewportWidth > 0 ? lastViewportWidth : oldw;
+            float prevH = lastViewportHeight > 0 ? lastViewportHeight : oldh;
+            float oldScale = scale > 0 ? scale : fitScale;
+            float pad = dp(10f);
+            float newFitScale = Math.max(1f, w - pad * 2f) / Math.max(1f, maxPageWidth);
+            float centerDocX = prevW > 0 ? (prevW / 2f - tx) / oldScale : 0f;
+            float centerDocY = prevH > 0 ? (prevH / 2f - ty) / oldScale : 0f;
+            boolean wasFit = atFitWidth || Math.abs(oldScale - fitScale) < 0.001f;
+            fitScale = newFitScale;
+            if (wasFit) {
+                scale = fitScale;
+                atFitWidth = true;
+            } else {
+                scale = Math.max(fitScale * 0.7f, Math.min(fitScale * 8f, oldScale));
+                atFitWidth = Math.abs(scale - fitScale) < 0.001f;
             }
+            tx = w / 2f - centerDocX * scale;
+            ty = h / 2f - centerDocY * scale;
             clampTranslation();
             updateCurrentPageFromScroll();
             ensureVisibleRendered();
@@ -1111,6 +1197,7 @@ public class PdfCanvasView extends View {
                 downX = lastX = event.getX();
                 downY = lastY = event.getY();
                 moved = false;
+                pinched = false;
                 eraseChanged = false;
                 if (scroller != null && !scroller.isFinished()) {
                     scroller.abortAnimation();
@@ -1152,6 +1239,11 @@ public class PdfCanvasView extends View {
                 if (event.getPointerCount() >= 2) {
                     activeStroke = null;
                     eraseChanged = false;
+                    pinched = true;
+                    if (scroller != null && !scroller.isFinished()) {
+                        scroller.abortAnimation();
+                    }
+                    if (velocityTracker != null) velocityTracker.clear();
                     startPinch(event);
                 }
                 return true;
@@ -1162,6 +1254,9 @@ public class PdfCanvasView extends View {
                     if (touchMode != MODE_PINCH) {
                         activeStroke = null;
                         eraseChanged = false;
+                        pinched = true;
+                        if (scroller != null && !scroller.isFinished()) scroller.abortAnimation();
+                        if (velocityTracker != null) velocityTracker.clear();
                         startPinch(event);
                     }
                     updatePinch(event);
@@ -1208,6 +1303,8 @@ public class PdfCanvasView extends View {
                     }
                     touchMode = MODE_PAN;
                     moved = true;
+                    pinched = true;
+                    if (velocityTracker != null) velocityTracker.clear();
                 }
                 return true;
             }
@@ -1252,7 +1349,7 @@ public class PdfCanvasView extends View {
                     } else {
                         handleTap(x, y);
                     }
-                } else if (touchMode == MODE_PAN && moved && velocityTracker != null) {
+                } else if (touchMode == MODE_PAN && moved && !pinched && velocityTracker != null) {
                     velocityTracker.computeCurrentVelocity(1000);
                     float vx = velocityTracker.getXVelocity();
                     float vy = velocityTracker.getYVelocity();
@@ -1445,6 +1542,7 @@ public class PdfCanvasView extends View {
 
     private void startPinch(MotionEvent event) {
         touchMode = MODE_PINCH;
+        pinched = true;
         float x0 = event.getX(0);
         float y0 = event.getY(0);
         float x1 = event.getX(1);
@@ -1471,6 +1569,7 @@ public class PdfCanvasView extends View {
         float newScale = pinchStartScale * (dist / pinchStartDist);
         newScale = Math.max(minScale, Math.min(maxScale, newScale));
         scale = newScale;
+        atFitWidth = Math.abs(scale - fitScale) < 0.001f;
         tx = focusX - pinchDocX * scale;
         ty = focusY - pinchDocY * scale;
         clampTranslation();
@@ -1480,11 +1579,41 @@ public class PdfCanvasView extends View {
     }
 
     @Override
+    public boolean onGenericMotionEvent(MotionEvent event) {
+        if (pageCount > 0 && !pages.isEmpty()
+                && event.getAction() == MotionEvent.ACTION_SCROLL) {
+            float v = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
+            float h = event.getAxisValue(MotionEvent.AXIS_HSCROLL);
+            if (Math.abs(v) > 0.001f || Math.abs(h) > 0.001f) {
+                if (scroller != null) scroller.abortAnimation();
+                float step = dp(90f);
+                tx += h * step;
+                ty += v * step;
+                clampTranslation();
+                updateCurrentPageFromScroll();
+                ensureVisibleRendered();
+                invalidate();
+                return true;
+            }
+        }
+        return super.onGenericMotionEvent(event);
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         renderGeneration++;
-        mainHandler.removeCallbacksAndMessages(null);
-        renderExecutor.shutdownNow();
+        if (velocityTracker != null) {
+            velocityTracker.recycle();
+            velocityTracker = null;
+        }
+        if (!renderExecutor.isShutdown()) {
+            try {
+                renderExecutor.execute(this::closeWorkerRenderer);
+            } catch (RuntimeException ignored) {
+            }
+            renderExecutor.shutdown();
+        }
         recycleAllPages();
     }
 }

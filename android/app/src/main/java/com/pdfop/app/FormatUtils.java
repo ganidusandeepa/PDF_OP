@@ -37,4 +37,9 @@ public final class FormatUtils {
     public static String documentMeta(Context context, Document d) {
         return pageLabel(context, d.pageCount) + " · " + formatSize(d.size) + " · " + formatDate(d.modifiedAt);
     }
+
+    /** Compact meta for narrow grid cards: pages and size only (the date does not fit). */
+    public static String documentMetaShort(Context context, Document d) {
+        return pageLabel(context, d.pageCount) + " · " + formatSize(d.size);
+    }
 }

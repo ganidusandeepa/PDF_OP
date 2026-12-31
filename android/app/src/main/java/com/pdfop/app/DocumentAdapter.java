@@ -73,7 +73,7 @@ public class DocumentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         Document d = items.get(position);
         DocHolder h = (DocHolder) holder;
         h.title.setText(d.title);
-        h.meta.setText(FormatUtils.documentMeta(context, d));
+        h.meta.setText(grid ? FormatUtils.documentMetaShort(context, d) : FormatUtils.documentMeta(context, d));
         boolean fav = d.favorite;
         h.favorite.setImageResource(fav ? R.drawable.ic_star : R.drawable.ic_star_border);
         h.favorite.setImageTintList(ColorStateList.valueOf(

@@ -41,17 +41,14 @@
         android:textColor="?attr/pdfInkMuted"
         android:textSize="13sp" />
 
-    <ProgressBar
+    <com.pdfop.app.RoundProgressBar
         android:id="@+id/update_progress"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:layout_marginTop="18dp"
+        android:layout_width="78dp"
+        android:layout_height="78dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="16dp"
         android:indeterminate="true"
-        android:indeterminateTint="?attr/pdfBrand"
-        android:max="100"
-        android:progressBackgroundTint="?attr/pdfSurfaceVariant"
-        android:progressTint="?attr/pdfBrand" />
+        android:max="100" />
 
     <TextView
         android:id="@+id/update_percent"

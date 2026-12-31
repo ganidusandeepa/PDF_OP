@@ -1374,7 +1374,9 @@ public class PdfCanvasView extends View {
                         }
                         lastFlingX = Math.round(tx);
                         lastFlingY = Math.round(ty);
-                        scroller.fling(lastFlingX, lastFlingY, Math.round(-vx), Math.round(-vy),
+                        // tx/ty translate the content (negative when scrolled forward),
+                        // so the fling velocity keeps the same sign as the drag velocity.
+                        scroller.fling(lastFlingX, lastFlingY, Math.round(vx), Math.round(vy),
                                 minX, maxX, minY, maxY, 0, 0);
                         postInvalidateOnAnimation();
                     }

@@ -50,8 +50,9 @@ public final class ToolsOnboarding {
         if (prefs.getBoolean(KEY_SEEN, false)) return false;
         ViewGroup content = activity.findViewById(android.R.id.content);
         if (content == null || content.findViewWithTag(TAG) != null) return false;
-        View anchor = nav.findViewById(R.id.nav_tools);
-        if (anchor == null) return false;
+        View firstAnchor = nav.findViewById(R.id.nav_tools);
+        if (firstAnchor == null) return false;
+        final View[] anchor = {firstAnchor};
 
         final FrameLayout overlay = new FrameLayout(activity);
         overlay.setTag(TAG);
@@ -61,59 +62,133 @@ public final class ToolsOnboarding {
         overlay.addView(spotlight, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        final LinearLayout card = buildCard(activity, () -> finish(activity, overlay, spotlight,
-                prefs, onDismiss, false), () -> finish(activity, overlay, spotlight,
-                prefs, onDismiss, true));
+        final Card card = buildCard(activity);
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         int side = dp(activity, 18);
         cardLp.setMargins(side, 0, side, dp(activity, 22));
-        card.setLayoutParams(cardLp);
+        card.root.setLayoutParams(cardLp);
 
-        overlay.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            int[] anchorLoc = new int[2];
-            int[] overlayLoc = new int[2];
-            anchor.getLocationInWindow(anchorLoc);
-            overlay.getLocationInWindow(overlayLoc);
-            int[] navLoc = new int[2];
-            nav.getLocationInWindow(navLoc);
-            int left = anchorLoc[0] - overlayLoc[0];
-            int top = anchorLoc[1] - overlayLoc[1];
-            spotlight.setAnchor(left, top, anchor.getWidth(), anchor.getHeight());
-            int navTop = navLoc[1] - overlayLoc[1];
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
-            lp.bottomMargin = Math.max(dp(activity, 18), b - navTop + dp(activity, 16));
-            card.setLayoutParams(lp);
+        card.skip.setOnClickListener(v -> {
+            animatePress(v);
+            v.postDelayed(() -> finish(activity, overlay, spotlight, prefs, onDismiss, false), 70);
         });
-        overlay.addView(card);
+        card.open.setOnClickListener(v -> {
+            animatePress(v);
+            v.postDelayed(() -> showToolsStep(activity, overlay, spotlight, card, nav, anchor,
+                    prefs, onDismiss), 70);
+        });
+
+        overlay.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                positionSpotlight(activity, overlay, anchor[0], nav, spotlight, card.root));
+        overlay.addView(card.root);
         content.addView(overlay, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         overlay.setAlpha(0f);
         overlay.animate().alpha(1f).setDuration(220).start();
-        card.setTranslationY(dp(activity, 26));
-        card.setAlpha(0f);
-        card.animate().translationY(0f).alpha(1f).setDuration(340)
+        card.root.setTranslationY(dp(activity, 26));
+        card.root.setAlpha(0f);
+        card.root.animate().translationY(0f).alpha(1f).setDuration(340)
                 .setInterpolator(new DecelerateInterpolator()).start();
 
-        anchor.post(() -> {
-            if (overlay.getParent() == null) return;
-            int[] anchorLoc = new int[2];
-            int[] overlayLoc = new int[2];
-            int[] navLoc = new int[2];
-            anchor.getLocationInWindow(anchorLoc);
-            overlay.getLocationInWindow(overlayLoc);
-            nav.getLocationInWindow(navLoc);
-            spotlight.setAnchor(anchorLoc[0] - overlayLoc[0], anchorLoc[1] - overlayLoc[1],
-                    anchor.getWidth(), anchor.getHeight());
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
-            lp.bottomMargin = Math.max(dp(activity, 18),
-                    overlay.getHeight() - (navLoc[1] - overlayLoc[1]) + dp(activity, 16));
-            card.setLayoutParams(lp);
+        firstAnchor.post(() -> {
+            if (overlay.getParent() != null) {
+                positionSpotlight(activity, overlay, anchor[0], nav, spotlight, card.root);
+            }
         });
         spotlight.start();
         return true;
+    }
+
+    private static void showToolsStep(Activity activity, FrameLayout overlay, SpotlightView spotlight,
+                                      Card card, BottomNavigationView nav, View[] anchor,
+                                      SharedPreferences prefs, Runnable onDismiss) {
+        if (overlay.getParent() == null) return;
+        card.root.animate().alpha(0f).translationY(dp(activity, 12)).setDuration(140)
+                .withEndAction(() -> {
+                    if (overlay.getParent() == null) return;
+                    nav.setSelectedItemId(R.id.nav_tools);
+                    card.badge.setText(R.string.onboarding_tools_step2_badge);
+                    card.title.setText(R.string.onboarding_tools_step2_title);
+                    card.body.setText(R.string.onboarding_tools_step2_body);
+                    card.skip.setVisibility(View.GONE);
+                    card.open.setText(R.string.onboarding_done);
+                    card.open.setOnClickListener(v -> {
+                        animatePress(v);
+                        v.postDelayed(() -> finish(activity, overlay, spotlight,
+                                prefs, onDismiss, false), 70);
+                    });
+                    card.root.setAlpha(0f);
+                    card.root.setTranslationY(dp(activity, 18));
+                    card.root.animate().alpha(1f).translationY(0f).setDuration(300)
+                            .setInterpolator(new DecelerateInterpolator()).start();
+                    bindToolsStepAnchor(activity, overlay, spotlight, card.root, nav, anchor, 0);
+                }).start();
+    }
+
+    private static void bindToolsStepAnchor(Activity activity, FrameLayout overlay,
+                                            SpotlightView spotlight, LinearLayout card,
+                                            BottomNavigationView nav, View[] anchor, int attempt) {
+        if (overlay.getParent() == null) return;
+        View row = findToolsRow(activity);
+        View container = activity.findViewById(R.id.tools_container);
+        View target = row != null ? row : container;
+        if (target != null && (row != null || target.getHeight() > 0)) {
+            anchor[0] = target;
+            positionSpotlight(activity, overlay, target, nav, spotlight, card);
+            if (row != null) {
+                target.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                    if (overlay.getParent() != null && anchor[0] == v) {
+                        positionSpotlight(activity, overlay, v, nav, spotlight, card);
+                    }
+                });
+            }
+            return;
+        }
+        if (attempt < 10) {
+            overlay.postDelayed(() -> bindToolsStepAnchor(activity, overlay, spotlight,
+                    card, nav, anchor, attempt + 1), 120);
+        }
+    }
+
+    private static View findToolsRow(Activity activity) {
+        View container = activity.findViewById(R.id.tools_container);
+        if (!(container instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) container;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof ViewGroup && child.getVisibility() == View.VISIBLE
+                    && child.getWidth() > 0 && child.getHeight() > 0) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    private static void positionSpotlight(Activity activity, FrameLayout overlay, View anchor,
+                                          BottomNavigationView nav, SpotlightView spotlight,
+                                          LinearLayout card) {
+        if (anchor == null || overlay == null || nav == null || card == null) return;
+        int[] anchorLoc = new int[2];
+        int[] overlayLoc = new int[2];
+        int[] navLoc = new int[2];
+        anchor.getLocationInWindow(anchorLoc);
+        overlay.getLocationInWindow(overlayLoc);
+        nav.getLocationInWindow(navLoc);
+        spotlight.setAnchor(anchorLoc[0] - overlayLoc[0], anchorLoc[1] - overlayLoc[1],
+                anchor.getWidth(), anchor.getHeight());
+        int overlayHeight = overlay.getHeight();
+        if (overlayHeight <= 0) {
+            overlayHeight = activity.getResources().getDisplayMetrics().heightPixels;
+        }
+        int navTop = navLoc[1] - overlayLoc[1];
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
+        if (lp != null) {
+            lp.bottomMargin = Math.max(dp(activity, 18), overlayHeight - navTop + dp(activity, 16));
+            card.setLayoutParams(lp);
+        }
     }
 
     private static void finish(Activity activity, FrameLayout overlay, SpotlightView spotlight,
@@ -132,12 +207,23 @@ public final class ToolsOnboarding {
         }).start();
     }
 
-    private static LinearLayout buildCard(Activity activity, Runnable onSkip, Runnable onOpenTools) {
+    private static final class Card {
+        LinearLayout root;
+        TextView badge;
+        TextView title;
+        TextView body;
+        TextView skip;
+        TextView open;
+    }
+
+    private static Card buildCard(Activity activity) {
         int ink = Themes.color(activity, R.attr.pdfInk);
         int muted = Themes.color(activity, R.attr.pdfInkMuted);
         int brand = Themes.color(activity, R.attr.pdfBrand);
+        Card holder = new Card();
 
         LinearLayout card = new LinearLayout(activity);
+        holder.root = card;
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(ContextCompat.getDrawable(activity, R.drawable.bg_progress_card));
         card.setElevation(dp(activity, 12));
@@ -146,6 +232,7 @@ public final class ToolsOnboarding {
         card.setPadding(padH, padV, padH, padV);
 
         TextView badge = new TextView(activity);
+        holder.badge = badge;
         badge.setText(R.string.onboarding_tools_badge);
         badge.setTextColor(brand);
         badge.setTextSize(11);
@@ -154,6 +241,7 @@ public final class ToolsOnboarding {
         card.addView(badge);
 
         TextView title = new TextView(activity);
+        holder.title = title;
         title.setText(R.string.onboarding_tools_title);
         title.setTextColor(ink);
         title.setTextSize(20);
@@ -165,6 +253,7 @@ public final class ToolsOnboarding {
         card.addView(title);
 
         TextView body = new TextView(activity);
+        holder.body = body;
         body.setText(R.string.onboarding_tools_body);
         body.setTextColor(muted);
         body.setTextSize(14);
@@ -185,25 +274,19 @@ public final class ToolsOnboarding {
 
         TextView skip = makeButton(activity, activity.getString(R.string.onboarding_skip),
                 0x00000000, ink, 0x337A8699, false);
-        skip.setOnClickListener(v -> {
-            animatePress(v);
-            v.postDelayed(onSkip, 70);
-        });
+        holder.skip = skip;
         actions.addView(skip);
 
         TextView open = makeButton(activity, activity.getString(R.string.onboarding_show_tools),
                 brand, Color.WHITE, 0, true);
+        holder.open = open;
         LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         openLp.leftMargin = dp(activity, 10);
         open.setLayoutParams(openLp);
-        open.setOnClickListener(v -> {
-            animatePress(v);
-            v.postDelayed(onOpenTools, 70);
-        });
         actions.addView(open);
         card.addView(actions);
-        return card;
+        return holder;
     }
 
     private static TextView makeButton(Activity activity, String label, int fill, int textColor,

@@ -525,15 +525,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
 .update-status.ok { box-shadow: 0 0 0 3px rgba(22, 163, 74, .12); }
 .update-status.warn { box-shadow: 0 0 0 3px rgba(217, 119, 6, .12); }
 .update-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; border-bottom-color: transparent; animation: spin .7s linear infinite; display: inline-block; }
-.update-progress-wrap { margin-top: 10px; animation: fadeIn .2s ease; }
-.update-progress { position: relative; height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
-.update-progress-fill { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, #38bdf8, #2563eb, #38bdf8); background-size: 200% 100%; transition: width .32s cubic-bezier(.22, 1, .36, 1); animation: updateShimmer 1.4s linear infinite; }
-.update-progress.indeterminate .update-progress-fill { width: 38% !important; animation: updateIndeterminate 1.15s cubic-bezier(.45, .05, .55, .95) infinite, updateShimmer 1.4s linear infinite; }
-@keyframes updateIndeterminate {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(300%); }
+.update-progress-wrap { margin-top: 12px; display: flex; justify-content: center; animation: fadeIn .2s ease; }
+.update-progress { --p: 0; position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--brand) calc(var(--p) * 1%), var(--line) 0); box-shadow: 0 0 0 0 rgba(37, 99, 235, .25); animation: updateRingGlow 1.8s ease-in-out infinite; }
+.update-progress::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 1px 3px rgba(15, 23, 42, .08); }
+.update-progress-fill { position: relative; z-index: 1; height: auto; width: auto; background: none; border-radius: 0; color: var(--ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; transition: opacity .2s ease; animation: none; }
+.update-progress.indeterminate { background: var(--line); animation: none; }
+.update-progress.indeterminate::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 55%, #38bdf8 82%, var(--brand) 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); animation: updateRingSpin .95s linear infinite; }
+.update-progress.indeterminate .update-progress-fill { opacity: 0; }
+@keyframes updateRingSpin { to { transform: rotate(360deg); } }
+@keyframes updateRingGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .22); }
+  50% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); }
 }
-@keyframes updateShimmer { to { background-position: -200% 0; } }
 .update-detail { transition: opacity .25s ease; }
 .update-detail.reveal { animation: updateDetailIn .3s cubic-bezier(.22, 1, .36, 1); }
 @keyframes updateDetailIn {
@@ -549,8 +552,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
   50% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .update-status.flash, .update-progress-wrap, .update-detail.reveal, .update-btn.pulse, .update-progress-fill, .update-spinner, .btn.loading::before { animation: none !important; }
-  .update-progress.indeterminate .update-progress-fill { width: 100% !important; transform: none; opacity: .6; }
+  .update-status.flash, .update-progress-wrap, .update-detail.reveal, .update-btn.pulse, .update-progress, .update-progress.indeterminate::after, .update-spinner, .btn.loading::before { animation: none !important; }
+  .update-progress.indeterminate .update-progress-fill { opacity: .6; }
 }
 .result-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel-2); font-size: 12.5px; line-height: 1.55; }
 .result-box b { color: var(--ink); }
@@ -866,7 +869,6 @@ body.dark .callout-info { border-color: #1e40af; color: #bfdbfe; }
 body.dark .callout-info.warn { border-color: #78350f; color: #fde68a; }
 body.dark .callout-info.ok { border-color: #166534; color: #bbf7d0; }
 body.dark .progress { background: #22304a; }
-body.dark .update-progress { background: #22304a; }
 body.dark .update-status.busy { box-shadow: 0 0 0 3px rgba(96, 165, 250, .16); }
 body.dark .update-status.ok { box-shadow: 0 0 0 3px rgba(74, 222, 128, .14); }
 body.dark .update-status.warn { box-shadow: 0 0 0 3px rgba(251, 191, 36, .14); }

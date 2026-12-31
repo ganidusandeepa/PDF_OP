@@ -882,15 +882,21 @@
         else text.textContent = label;
       }
     }
+    function setProgressValue(percent) {
+      const p = Math.max(0, Math.min(100, Number(percent) || 0));
+      updateProgress.style.setProperty('--p', p.toFixed(1));
+      updateProgressFill.textContent = Math.round(p) + '%';
+    }
     function stopProgress(finalPercent) {
       if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
       if (finalPercent != null) {
         updateProgress.classList.remove('indeterminate');
-        updateProgressFill.style.width = Math.max(0, Math.min(100, finalPercent)) + '%';
+        setProgressValue(finalPercent);
         setTimeout(() => { if (!progressTimer) updateProgressWrap.style.display = 'none'; }, 650);
       } else {
         updateProgressWrap.style.display = 'none';
-        updateProgressFill.style.width = '0%';
+        updateProgress.classList.remove('indeterminate');
+        setProgressValue(0);
       }
     }
     function startProgress(estimatedMs) {
@@ -898,13 +904,13 @@
       updateProgressWrap.style.display = '';
       updateProgress.classList.remove('indeterminate');
       let percent = 6;
-      updateProgressFill.style.width = percent + '%';
+      setProgressValue(percent);
       const started = Date.now();
       progressTimer = setInterval(() => {
         const elapsed = Date.now() - started;
         const target = Math.min(92, 92 * (1 - Math.exp(-elapsed / Math.max(800, estimatedMs * 0.55))));
         percent = Math.max(percent, target);
-        updateProgressFill.style.width = percent.toFixed(1) + '%';
+        setProgressValue(percent);
       }, 90);
     }
     function revealDetail(text) {
@@ -931,6 +937,7 @@
       setUpdateStatus('', 'Checking GitHub for updates…', true);
       updateProgressWrap.style.display = '';
       updateProgress.classList.add('indeterminate');
+      setProgressValue(0);
       try {
         const res = await fetch('/api/update/check', { headers: { 'Accept': 'application/json' } });
         const data = await res.json().catch(() => ({}));

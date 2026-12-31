@@ -12,6 +12,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -32,6 +33,10 @@ import java.util.Locale;
 /** Native document library with search, filters, sorting and document actions. */
 public class LibraryFragment extends Fragment implements DocumentAdapter.Listener {
     private static final String ARG_FAVORITES = "favorites";
+    private static final String STATE_QUERY = "query";
+    private static final String STATE_FILTER = "filter";
+    private static final String STATE_SORT = "sort";
+    private static final String STATE_GRID = "grid";
 
     private boolean favoritesOnly;
     private String query = "";
@@ -73,6 +78,22 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
         super.onCreate(savedInstanceState);
         if (getArguments() != null) favoritesOnly = getArguments().getBoolean(ARG_FAVORITES, false);
         if (favoritesOnly) filter = "favorites";
+        if (savedInstanceState != null) {
+            query = savedInstanceState.getString(STATE_QUERY, "");
+            filter = savedInstanceState.getString(STATE_FILTER, filter);
+            sort = savedInstanceState.getString(STATE_SORT, sort);
+            grid = savedInstanceState.getBoolean(STATE_GRID, grid);
+            if (favoritesOnly) filter = "favorites";
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_QUERY, query);
+        outState.putString(STATE_FILTER, filter);
+        outState.putString(STATE_SORT, sort);
+        outState.putBoolean(STATE_GRID, grid);
     }
 
     @Nullable
@@ -112,6 +133,9 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
             filterRow.setVisibility(View.GONE);
         }
 
+        searchInput.setText(query);
+        searchInput.setSelection(searchInput.getText().length());
+        clearSearch.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -356,16 +380,28 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
     }
 
     private void shareDocument(Document doc) {
-        Context appContext = requireContext().getApplicationContext();
+        final androidx.fragment.app.FragmentActivity activity = getActivity();
+        if (activity == null) return;
+        final Context appContext = activity.getApplicationContext();
         File file = PdfStudioApplication.get(appContext).getRepository().getFile(doc.id);
         if (file == null || !file.isFile()) return;
+        final String title = doc.title;
         new Thread(() -> {
             try {
-                File cached = FileSaver.copyToCacheExport(appContext, file, doc.title + ".pdf");
-                if (getActivity() != null) {
-                    getActivity().runOnUiThread(() -> FileSaver.shareFile(appContext, cached, "application/pdf", doc.title));
-                }
-            } catch (Throwable ignored) {
+                File cached = FileSaver.copyToCacheExport(appContext, file, title + ".pdf");
+                activity.runOnUiThread(() -> {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    try {
+                        FileSaver.shareFile(activity, cached, "application/pdf", title);
+                    } catch (Throwable t) {
+                        Toast.makeText(activity, R.string.export_failed, Toast.LENGTH_LONG).show();
+                    }
+                });
+            } catch (Throwable t) {
+                activity.runOnUiThread(() -> {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    Toast.makeText(activity, R.string.export_failed, Toast.LENGTH_LONG).show();
+                });
             }
         }).start();
     }

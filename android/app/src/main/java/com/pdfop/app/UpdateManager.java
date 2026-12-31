@@ -349,7 +349,7 @@ public final class UpdateManager {
         Dialog checking = showUpdateDialog(activity, R.string.update_checking,
                 R.string.update_checking_message, true, spin);
         check(activity, (info, error) -> {
-            if (checking.isShowing()) checking.dismiss();
+            dismissSafely(checking);
             if (activity.isFinishing() || activity.isDestroyed()) return;
             if (error != null) {
                 Toast.makeText(activity, activity.getString(R.string.update_check_failed, error), Toast.LENGTH_LONG).show();
@@ -384,7 +384,10 @@ public final class UpdateManager {
             synchronized (UpdateManager.class) {
                 autoCheckRunning = false;
             }
-            if (error != null || info == null) return;
+            if (error != null || info == null) {
+                prefs.edit().putLong(PREF_LAST_AUTO_CHECK, System.currentTimeMillis()).apply();
+                return;
+            }
             if (!info.available) {
                 prefs.edit().putLong(PREF_LAST_AUTO_CHECK, System.currentTimeMillis()).apply();
                 return;
@@ -509,11 +512,11 @@ public final class UpdateManager {
             final String err = error;
             MAIN.post(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) {
-                    if (dialog.isShowing()) dialog.dismiss();
+                    dismissSafely(dialog);
                     return;
                 }
                 if (err != null) {
-                    if (dialog.isShowing()) dialog.dismiss();
+                    dismissSafely(dialog);
                     Toast.makeText(activity, activity.getString(R.string.update_download_failed, err), Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -526,7 +529,7 @@ public final class UpdateManager {
                 }
                 // Let the verification/ready state animate briefly before the installer opens.
                 MAIN.postDelayed(() -> {
-                    if (dialog.isShowing()) dialog.dismiss();
+                    dismissSafely(dialog);
                     if (activity.isFinishing() || activity.isDestroyed()) return;
                     try {
                         Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", finalApk);
@@ -552,6 +555,15 @@ public final class UpdateManager {
         void onApplyStart();
 
         void onProgress(int percent);
+    }
+
+    private static void dismissSafely(Dialog dialog) {
+        if (dialog == null) return;
+        try {
+            if (dialog.isShowing()) dialog.dismiss();
+        } catch (IllegalArgumentException | IllegalStateException ignored) {
+            // The host window was already torn down.
+        }
     }
 
     private static void postProgress(Activity activity, Dialog dialog, ProgressBar progress,

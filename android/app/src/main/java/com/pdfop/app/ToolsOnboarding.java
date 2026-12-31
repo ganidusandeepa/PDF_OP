@@ -30,6 +30,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  */
 public final class ToolsOnboarding {
     private static final String KEY_SEEN = "onboarding_tools_seen";
+    private static final String KEY_STEP = "onboarding_tools_step";
     private static final String TAG = "tools_onboarding";
 
     private ToolsOnboarding() {
@@ -39,6 +40,22 @@ public final class ToolsOnboarding {
         if (activity == null) return false;
         ViewGroup content = activity.findViewById(android.R.id.content);
         return content != null && content.findViewWithTag(TAG) != null;
+    }
+
+    /** Dismisses an active tour (for example when Back is pressed). */
+    public static void dismiss(Activity activity) {
+        if (activity == null) return;
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        if (content == null) return;
+        View overlay = content.findViewWithTag(TAG);
+        if (!(overlay instanceof FrameLayout)) return;
+        FrameLayout frame = (FrameLayout) overlay;
+        SpotlightView spotlight = frame.getChildCount() > 0
+                && frame.getChildAt(0) instanceof SpotlightView
+                ? (SpotlightView) frame.getChildAt(0) : null;
+        SharedPreferences prefs = activity.getSharedPreferences(
+                PdfStudioApplication.PREFS, Context.MODE_PRIVATE);
+        finish(activity, frame, spotlight, prefs, null, false);
     }
 
     public static boolean maybeShow(Activity activity, BottomNavigationView nav, Runnable onDismiss) {
@@ -52,6 +69,7 @@ public final class ToolsOnboarding {
         if (content == null || content.findViewWithTag(TAG) != null) return false;
         View firstAnchor = nav.findViewById(R.id.nav_tools);
         if (firstAnchor == null) return false;
+        final int savedStep = prefs.getInt(KEY_STEP, 0);
         final View[] anchor = {firstAnchor};
 
         final FrameLayout overlay = new FrameLayout(activity);
@@ -86,6 +104,14 @@ public final class ToolsOnboarding {
         content.addView(overlay, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        if (savedStep == 2) {
+            overlay.setAlpha(1f);
+            card.root.setAlpha(1f);
+            spotlight.start();
+            applyToolsStep(activity, overlay, spotlight, card, nav, anchor, prefs, onDismiss);
+            return true;
+        }
+        prefs.edit().putInt(KEY_STEP, 1).apply();
         overlay.setAlpha(0f);
         overlay.animate().alpha(1f).setDuration(220).start();
         card.root.setTranslationY(dp(activity, 26));
@@ -106,30 +132,37 @@ public final class ToolsOnboarding {
                                       Card card, BottomNavigationView nav, View[] anchor,
                                       SharedPreferences prefs, Runnable onDismiss) {
         if (overlay.getParent() == null) return;
+        prefs.edit().putInt(KEY_STEP, 2).apply();
         card.root.animate().alpha(0f).translationY(dp(activity, 12)).setDuration(140)
                 .withEndAction(() -> {
                     if (overlay.getParent() == null) return;
-                    nav.setSelectedItemId(R.id.nav_tools);
-                    card.badge.setText(R.string.onboarding_tools_step2_badge);
-                    card.title.setText(R.string.onboarding_tools_step2_title);
-                    card.body.setText(R.string.onboarding_tools_step2_body);
-                    card.skip.setVisibility(View.GONE);
-                    card.open.setText(R.string.onboarding_done);
-                    card.open.setOnClickListener(v -> {
-                        animatePress(v);
-                        v.postDelayed(() -> finish(activity, overlay, spotlight,
-                                prefs, onDismiss, false), 70);
-                    });
+                    applyToolsStep(activity, overlay, spotlight, card, nav, anchor, prefs, onDismiss);
                     card.root.setAlpha(0f);
                     card.root.setTranslationY(dp(activity, 18));
                     card.root.animate().alpha(1f).translationY(0f).setDuration(300)
                             .setInterpolator(new DecelerateInterpolator()).start();
-                    bindToolsStepAnchor(activity, overlay, spotlight, card.root, nav, anchor, 0);
                 }).start();
     }
 
+    private static void applyToolsStep(Activity activity, FrameLayout overlay,
+                                       SpotlightView spotlight, Card card, BottomNavigationView nav,
+                                       View[] anchor, SharedPreferences prefs, Runnable onDismiss) {
+        nav.setSelectedItemId(R.id.nav_tools);
+        card.badge.setText(R.string.onboarding_tools_step2_badge);
+        card.title.setText(R.string.onboarding_tools_step2_title);
+        card.body.setText(R.string.onboarding_tools_step2_body);
+        card.skip.setVisibility(View.GONE);
+        card.open.setText(R.string.onboarding_done);
+        card.open.setOnClickListener(v -> {
+            animatePress(v);
+            v.postDelayed(() -> finish(activity, overlay, spotlight,
+                    prefs, onDismiss, false), 70);
+        });
+        bindToolsStepAnchor(activity, overlay, spotlight, card.root, nav, anchor, 0);
+    }
+
     private static void bindToolsStepAnchor(Activity activity, FrameLayout overlay,
-                                            SpotlightView spotlight, LinearLayout card,
+                                            SpotlightView spotlight, View card,
                                             BottomNavigationView nav, View[] anchor, int attempt) {
         if (overlay.getParent() == null) return;
         View row = findToolsRow(activity);
@@ -173,7 +206,7 @@ public final class ToolsOnboarding {
 
     private static void positionSpotlight(Activity activity, FrameLayout overlay, View anchor,
                                           BottomNavigationView nav, SpotlightView spotlight,
-                                          LinearLayout card) {
+                                          View card) {
         if (anchor == null || overlay == null || nav == null || card == null) return;
         int[] anchorLoc = new int[2];
         int[] overlayLoc = new int[2];
@@ -191,15 +224,20 @@ public final class ToolsOnboarding {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
         if (lp != null) {
             lp.bottomMargin = Math.max(dp(activity, 18), overlayHeight - navTop + dp(activity, 16));
+            if (card instanceof CardScrollView) {
+                int available = overlayHeight - lp.bottomMargin - dp(activity, 8);
+                ((CardScrollView) card).setMaxHeight(Math.max(dp(activity, 120), available));
+            }
             card.setLayoutParams(lp);
+            card.requestLayout();
         }
     }
 
     private static void finish(Activity activity, FrameLayout overlay, SpotlightView spotlight,
                                SharedPreferences prefs, Runnable onDismiss, boolean openTools) {
         if (overlay.getParent() == null) return;
-        prefs.edit().putBoolean(KEY_SEEN, true).apply();
-        spotlight.stop();
+        prefs.edit().putBoolean(KEY_SEEN, true).remove(KEY_STEP).apply();
+        if (spotlight != null) spotlight.stop();
         overlay.animate().alpha(0f).setDuration(170).withEndAction(() -> {
             ViewGroup parent = (ViewGroup) overlay.getParent();
             if (parent != null) parent.removeView(overlay);
@@ -212,12 +250,34 @@ public final class ToolsOnboarding {
     }
 
     private static final class Card {
-        LinearLayout root;
+        CardScrollView root;
+        LinearLayout content;
         TextView badge;
         TextView title;
         TextView body;
         TextView skip;
         TextView open;
+    }
+
+    private static final class CardScrollView extends android.widget.ScrollView {
+        private int maxHeight = Integer.MAX_VALUE;
+
+        CardScrollView(Context context) {
+            super(context);
+        }
+
+        void setMaxHeight(int height) {
+            if (height > 0 && height != maxHeight) {
+                maxHeight = height;
+                requestLayout();
+            }
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int capped = MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST);
+            super.onMeasure(widthSpec, capped);
+        }
     }
 
     private static Card buildCard(Activity activity) {
@@ -228,13 +288,20 @@ public final class ToolsOnboarding {
         Card holder = new Card();
 
         LinearLayout card = new LinearLayout(activity);
-        holder.root = card;
+        holder.content = card;
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(ContextCompat.getDrawable(activity, R.drawable.bg_progress_card));
         card.setElevation(dp(activity, 12));
         int padH = dp(activity, 22);
         int padV = dp(activity, 20);
         card.setPadding(padH, padV, padH, padV);
+        CardScrollView scroll = new CardScrollView(activity);
+        holder.root = scroll;
+        scroll.setFillViewport(false);
+        scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(card, new android.widget.ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView badge = new TextView(activity);
         holder.badge = badge;

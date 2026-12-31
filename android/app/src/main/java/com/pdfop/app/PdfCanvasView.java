@@ -440,64 +440,68 @@ public class PdfCanvasView extends View {
                 }
             }
         };
-        renderExecutor.execute(() -> {
-            if (gen != renderGeneration || !isInRenderWindow(pageIndex)) {
-                mainHandler.post(clearLoading);
-                return;
-            }
-            Bitmap bmp = null;
-            float w = 0f;
-            float h = 0f;
-            try {
-                ensureWorkerRenderer(source, gen);
-                if (pageIndex < workerRenderer.getPageCount()) {
-                    PdfRenderer.Page page = workerRenderer.openPage(pageIndex);
-                    try {
-                        w = Math.max(1f, page.getWidth());
-                        h = Math.max(1f, page.getHeight());
-                        int bw = Math.max(64, renderWidth);
-                        int bh = Math.max(64, Math.round(bw * h / w));
-                        bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                        bmp.eraseColor(Color.WHITE);
-                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                    } finally {
-                        page.close();
-                    }
-                }
-            } catch (Throwable t) {
-                bmp = null;
-                closeWorkerRenderer();
-            }
-            final Bitmap result = bmp;
-            final float fw = w;
-            final float fh = h;
-            mainHandler.post(() -> {
+        try {
+            renderExecutor.execute(() -> {
                 if (gen != renderGeneration || !isInRenderWindow(pageIndex)) {
-                    if (result != null) result.recycle();
-                    clearLoading.run();
+                    mainHandler.post(clearLoading);
                     return;
                 }
-                if (pageIndex >= 0 && pageIndex < pages.size() && pages.get(pageIndex) == slot) {
-                    PageSlot current = pages.get(pageIndex);
-                    current.loading = false;
-                    if (result == null) {
-                        current.failed = true;
+                Bitmap bmp = null;
+                float w = 0f;
+                float h = 0f;
+                try {
+                    ensureWorkerRenderer(source, gen);
+                    if (pageIndex < workerRenderer.getPageCount()) {
+                        PdfRenderer.Page page = workerRenderer.openPage(pageIndex);
+                        try {
+                            w = Math.max(1f, page.getWidth());
+                            h = Math.max(1f, page.getHeight());
+                            int bw = Math.max(64, renderWidth);
+                            int bh = Math.max(64, Math.round(bw * h / w));
+                            bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                            bmp.eraseColor(Color.WHITE);
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                        } finally {
+                            page.close();
+                        }
+                    }
+                } catch (Throwable t) {
+                    bmp = null;
+                    closeWorkerRenderer();
+                }
+                final Bitmap result = bmp;
+                final float fw = w;
+                final float fh = h;
+                mainHandler.post(() -> {
+                    if (gen != renderGeneration || !isInRenderWindow(pageIndex)) {
+                        if (result != null) result.recycle();
+                        clearLoading.run();
                         return;
                     }
-                    if (current.bitmap != null) current.bitmap.recycle();
-                    current.bitmap = result;
-                    if (fw > 0 && fh > 0 && (Math.abs(current.width - fw) > 0.01f
-                            || Math.abs(current.height - fh) > 0.01f)) {
-                        current.width = fw;
-                        current.height = fh;
-                        recomputeLayout();
+                    if (pageIndex >= 0 && pageIndex < pages.size() && pages.get(pageIndex) == slot) {
+                        PageSlot current = pages.get(pageIndex);
+                        current.loading = false;
+                        if (result == null) {
+                            current.failed = true;
+                            return;
+                        }
+                        if (current.bitmap != null) current.bitmap.recycle();
+                        current.bitmap = result;
+                        if (fw > 0 && fh > 0 && (Math.abs(current.width - fw) > 0.01f
+                                || Math.abs(current.height - fh) > 0.01f)) {
+                            current.width = fw;
+                            current.height = fh;
+                            recomputeLayout();
+                        }
+                    } else if (result != null) {
+                        result.recycle();
                     }
-                } else if (result != null) {
-                    result.recycle();
-                }
-                invalidate();
+                    invalidate();
+                });
             });
-        });
+        } catch (RuntimeException e) {
+            slot.loading = false;
+        }
     }
 
     private int[] visibleRange() {

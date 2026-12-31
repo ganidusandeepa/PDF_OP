@@ -50,6 +50,11 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_PICK_COMBINE = 2006;
     private static final int REQ_CREATE_CLOUD_DOC = 2007;
     private static final String STATE_TAB = "tab";
+    private static final String STATE_TOOL_ID = "pending_tool_id";
+    private static final String STATE_TOOL_LABEL = "pending_tool_label";
+    private static final String STATE_CAMERA_FILE = "pending_camera_file";
+    private static final String STATE_SCAN_PAGES = "scan_pages";
+    private static final String STATE_CLOUD_DOC_ID = "pending_cloud_doc_id";
     private static final String[] TAGS = {"home", "favorites", "tools", "settings"};
 
     private BottomNavigationView bottomNav;
@@ -77,6 +82,21 @@ public class MainActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) {
             currentTab = savedInstanceState.getInt(STATE_TAB, R.id.nav_home);
+            pendingToolId = savedInstanceState.getString(STATE_TOOL_ID);
+            pendingToolLabel = savedInstanceState.getString(STATE_TOOL_LABEL);
+            pendingCloudDocId = savedInstanceState.getString(STATE_CLOUD_DOC_ID);
+            String cameraPath = savedInstanceState.getString(STATE_CAMERA_FILE);
+            if (cameraPath != null) {
+                File cameraFile = new File(cameraPath);
+                if (cameraFile.exists()) pendingCameraFile = cameraFile;
+            }
+            ArrayList<String> savedScans = savedInstanceState.getStringArrayList(STATE_SCAN_PAGES);
+            if (savedScans != null) {
+                for (String path : savedScans) {
+                    File f = new File(path);
+                    if (f.isFile()) scanPages.add(f);
+                }
+            }
         }
         bottomNav.setOnItemSelectedListener(item -> {
             switchTab(item.getItemId());
@@ -88,6 +108,10 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (ToolsOnboarding.isShowing(MainActivity.this)) {
+                    ToolsOnboarding.dismiss(MainActivity.this);
+                    return;
+                }
                 if (currentTab != R.id.nav_home) {
                     bottomNav.setSelectedItemId(R.id.nav_home);
                 } else {
@@ -97,20 +121,22 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        if (savedInstanceState == null) {
-            boolean openedFile = handleIncomingIntent(getIntent());
-            View root = findViewById(android.R.id.content);
-            root.post(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                autoCheckReady = true;
-                boolean onboarding = !openedFile
-                        && ToolsOnboarding.maybeShow(this, bottomNav,
-                        () -> UpdateManager.autoCheck(this));
-                if (!openedFile && !onboarding) {
-                    UpdateManager.autoCheck(this);
-                }
-            });
-        }
+        final boolean fresh = savedInstanceState == null;
+        final boolean openedFile = fresh && handleIncomingIntent(getIntent());
+        View root = findViewById(android.R.id.content);
+        root.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            autoCheckReady = true;
+            boolean onboarding = !openedFile
+                    && ToolsOnboarding.maybeShow(this, bottomNav,
+                    () -> UpdateManager.autoCheck(this));
+            if (!openedFile && !onboarding) {
+                UpdateManager.autoCheck(this);
+            }
+            if (!scanPages.isEmpty() && pendingCameraFile == null) {
+                askAddAnotherPage();
+            }
+        });
     }
 
     @Override
@@ -132,6 +158,14 @@ public class MainActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_TAB, currentTab);
+        outState.putString(STATE_TOOL_ID, pendingToolId);
+        outState.putString(STATE_TOOL_LABEL, pendingToolLabel);
+        outState.putString(STATE_CLOUD_DOC_ID, pendingCloudDocId);
+        outState.putString(STATE_CAMERA_FILE,
+                pendingCameraFile == null ? null : pendingCameraFile.getAbsolutePath());
+        ArrayList<String> paths = new ArrayList<>();
+        for (File f : scanPages) paths.add(f.getAbsolutePath());
+        outState.putStringArrayList(STATE_SCAN_PAGES, paths);
     }
 
     private String tagFor(int id) {
@@ -234,7 +268,7 @@ public class MainActivity extends AppCompatActivity {
         addSheetOption(inflater, options, R.drawable.ic_open_new, R.string.open_full_editor,
                 R.string.tool_editor_subtitle, () -> {
                     sheet.dismiss();
-                    pickPdf();
+                    pickPdfForTool("editor", getString(R.string.full_editor));
                 });
         sheet.show();
     }
@@ -337,10 +371,6 @@ public class MainActivity extends AppCompatActivity {
         io.execute(() -> {
             try {
                 Document d = PdfStudioApplication.get(this).getRepository().createFromImageFiles(files, null);
-                for (File f : files) {
-                    //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-                }
                 runOnUiThread(() -> {
                     hideBusy();
                     if (isFinishing() || isDestroyed()) return;
@@ -351,6 +381,11 @@ public class MainActivity extends AppCompatActivity {
                     hideBusy();
                     toast(getString(R.string.import_failed) + ": " + message(t));
                 });
+            } finally {
+                for (File f : files) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
             }
         });
     }
@@ -394,17 +429,25 @@ public class MainActivity extends AppCompatActivity {
         bodyInput.setGravity(Gravity.TOP | Gravity.START);
         container.addView(bodyInput);
 
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.create_from_text)
                 .setView(container)
-                .setPositiveButton(R.string.create, (dialog, which) -> {
+                .setPositiveButton(R.string.create, null)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
                     String title = titleInput.getText().toString().trim();
                     String body = bodyInput.getText().toString();
-                    if (body.trim().isEmpty()) return;
+                    if (body.trim().isEmpty()) {
+                        bodyInput.setError(getString(R.string.document_text_required));
+                        bodyInput.requestFocus();
+                        return;
+                    }
+                    dialog.dismiss();
                     createFromText(title, body);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                }));
+        dialog.show();
     }
 
     private void createFromText(String title, String body) {
@@ -431,9 +474,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void openDocument(String docId, String toolId) {
+        openDocument(docId, toolId, null);
+    }
+
+    public void openDocument(String docId, String toolId, String toolLabel) {
+        if (ToolLauncher.isWebTool(toolId)) {
+            ToolLauncher.launchWebEditor(this, docId, toolId, toolLabel);
+            return;
+        }
         Intent intent = new Intent(this, ViewerActivity.class);
         intent.putExtra(ViewerActivity.EXTRA_DOC_ID, docId);
-        if (toolId != null && !"editor".equals(toolId)) {
+        if (toolId != null) {
             intent.putExtra(ViewerActivity.EXTRA_TOOL, toolId);
         }
         startActivity(intent);
@@ -553,7 +604,7 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     hideBusy();
                     if (isFinishing() || isDestroyed()) return;
-                    openDocument(d.id, toolId);
+                    openDocument(d.id, toolId, toolLabel);
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
@@ -666,7 +717,11 @@ public class MainActivity extends AppCompatActivity {
                     //noinspection ResultOfMethodCallIgnored
                     captured.delete();
                 }
-                toast(getString(R.string.scan_cancelled));
+                if (!scanPages.isEmpty()) {
+                    askAddAnotherPage();
+                } else {
+                    toast(getString(R.string.scan_cancelled));
+                }
             }
         }
     }

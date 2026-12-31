@@ -671,7 +671,7 @@
     return false;
   }
 
-  function openAccessibility() {
+  function openAccessibility(initialTab) {
     const modal = PDFE.ui.modal({ title: 'Customize & Settings', subtitle: 'Make PDF OP look and work the way you like.', icon: 'palette', width: 'wide' });
     const t = PDFE.ui.tabs([
       { id: 'appearance', label: 'Appearance', icon: 'palette' },
@@ -680,7 +680,7 @@
       { id: 'read', label: 'Read aloud', icon: 'read' },
       { id: 'keys', label: 'Shortcuts', icon: 'settings' },
       { id: 'updates', label: 'Updates', icon: 'refresh' },
-    ], 'appearance');
+    ], initialTab || 'appearance');
 
     /* --- Appearance --- */
     const appearance = el('div');

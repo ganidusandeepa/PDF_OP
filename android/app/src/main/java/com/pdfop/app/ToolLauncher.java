@@ -93,7 +93,7 @@ public final class ToolLauncher {
         more.add(new Tool("send-sign", R.string.send_sign, R.drawable.ic_send, R.string.tool_send_sign_subtitle, true, false));
         more.add(new Tool("export", R.string.export, R.drawable.ic_export, R.string.tool_export_subtitle, true, false));
         more.add(new Tool("cloud", R.string.cloud_storage, R.drawable.ic_cloud, R.string.tool_cloud_subtitle, false, true));
-        more.add(new Tool("customize", R.string.accessibility, R.drawable.ic_palette, R.string.tool_customize_subtitle, false, true));
+        more.add(new Tool("customize", R.string.accessibility, R.drawable.ic_palette, R.string.tool_customize_subtitle, false, false));
         more.add(new Tool("default-app", R.string.default_pdf_app, R.drawable.ic_default_app, R.string.tool_default_app_subtitle, false, true));
         more.add(new Tool("editor", R.string.full_editor, R.drawable.ic_open_new, R.string.tool_editor_subtitle, true, false));
         list.add(new Section(R.string.section_more, more));
@@ -101,6 +101,24 @@ public final class ToolLauncher {
         sections = list;
         return sections;
     }
+
+    /** Tools that run in the embedded full editor because they need its richer UI. */
+    public static boolean isWebTool(String toolId) {
+        if (toolId == null) return false;
+        switch (toolId) {
+            case "editor":
+            case "export":
+            case "share":
+            case "send-sign":
+            case "new-comment":
+            case "customize":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+
 
     public static void launch(Activity activity, Tool tool) {
         if (tool.nativeTool) {
@@ -146,16 +164,32 @@ public final class ToolLauncher {
         if (tool.requiresDoc) {
             showDocumentPicker(activity, tool.id, label);
         } else {
-            launchViewer(activity, null, tool.id);
+            launchViewer(activity, null, tool.id, label);
         }
     }
 
     public static void launchViewer(Activity activity, String docId, String toolId) {
+        launchViewer(activity, docId, toolId, null);
+    }
+
+    public static void launchViewer(Activity activity, String docId, String toolId, String toolLabel) {
+        if (isWebTool(toolId)) {
+            launchWebEditor(activity, docId, toolId, toolLabel);
+            return;
+        }
         Intent intent = new Intent(activity, ViewerActivity.class);
         if (docId != null) intent.putExtra(ViewerActivity.EXTRA_DOC_ID, docId);
-        if (toolId != null && !"editor".equals(toolId)) {
+        if (toolId != null) {
             intent.putExtra(ViewerActivity.EXTRA_TOOL, toolId);
         }
+        activity.startActivity(intent);
+    }
+
+    public static void launchWebEditor(Activity activity, String docId, String toolId, String toolLabel) {
+        Intent intent = new Intent(activity, WebEditorActivity.class);
+        if (docId != null) intent.putExtra(WebEditorActivity.EXTRA_DOC_ID, docId);
+        if (toolId != null) intent.putExtra(WebEditorActivity.EXTRA_TOOL, toolId);
+        if (toolLabel != null) intent.putExtra(WebEditorActivity.EXTRA_TOOL_LABEL, toolLabel);
         activity.startActivity(intent);
     }
 
@@ -175,7 +209,7 @@ public final class ToolLauncher {
             empty.setVisibility(View.GONE);
             list.setAdapter(new PickerAdapter(activity, docs, doc -> {
                 sheet.dismiss();
-                launchViewer(activity, doc.id, toolId);
+                launchViewer(activity, doc.id, toolId, toolLabel);
             }));
         }
         view.findViewById(R.id.picker_import).setOnClickListener(v -> {

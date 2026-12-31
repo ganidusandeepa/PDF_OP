@@ -2,6 +2,7 @@ package com.pdfop.app;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.database.Cursor;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -66,9 +67,27 @@ public final class FileSaver {
             values.clear();
             values.put(MediaStore.Downloads.IS_PENDING, 0);
             context.getContentResolver().update(uri, values, null, null);
-            return "Downloads/" + name;
+            String actualName = name;
+            try (Cursor cursor = context.getContentResolver().query(uri,
+                    new String[]{MediaStore.Downloads.DISPLAY_NAME}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    String displayName = cursor.getString(0);
+                    if (displayName != null && !displayName.isEmpty()) actualName = displayName;
+                }
+            } catch (Exception ignored) {
+            }
+            return "Downloads/" + actualName;
         }
-        File dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        File dir = null;
+        try {
+            File publicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+            if (publicDir != null) {
+                if (!publicDir.exists()) publicDir.mkdirs();
+                if (publicDir.isDirectory() && publicDir.canWrite()) dir = publicDir;
+            }
+        } catch (Exception ignored) {
+        }
+        if (dir == null) dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
         if (dir == null) dir = new File(context.getFilesDir(), "downloads");
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("Could not create Downloads folder");
         File outFile = uniqueFile(dir, name);

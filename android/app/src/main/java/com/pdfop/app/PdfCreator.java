@@ -6,20 +6,19 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Matrix;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.pdf.PdfDocument;
 import android.graphics.pdf.PdfRenderer;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.List;
 
 /** Creates simple PDFs with Android's platform PdfDocument API. */
@@ -125,100 +124,180 @@ public final class PdfCreator {
     }
 
     public static void createFromImageFiles(File out, List<File> files) throws IOException {
-        List<Bitmap> bitmaps = new ArrayList<>();
+        PdfDocument doc = new PdfDocument();
+        boolean ok = false;
         try {
+            int pageNumber = 1;
             for (File file : files) {
-                byte[] data;
-                try (InputStream in = new FileInputStream(file)) {
-                    data = readAll(in);
+                Bitmap bmp = null;
+                try {
+                    bmp = decodeFile(file, 2400);
+                    if (bmp == null) continue;
+                    addImagePage(doc, bmp, pageNumber++);
+                } finally {
+                    if (bmp != null && !bmp.isRecycled()) bmp.recycle();
                 }
-                Bitmap bmp = decodeSampled(data, 2400);
-                if (bmp != null) bitmaps.add(bmp);
             }
-            writeImages(out, bitmaps);
+            if (pageNumber == 1) throw new IOException("No readable images");
+            write(doc, out);
+            ok = true;
         } finally {
-            for (Bitmap bmp : bitmaps) {
-                if (bmp != null && !bmp.isRecycled()) bmp.recycle();
+            doc.close();
+            if (!ok) {
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
             }
         }
     }
 
     public static void createFromUris(Context context, File out, List<Uri> uris) throws IOException {
-        List<Bitmap> bitmaps = new ArrayList<>();
-        try {
-            for (Uri uri : uris) {
-                InputStream in = context.getContentResolver().openInputStream(uri);
-                if (in == null) continue;
-                byte[] data;
-                try {
-                    data = readAll(in);
-                } finally {
-                    in.close();
-                }
-                Bitmap bmp = decodeSampled(data, 2400);
-                if (bmp != null) bitmaps.add(bmp);
-            }
-            writeImages(out, bitmaps);
-        } finally {
-            for (Bitmap bmp : bitmaps) {
-                if (bmp != null && !bmp.isRecycled()) bmp.recycle();
-            }
-        }
-    }
-
-    private static void writeImages(File out, List<Bitmap> bitmaps) throws IOException {
-        if (bitmaps.isEmpty()) throw new IOException("No readable images");
         PdfDocument doc = new PdfDocument();
+        boolean ok = false;
         try {
             int pageNumber = 1;
-            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            paint.setFilterBitmap(true);
-            for (Bitmap bmp : bitmaps) {
-                PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create();
-                PdfDocument.Page page = doc.startPage(info);
-                Canvas canvas = page.getCanvas();
-                canvas.drawColor(Color.WHITE);
-                float margin = 10f;
-                float availW = PAGE_WIDTH - margin * 2;
-                float availH = PAGE_HEIGHT - margin * 2;
-                float scale = Math.min(availW / bmp.getWidth(), availH / bmp.getHeight());
-                float drawW = bmp.getWidth() * scale;
-                float drawH = bmp.getHeight() * scale;
-                float left = (PAGE_WIDTH - drawW) / 2f;
-                float top = (PAGE_HEIGHT - drawH) / 2f;
-                canvas.drawBitmap(bmp, null, new RectF(left, top, left + drawW, top + drawH), paint);
-                doc.finishPage(page);
-                pageNumber++;
+            for (Uri uri : uris) {
+                Bitmap bmp = null;
+                try {
+                    bmp = decodeUri(context, uri, 2400);
+                    if (bmp == null) continue;
+                    addImagePage(doc, bmp, pageNumber++);
+                } finally {
+                    if (bmp != null && !bmp.isRecycled()) bmp.recycle();
+                }
             }
+            if (pageNumber == 1) throw new IOException("No readable images");
             write(doc, out);
+            ok = true;
         } finally {
             doc.close();
+            if (!ok) {
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+            }
         }
     }
 
-    private static Bitmap decodeSampled(byte[] data, int maxDim) {
-        if (data == null || data.length == 0) return null;
+    private static void addImagePage(PdfDocument doc, Bitmap bmp, int pageNumber) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setFilterBitmap(true);
+        PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create();
+        PdfDocument.Page page = doc.startPage(info);
+        Canvas canvas = page.getCanvas();
+        canvas.drawColor(Color.WHITE);
+        float margin = 10f;
+        float availW = PAGE_WIDTH - margin * 2;
+        float availH = PAGE_HEIGHT - margin * 2;
+        float scale = Math.min(availW / bmp.getWidth(), availH / bmp.getHeight());
+        float drawW = bmp.getWidth() * scale;
+        float drawH = bmp.getHeight() * scale;
+        float left = (PAGE_WIDTH - drawW) / 2f;
+        float top = (PAGE_HEIGHT - drawH) / 2f;
+        canvas.drawBitmap(bmp, null, new RectF(left, top, left + drawW, top + drawH), paint);
+        doc.finishPage(page);
+    }
+
+    private static int sampleSize(int width, int height, int maxDim) {
+        int sample = 1;
+        int largest = Math.max(width, height);
+        while (largest / sample > maxDim) sample *= 2;
+        return sample;
+    }
+
+    private static Bitmap decodeFile(File file, int maxDim) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+        BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
-        int sample = 1;
-        int largest = Math.max(bounds.outWidth, bounds.outHeight);
-        while (largest / sample > maxDim) sample *= 2;
-        BitmapFactory.Options opts = new BitmapFactory.Options();
-        opts.inSampleSize = sample;
-        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        try {
-            return BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-        } catch (OutOfMemoryError e) {
-            return null;
+        int sample = sampleSize(bounds.outWidth, bounds.outHeight, maxDim);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            try {
+                Bitmap bmp = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+                if (bmp == null) return null;
+                return applyExif(new ExifInterface(file.getAbsolutePath()), bmp);
+            } catch (OutOfMemoryError e) {
+                sample *= 2;
+            } catch (IOException e) {
+                return null;
+            }
         }
+        return null;
     }
 
-    private static byte[] readAll(InputStream in) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        FileSaver.copy(in, out);
-        return out.toByteArray();
+    private static Bitmap decodeUri(Context context, Uri uri, int maxDim) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) return null;
+            BitmapFactory.decodeStream(in, null, bounds);
+        } catch (IOException | OutOfMemoryError e) {
+            return null;
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        int sample = sampleSize(bounds.outWidth, bounds.outHeight, maxDim);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+                if (in == null) return null;
+                Bitmap bmp = BitmapFactory.decodeStream(in, null, opts);
+                if (bmp == null) return null;
+                try (InputStream exifIn = context.getContentResolver().openInputStream(uri)) {
+                    return applyExif(exifIn == null ? null : new ExifInterface(exifIn), bmp);
+                } catch (IOException e) {
+                    return bmp;
+                }
+            } catch (OutOfMemoryError e) {
+                sample *= 2;
+            } catch (IOException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static Bitmap applyExif(ExifInterface exif, Bitmap bmp) {
+        if (exif == null) return bmp;
+        try {
+            int orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            Matrix matrix = new Matrix();
+            switch (orientation) {
+                case ExifInterface.ORIENTATION_ROTATE_90:
+                    matrix.postRotate(90);
+                    break;
+                case ExifInterface.ORIENTATION_ROTATE_180:
+                    matrix.postRotate(180);
+                    break;
+                case ExifInterface.ORIENTATION_ROTATE_270:
+                    matrix.postRotate(270);
+                    break;
+                case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                    matrix.postScale(-1f, 1f);
+                    break;
+                case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                    matrix.postScale(1f, -1f);
+                    break;
+                case ExifInterface.ORIENTATION_TRANSPOSE:
+                    matrix.postRotate(90);
+                    matrix.postScale(-1f, 1f);
+                    break;
+                case ExifInterface.ORIENTATION_TRANSVERSE:
+                    matrix.postRotate(270);
+                    matrix.postScale(-1f, 1f);
+                    break;
+                default:
+                    return bmp;
+            }
+            Bitmap rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), matrix, true);
+            if (rotated != bmp) bmp.recycle();
+            return rotated;
+        } catch (Throwable ignored) {
+            return bmp;
+        }
     }
 
     private static void write(PdfDocument doc, File out) throws IOException {

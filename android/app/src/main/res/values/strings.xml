@@ -153,6 +153,7 @@
     <string name="scan_page">Scan page</string>
     <string name="create_from_text">Create PDF from text</string>
     <string name="document_title">Document title</string>
+    <string name="document_text_required">Enter some text to create a PDF</string>
     <string name="document_text">Document text</string>
     <string name="create">Create</string>
     <string name="select_document">Choose a document</string>

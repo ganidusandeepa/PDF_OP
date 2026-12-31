@@ -126,8 +126,7 @@ public class ViewerActivity extends AppCompatActivity {
 
     private boolean dirty;
     private boolean saving;
-    private boolean pendingSave;
-    private Runnable pendingAfterSave;
+    private final List<Runnable> pendingAfterSave = new ArrayList<>();
     private int annotationRevision;
 
     private BottomSheetDialog pagesSheet;
@@ -137,7 +136,13 @@ public class ViewerActivity extends AppCompatActivity {
     private JSONArray imageElements = new JSONArray();
     private String contentKey = "";
     private volatile int contentToken;
+    private int contentLoadedToken = -1;
+    private String pendingTapKind;
+    private int pendingTapPage = -1;
+    private float pendingTapX;
+    private float pendingTapY;
     private String pendingImageOpJson;
+    private int pendingImageOpPage = -1;
     private String pendingTool;
     private TextToSpeech tts;
     private boolean ttsReady;
@@ -169,6 +174,7 @@ public class ViewerActivity extends AppCompatActivity {
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
                 if (uri == null) {
                     pendingImageOpJson = null;
+                    pendingImageOpPage = -1;
                     return;
                 }
                 handleReplacementImage(uri);
@@ -263,7 +269,7 @@ public class ViewerActivity extends AppCompatActivity {
                 toast(getString(R.string.document_saved));
             });
         });
-        findViewById(R.id.btn_share).setOnClickListener(v -> sharePdf());
+        findViewById(R.id.btn_editor).setOnClickListener(v -> openFullEditor());
         pageIndicator.setOnClickListener(v -> showPagesSheet());
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -285,7 +291,10 @@ public class ViewerActivity extends AppCompatActivity {
 
     private void openDocument(int targetPage) {
         contentKey = "";
-        contentToken++;
+        contentLoadedToken = -1;
+        pendingTapKind = null;
+        pendingTapPage = -1;
+        final int openToken = ++contentToken;
         textElements = new JSONArray();
         imageElements = new JSONArray();
         if (canvas != null) canvas.setPageTextRects(null);
@@ -299,7 +308,7 @@ public class ViewerActivity extends AppCompatActivity {
             }
             final String annotationsJson = json;
             runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (openToken != contentToken || isFinishing() || isDestroyed()) return;
                 boolean ok = canvas.openDocument(source);
                 hideProgress();
                 if (!ok) {
@@ -335,9 +344,9 @@ public class ViewerActivity extends AppCompatActivity {
             if (onSaved != null) onSaved.run();
             return;
         }
+        if (onSaved != null) pendingAfterSave.add(onSaved);
         if (saving) {
-            pendingSave = true;
-            pendingAfterSave = onSaved;
+            if (showUi) showProgress(getString(R.string.saving));
             return;
         }
         saving = true;
@@ -357,21 +366,22 @@ public class ViewerActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     saving = false;
                     if (annotationRevision == rev) dirty = false;
-                    loadedStamp = file.lastModified();
+                    loadedStamp = source.lastModified();
                     doc = repo.get(docId);
                     updateTitle();
                     if (showUi) hideProgress();
-                    if (pendingSave) {
-                        pendingSave = false;
-                        Runnable next = pendingAfterSave;
-                        pendingAfterSave = null;
-                        saveThen(false, next);
-                    } else {
-                        if (annotationRevision != rev && dirty) scheduleAutoSave();
-                        if (onSaved != null) {
-                            onSaved.run();
-                        }
+                    if (annotationRevision != rev && dirty) {
+                        // Newer edits arrived while saving; persist them before running
+                        // any queued actions so those actions see the latest document.
+                        saveThen(false, null);
+                        return;
                     }
+                    List<Runnable> actions = new ArrayList<>(pendingAfterSave);
+                    pendingAfterSave.clear();
+                    for (Runnable action : actions) {
+                        action.run();
+                    }
+                    if (annotationRevision != rev && dirty) scheduleAutoSave();
                 });
             } catch (Throwable t) {
                 final String msg = message(t);
@@ -381,8 +391,7 @@ public class ViewerActivity extends AppCompatActivity {
                 }
                 runOnUiThread(() -> {
                     saving = false;
-                    pendingSave = false;
-                    pendingAfterSave = null;
+                    pendingAfterSave.clear();
                     if (showUi) hideProgress();
                     toast(getString(R.string.save_failed) + ": " + msg);
                 });
@@ -949,6 +958,10 @@ public class ViewerActivity extends AppCompatActivity {
         popup.getMenuInflater().inflate(R.menu.menu_viewer, popup.getMenu());
         popup.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
+            if (id == R.id.action_full_editor) {
+                openFullEditor();
+                return true;
+            }
             if (id == R.id.action_save) {
                 saveThen(true, () -> toast(getString(R.string.document_saved)));
                 return true;
@@ -976,6 +989,12 @@ public class ViewerActivity extends AppCompatActivity {
             return false;
         });
         popup.show();
+    }
+
+    private void openFullEditor() {
+        saveThen(true, () -> {
+            ToolLauncher.launchWebEditor(this, docId, "editor", getString(R.string.full_editor));
+        });
     }
 
     private void exportPdf(String fileName) {
@@ -1072,8 +1091,13 @@ public class ViewerActivity extends AppCompatActivity {
         if (source == null || canvas.getPageCount() <= 0) return;
         final int page = canvas.getCurrentPage();
         final String key = source.getAbsolutePath() + ":" + source.lastModified() + ":" + page;
-        if (key.equals(contentKey)) return;
+        if (key.equals(contentKey)) {
+            if (contentLoadedToken != contentToken) return;
+            dispatchPendingTap(page);
+            return;
+        }
         contentKey = key;
+        contentLoadedToken = -1;
         final int token = ++contentToken;
         textElements = new JSONArray();
         imageElements = new JSONArray();
@@ -1124,8 +1148,32 @@ public class ViewerActivity extends AppCompatActivity {
                     });
                 }
                 canvas.setPageTextRects(rects);
+                contentLoadedToken = token;
+                dispatchPendingTap(page);
             });
         });
+    }
+
+    private void dispatchPendingTap(int page) {
+        if (pendingTapKind == null || pendingTapPage != page) return;
+        final String kind = pendingTapKind;
+        final float x = pendingTapX;
+        final float y = pendingTapY;
+        pendingTapKind = null;
+        pendingTapPage = -1;
+        handler.post(() -> {
+            if (isFinishing() || isDestroyed() || canvas.getCurrentPage() != page) return;
+            if ("editText".equals(kind)) handleEditTextTap(x, y);
+            else handleImageTap(x, y);
+        });
+    }
+
+    private void queuePendingTap(String kind, float x, float y) {
+        pendingTapKind = kind;
+        pendingTapPage = canvas.getCurrentPage();
+        pendingTapX = x;
+        pendingTapY = y;
+        loadPageContentData();
     }
 
     private static boolean rectContains(JSONArray rect, float x, float y, float pad) {
@@ -1165,6 +1213,10 @@ public class ViewerActivity extends AppCompatActivity {
     }
 
     private void handleEditTextTap(float x, float y) {
+        if (contentLoadedToken != contentToken) {
+            queuePendingTap("editText", x, y);
+            return;
+        }
         JSONObject element = findTextElement(x, y);
         if (element == null) {
             showTextNoteDialog(null, x, y);
@@ -1221,10 +1273,10 @@ public class ViewerActivity extends AppCompatActivity {
             toast(getString(R.string.text_edit_failed));
             return;
         }
+        final int pageIndex = canvas.getCurrentPage();
         saveThen(true, () -> {
             showProgress(getString(R.string.loading));
             final File source = file;
-            final int pageIndex = canvas.getCurrentPage();
             io.execute(() -> {
                 File tmp = null;
                 try {
@@ -1257,6 +1309,10 @@ public class ViewerActivity extends AppCompatActivity {
     }
 
     private void handleImageTap(float x, float y) {
+        if (contentLoadedToken != contentToken) {
+            queuePendingTap("image", x, y);
+            return;
+        }
         JSONObject element = findImageElement(x, y);
         if (element == null) {
             toast(getString(imageElements.length() == 0
@@ -1281,10 +1337,12 @@ public class ViewerActivity extends AppCompatActivity {
                 .setItems(actions, (dialog, which) -> {
                     if (which == 0) {
                         pendingImageOpJson = element.toString();
+                        pendingImageOpPage = canvas.getCurrentPage();
                         try {
                             imagePickerLauncher.launch("image/*");
                         } catch (Exception e) {
                             pendingImageOpJson = null;
+                            pendingImageOpPage = -1;
                             toast(getString(R.string.image_pick_failed));
                         }
                     } else if (which == 1) {
@@ -1427,10 +1485,10 @@ public class ViewerActivity extends AppCompatActivity {
         final float right = (float) Math.max(rect.optDouble(0, 0), rect.optDouble(2, 0));
         final float bottom = (float) Math.min(rect.optDouble(1, 0), rect.optDouble(3, 0));
         final float top = (float) Math.max(rect.optDouble(1, 0), rect.optDouble(3, 0));
+        final int pageIndex = canvas.getCurrentPage();
         saveThen(false, () -> {
             showProgress(getString(R.string.exporting));
             final File source = file;
-            final int pageIndex = canvas.getCurrentPage();
             final String base = doc == null || doc.title == null || doc.title.trim().isEmpty()
                     ? "PDF-OP" : doc.title.trim().replaceAll("(?i)\\.pdf$", "");
             final String name = FileSaver.sanitizeName(base + "-image-" + (pageIndex + 1) + ".jpg");
@@ -1522,10 +1580,10 @@ public class ViewerActivity extends AppCompatActivity {
     }
 
     private void applyPdfImageOp(String opJson, String optsJson, boolean removed) {
+        final int pageIndex = canvas.getCurrentPage();
         saveThen(true, () -> {
             showProgress(getString(R.string.loading));
             final File source = file;
-            final int pageIndex = canvas.getCurrentPage();
             io.execute(() -> {
                 File tmp = null;
                 try {
@@ -1559,12 +1617,14 @@ public class ViewerActivity extends AppCompatActivity {
 
     private void handleReplacementImage(Uri uri) {
         final String opJson = pendingImageOpJson;
+        final int pageIndex = pendingImageOpPage >= 0
+                ? pendingImageOpPage : canvas.getCurrentPage();
         pendingImageOpJson = null;
+        pendingImageOpPage = -1;
         if (opJson == null) return;
         saveThen(true, () -> {
             showProgress(getString(R.string.loading));
             final File source = file;
-            final int pageIndex = canvas.getCurrentPage();
             io.execute(() -> {
                 File jpg = null;
                 File tmp = null;
@@ -1706,10 +1766,10 @@ public class ViewerActivity extends AppCompatActivity {
 
     private void mutateDocument(String progressLabel, PdfMutator mutator,
                                 Runnable onDone, String failPrefix) {
+        final int pageIndex = canvas.getCurrentPage();
         saveThen(true, () -> {
             showProgress(progressLabel);
             final File source = file;
-            final int pageIndex = canvas.getCurrentPage();
             io.execute(() -> {
                 File tmp = null;
                 try {
@@ -1909,10 +1969,10 @@ public class ViewerActivity extends AppCompatActivity {
     }
 
     private void runOcr(boolean allPages) {
+        final int startPage = canvas.getCurrentPage();
         saveThen(true, () -> {
             showProgress(getString(R.string.ocr_running));
             final File source = file;
-            final int startPage = canvas.getCurrentPage();
             io.execute(() -> {
                 List<File> temps = new ArrayList<>();
                 File current = source;
@@ -2732,6 +2792,9 @@ public class ViewerActivity extends AppCompatActivity {
             float y = event.getY();
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
                     path.moveTo(x, y);
                     hasStroke = true;
                     break;
@@ -2739,8 +2802,15 @@ public class ViewerActivity extends AppCompatActivity {
                     path.lineTo(x, y);
                     break;
                 case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(false);
+                    }
                     path.lineTo(x, y);
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(false);
+                    }
                     break;
                 default:
                     return super.onTouchEvent(event);
@@ -2771,10 +2841,16 @@ public class ViewerActivity extends AppCompatActivity {
         clear.setText(R.string.signature_clear);
         clear.setOnClickListener(v -> pad.clearPad());
         col.addView(clear);
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.signature_title)
                 .setView(scrollWrap(col))
-                .setPositiveButton(R.string.place_signature, (d, w) -> {
+                .setPositiveButton(R.string.place_signature, null)
+                .setNeutralButton(R.string.signature_image, (d, w) ->
+                        signatureImagePickerLauncher.launch("image/*"))
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
                     if (!pad.hasStroke()) {
                         toast(getString(R.string.signature_empty));
                         return;
@@ -2786,19 +2862,17 @@ public class ViewerActivity extends AppCompatActivity {
                     c.drawColor(Color.WHITE);
                     pad.draw(c);
                     stampSignature(bmp);
-                })
-                .setNeutralButton(R.string.signature_image, (d, w) ->
-                        signatureImagePickerLauncher.launch("image/*"))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    dialog.dismiss();
+                }));
+        dialog.show();
     }
 
     private void stampSignature(Bitmap bitmap) {
         if (bitmap == null) return;
+        final int pageIndex = canvas.getCurrentPage();
         saveThen(true, () -> {
             showProgress(getString(R.string.signature_stamping));
             final File source = file;
-            final int pageIndex = canvas.getCurrentPage();
             final Bitmap sourceBitmap = bitmap;
             io.execute(() -> {
                 File jpg = null;

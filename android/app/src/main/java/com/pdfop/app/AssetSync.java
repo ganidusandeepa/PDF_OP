@@ -22,7 +22,10 @@ public final class AssetSync {
         String version = "unknown";
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            if (info.versionName != null) version = info.versionName;
+            long code = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+                    ? info.getLongVersionCode() : info.versionCode;
+            version = code + ":" + (info.versionName == null ? "" : info.versionName)
+                    + ":" + info.lastUpdateTime;
         } catch (Exception ignored) {
         }
         File stampFile = new File(destination, "web.stamp");

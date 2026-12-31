@@ -21,6 +21,7 @@ import java.util.concurrent.Future;
  */
 public class PdfEngine {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Object serverLock = new Object();
     private volatile PyObject bridge;
     private volatile int serverPort = -1;
 
@@ -50,7 +51,8 @@ public class PdfEngine {
 
     public int startServer(Context context) {
         if (serverPort > 0) return serverPort;
-        synchronized (this) {
+        // Dedicated lock: the submitted task calls bridge(), which synchronizes on `this`.
+        synchronized (serverLock) {
             if (serverPort > 0) return serverPort;
             final Context app = context.getApplicationContext();
             Integer port = submit(() -> {

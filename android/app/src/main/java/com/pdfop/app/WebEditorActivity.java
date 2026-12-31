@@ -223,17 +223,20 @@ public class WebEditorActivity extends AppCompatActivity {
 
     private boolean handleUrl(Uri uri) {
         if (uri == null) return false;
-        String scheme = uri.getScheme();
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.US);
         String host = uri.getHost();
-        if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+        if (("http".equals(scheme) || "https".equals(scheme))
                 && ("127.0.0.1".equals(host) || "localhost".equals(host))) {
             return false;
         }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, uri));
-        } catch (Exception e) {
-            Log.w(TAG, "Could not open external URL", e);
+        if ("http".equals(scheme) || "https".equals(scheme) || "mailto".equals(scheme) || "tel".equals(scheme)) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            } catch (Exception e) {
+                Log.w(TAG, "Could not open external URL", e);
+            }
         }
+        // Never hand internal schemes (javascript:, blob:, file:, data:, intent:) to other apps.
         return true;
     }
 
@@ -264,7 +267,8 @@ public class WebEditorActivity extends AppCompatActivity {
         String script = "(function(){try{var P=window.PDFE;if(!P)return 'no';"
                 + action + "return 'ok';}catch(e){return 'err:'+e.message;}})()";
         webView.evaluateJavascript(script, value -> {
-            if (toolLabel != null && !toolLabel.isEmpty() && value != null && value.contains("ok")) {
+            if (!action.isEmpty() && toolLabel != null && !toolLabel.isEmpty()
+                    && value != null && value.contains("ok")) {
                 toast(getString(R.string.tool_ready, toolLabel), Toast.LENGTH_SHORT);
             }
         });
@@ -312,7 +316,7 @@ public class WebEditorActivity extends AppCompatActivity {
             case "theme":
                 return "P.extras.toggleTheme();";
             case "customize":
-                return "P.extras.openAccessibility();";
+                return "P.extras.openAccessibility('access');";
             case "cloud":
                 return "P.cloud.open();";
             case "default-app":
@@ -364,6 +368,20 @@ public class WebEditorActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (pendingFileChooser != null) {
+            try {
+                pendingFileChooser.onReceiveValue(null);
+            } catch (Exception ignored) {
+            }
+            pendingFileChooser = null;
+        }
+        if (pendingPermissionRequest != null) {
+            try {
+                pendingPermissionRequest.deny();
+            } catch (Exception ignored) {
+            }
+            pendingPermissionRequest = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -390,33 +408,39 @@ public class WebEditorActivity extends AppCompatActivity {
     private class AndroidBridge {
         @JavascriptInterface
         public void saveBase64(String name, String mime, String base64) {
-            executor.execute(() -> {
-                try {
-                    byte[] data = Base64.decode(base64, Base64.DEFAULT);
-                    String saved = FileSaver.saveBytesToDownloads(WebEditorActivity.this, name, mime, data);
-                    boolean isPdf = data.length >= 5
-                            && data[0] == '%' && data[1] == 'P' && data[2] == 'D' && data[3] == 'F' && data[4] == '-';
-                    String extra = "";
-                    if (isPdf) {
-                        LibraryRepository repo = PdfStudioApplication.get(WebEditorActivity.this).getRepository();
-                        String replaceId = null;
-                        if (docId != null) {
-                            Document current = repo.get(docId);
-                            if (current != null) {
-                                String savedTitle = LibraryRepository.stripPdfExtension(FileSaver.sanitizeName(name));
-                                if (savedTitle.equalsIgnoreCase(current.title)) replaceId = docId;
-                            }
+            try {
+                executor.execute(() -> saveBase64Blocking(name, mime, base64));
+            } catch (java.util.concurrent.RejectedExecutionException e) {
+                Log.w(TAG, "Save ignored after editor closed", e);
+            }
+        }
+
+        private void saveBase64Blocking(String name, String mime, String base64) {
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                String saved = FileSaver.saveBytesToDownloads(WebEditorActivity.this, name, mime, data);
+                boolean isPdf = data.length >= 5
+                        && data[0] == '%' && data[1] == 'P' && data[2] == 'D' && data[3] == 'F' && data[4] == '-';
+                String extra = "";
+                if (isPdf) {
+                    LibraryRepository repo = PdfStudioApplication.get(WebEditorActivity.this).getRepository();
+                    String replaceId = null;
+                    if (docId != null) {
+                        Document current = repo.get(docId);
+                        if (current != null) {
+                            String savedTitle = LibraryRepository.stripPdfExtension(FileSaver.sanitizeName(name));
+                            if (savedTitle.equalsIgnoreCase(current.title)) replaceId = docId;
                         }
-                        repo.importBytes(name, data, replaceId);
-                        extra = replaceId != null ? " and updated the library" : " and added it to the library";
                     }
-                    final String msg = "Saved to " + saved + extra;
-                    runOnUiThread(() -> toast(msg, Toast.LENGTH_LONG));
-                } catch (Throwable t) {
-                    Log.e(TAG, "Could not save download", t);
-                    runOnUiThread(() -> toast("Could not save file: " + t.getMessage(), Toast.LENGTH_LONG));
+                    repo.importBytes(name, data, replaceId);
+                    extra = replaceId != null ? " and updated the library" : " and added it to the library";
                 }
-            });
+                final String msg = "Saved to " + saved + extra;
+                runOnUiThread(() -> toast(msg, Toast.LENGTH_LONG));
+            } catch (Throwable t) {
+                Log.e(TAG, "Could not save download", t);
+                runOnUiThread(() -> toast("Could not save file: " + t.getMessage(), Toast.LENGTH_LONG));
+            }
         }
 
         @JavascriptInterface

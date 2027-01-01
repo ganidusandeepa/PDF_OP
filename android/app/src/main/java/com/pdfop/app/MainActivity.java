@@ -29,6 +29,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.io.File;
@@ -359,7 +360,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void askAddAnotherPage() {
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.add_another_page)
                 .setMessage(getString(R.string.scan_page_number, scanPages.size()))
                 .setPositiveButton(R.string.add_page, (dialog, which) -> launchCamera())
@@ -433,7 +434,7 @@ public class MainActivity extends AppCompatActivity {
         bodyInput.setGravity(Gravity.TOP | Gravity.START);
         container.addView(bodyInput);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.create_from_text)
                 .setView(container)
                 .setPositiveButton(R.string.create, null)
@@ -535,7 +536,7 @@ public class MainActivity extends AppCompatActivity {
         }
         String[] titles = new String[docs.size()];
         for (int i = 0; i < docs.size(); i++) titles[i] = docs.get(i).title;
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.choose_document)
                 .setItems(titles, (dialog, which) -> {
                     Document d = docs.get(which);

@@ -16,12 +16,12 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
 import java.io.File;
@@ -357,7 +357,7 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
         input.setSelection(input.getText().length());
         int pad = FormatUtils.dp(context, 20);
         input.setPadding(pad, input.getPaddingTop(), pad, input.getPaddingBottom());
-        GlassUI.showAlert(new AlertDialog.Builder(context)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.rename)
                 .setView(input)
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -374,7 +374,7 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
         Context context = requireContext();
         android.app.Activity activity = getActivity();
         if (activity == null) return;
-        GlassUI.showAlert(new AlertDialog.Builder(context)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.delete_confirm_title)
                 .setMessage(R.string.delete_confirm_message)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {

@@ -134,6 +134,14 @@ public class PdfEngine {
         ).toString());
     }
 
+    public String getPageContent(File file, int pageIndex) {
+        return submit(() -> bridge().callAttr(
+                "get_page_content",
+                file.getAbsolutePath(),
+                pageIndex
+        ).toString());
+    }
+
     public void applyTextEdit(File src, File dst, int pageIndex, String elementJson,
                               String newText, String optsJson) {
         submit(() -> {

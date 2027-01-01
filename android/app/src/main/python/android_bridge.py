@@ -1277,6 +1277,31 @@ def get_page_images(path, page_index):
     return json.dumps(out)
 
 
+def get_page_content(path, page_index):
+    """Return text runs and placed images for one page in a single analysis pass."""
+    from pypdf import PdfReader
+
+    reader = PdfReader(path)
+    i = max(0, min(int(page_index), len(reader.pages) - 1))
+    page = reader.pages[i]
+    _, text_ops, images, _, _ = _analyze_page_content(page)
+    elements = _build_text_elements(text_ops)
+    image_out = []
+    for img in images:
+        image_out.append({
+            "opIndex": img["opIndex"],
+            "stream": img.get("stream", 0),
+            "kind": img["kind"],
+            "name": img["name"],
+            "ctm": img["ctm"],
+            "rect": img["rect"],
+        })
+    return json.dumps({
+        "text": _public_elements(elements),
+        "images": image_out,
+    })
+
+
 def _write_stream_ops(writer, page_index, node, ops, pdf_for_stream):
     from pypdf.generic import ContentStream, DecodedStreamObject, NameObject
 

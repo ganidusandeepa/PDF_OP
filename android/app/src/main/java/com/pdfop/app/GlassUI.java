@@ -10,9 +10,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.animation.DecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.FloatPropertyCompat;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -315,6 +318,8 @@ public final class GlassUI {
         private final LiquidGlassDrawable drawable;
         private ValueAnimator pressAnimator;
         private ValueAnimator ringAnimator;
+        private SpringAnimation scaleXAnim;
+        private SpringAnimation scaleYAnim;
         private float press;
         private boolean autoRelease;
         private final Runnable autoReleaseRunnable = () -> release(false);
@@ -332,7 +337,7 @@ public final class GlassUI {
                     drawable.setHotspot(event.getX(), event.getY());
                     view.removeCallbacks(autoReleaseRunnable);
                     animatePress(1f, 110);
-                    animateScale(drawable.getPressScale(), 110, new DecelerateInterpolator());
+                    animateScale(drawable.getPressScale(), 1500f, 0.82f);
                     if (!v.isClickable() && !v.isLongClickable()) {
                         autoRelease = true;
                         view.postDelayed(autoReleaseRunnable, 220);
@@ -369,6 +374,7 @@ public final class GlassUI {
                 ringAnimator.cancel();
                 ringAnimator = null;
             }
+            cancelScale();
             press = 0f;
             drawable.setPressProgress(0f);
         }
@@ -384,7 +390,7 @@ public final class GlassUI {
                 ringAnimator.start();
             }
             animatePress(0f, 220);
-            animateScale(1f, 300, new OvershootInterpolator(2.2f));
+            animateScale(1f, 620f, 0.55f);
         }
 
         private void animatePress(float target, long duration) {
@@ -399,12 +405,38 @@ public final class GlassUI {
             pressAnimator.start();
         }
 
-        private void animateScale(float target, long duration,
-                                  android.view.animation.Interpolator interpolator) {
+        private void animateScale(float target, float stiffness, float dampingRatio) {
             if (target == 1f && view.getScaleX() == 1f && view.getScaleY() == 1f) return;
-            view.animate().cancel();
-            view.animate().scaleX(target).scaleY(target)
-                    .setDuration(duration).setInterpolator(interpolator).start();
+            cancelScale();
+            scaleXAnim = springScale(DynamicAnimation.SCALE_X, view.getScaleX(),
+                    target, stiffness, dampingRatio);
+            scaleYAnim = springScale(DynamicAnimation.SCALE_Y, view.getScaleY(),
+                    target, stiffness, dampingRatio);
+            scaleXAnim.start();
+            scaleYAnim.start();
+        }
+
+        private SpringAnimation springScale(FloatPropertyCompat<View> property,
+                                            float start, float target,
+                                            float stiffness, float dampingRatio) {
+            SpringForce force = new SpringForce(target);
+            force.setStiffness(stiffness);
+            force.setDampingRatio(dampingRatio);
+            SpringAnimation animation = new SpringAnimation(view, property);
+            animation.setSpring(force);
+            animation.setStartValue(start);
+            return animation;
+        }
+
+        private void cancelScale() {
+            if (scaleXAnim != null) {
+                scaleXAnim.cancel();
+                scaleXAnim = null;
+            }
+            if (scaleYAnim != null) {
+                scaleYAnim.cancel();
+                scaleYAnim = null;
+            }
         }
     }
 }

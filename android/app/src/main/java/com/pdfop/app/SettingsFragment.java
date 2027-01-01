@@ -20,7 +20,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 
 /** Appearance, default app, storage and about settings. */
@@ -86,7 +86,7 @@ public class SettingsFragment extends Fragment {
         clearButton.setOnClickListener(v -> {
             Activity activity = getActivity();
             if (activity == null) return;
-            GlassUI.showAlert(new AlertDialog.Builder(requireContext())
+            GlassUI.showAlert(new MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.clear_library)
                     .setMessage(R.string.clear_library_confirm)
                     .setPositiveButton(R.string.delete, (dialog, which) -> {

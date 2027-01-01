@@ -185,6 +185,10 @@ public class PdfCanvasView extends View {
     private final Paint noteBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint noteBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF drawPageRect = new RectF();
+    private final Path strokePath = new Path();
+    private int rangeFirst = 0;
+    private int rangeLast = -1;
     private final int viewerBg;
     private final int touchSlop;
 
@@ -362,9 +366,9 @@ public class PdfCanvasView extends View {
 
     private void evictDistantPages() {
         if (pages.isEmpty()) return;
-        int[] range = visibleRange();
-        int keepMin = Math.max(0, Math.min(range[0], currentPage) - 2);
-        int keepMax = Math.min(pages.size() - 1, Math.max(range[1], currentPage) + 2);
+        updateVisibleRange();
+        int keepMin = Math.max(0, Math.min(rangeFirst, currentPage) - 2);
+        int keepMax = Math.min(pages.size() - 1, Math.max(rangeLast, currentPage) + 2);
         for (PageSlot slot : pages) {
             boolean keep = slot.index >= keepMin && slot.index <= keepMax;
             if (!keep) {
@@ -504,34 +508,49 @@ public class PdfCanvasView extends View {
         }
     }
 
-    private int[] visibleRange() {
-        if (pages.isEmpty() || getHeight() <= 0) return new int[]{0, -1};
+    private void updateVisibleRange() {
+        int size = pages.size();
+        if (size == 0 || getHeight() <= 0) {
+            rangeFirst = 0;
+            rangeLast = -1;
+            return;
+        }
         float topDoc = (-ty) / Math.max(0.001f, scale);
         float bottomDoc = (getHeight() - ty) / Math.max(0.001f, scale);
-        int first = -1;
-        int last = -1;
-        for (int i = 0; i < pages.size(); i++) {
-            PageSlot slot = pages.get(i);
-            if (slot.top + slot.height >= topDoc && slot.top <= bottomDoc) {
-                if (first < 0) first = i;
-                last = i;
-            }
+        // Page slots are laid out top to bottom, so both bounds are binary searches.
+        int lo = 0, hi = size;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            PageSlot slot = pages.get(mid);
+            if (slot.top + slot.height < topDoc) lo = mid + 1;
+            else hi = mid;
         }
-        if (first < 0) {
-            first = Math.max(0, Math.min(pages.size() - 1, currentPage));
+        int first = lo;
+        lo = 0;
+        hi = size;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            PageSlot slot = pages.get(mid);
+            if (slot.top <= bottomDoc) lo = mid + 1;
+            else hi = mid;
+        }
+        int last = lo - 1;
+        if (first >= size || last < 0 || first > last) {
+            first = Math.max(0, Math.min(size - 1, currentPage));
             last = first;
         }
-        return new int[]{first, last};
+        rangeFirst = first;
+        rangeLast = last;
     }
 
     private void ensureVisibleRendered() {
         if (file == null || pages.isEmpty()) return;
-        int[] range = visibleRange();
-        renderWindowMin = range[0];
-        renderWindowMax = range[1];
-        for (int i = range[0]; i <= range[1]; i++) requestRender(i);
-        int before = Math.max(0, range[0] - 1);
-        int after = Math.min(pages.size() - 1, range[1] + 1);
+        updateVisibleRange();
+        renderWindowMin = rangeFirst;
+        renderWindowMax = rangeLast;
+        for (int i = rangeFirst; i <= rangeLast; i++) requestRender(i);
+        int before = Math.max(0, rangeFirst - 1);
+        int after = Math.min(pages.size() - 1, rangeLast + 1);
         requestRender(before);
         requestRender(after);
     }
@@ -1061,20 +1080,20 @@ public class PdfCanvasView extends View {
         canvas.drawColor(viewerBg);
         if (pages.isEmpty() || scale <= 0) return;
         ensureVisibleRendered();
-        int[] range = visibleRange();
+        updateVisibleRange();
         float shadow = dp(3f);
-        for (int i = range[0]; i <= range[1]; i++) {
+        for (int i = rangeFirst; i <= rangeLast; i++) {
             PageSlot slot = pages.get(i);
             float left = pageLeft(i);
             float top = pageTopPx(i);
-            RectF pageRect = new RectF(left, top, left + slot.width * scale,
+            drawPageRect.set(left, top, left + slot.width * scale,
                     top + slot.height * scale);
-            canvas.drawRect(pageRect.left + shadow, pageRect.top + shadow,
-                    pageRect.right + shadow, pageRect.bottom + shadow, shadowPaint);
+            canvas.drawRect(drawPageRect.left + shadow, drawPageRect.top + shadow,
+                    drawPageRect.right + shadow, drawPageRect.bottom + shadow, shadowPaint);
             if (slot.bitmap != null) {
-                canvas.drawBitmap(slot.bitmap, null, pageRect, pagePaint);
+                canvas.drawBitmap(slot.bitmap, null, drawPageRect, pagePaint);
             } else {
-                canvas.drawRect(pageRect, placeholderPaint);
+                canvas.drawRect(drawPageRect, placeholderPaint);
             }
 
             originX = left;
@@ -1114,10 +1133,10 @@ public class PdfCanvasView extends View {
             strokePaint.setStyle(Paint.Style.STROKE);
             return;
         }
-        Path path = new Path();
+        strokePath.reset();
         float sx0 = originX + stroke.get(0).x * scale;
         float sy0 = originY + (originPageHeight - stroke.get(0).y) * scale;
-        path.moveTo(sx0, sy0);
+        strokePath.moveTo(sx0, sy0);
         for (int i = 1; i < stroke.size() - 1; i++) {
             PointF cur = stroke.get(i);
             PointF next = stroke.get(i + 1);
@@ -1125,11 +1144,11 @@ public class PdfCanvasView extends View {
             float cy = originY + (originPageHeight - cur.y) * scale;
             float mx = (cx + originX + next.x * scale) * 0.5f;
             float my = (cy + originY + (originPageHeight - next.y) * scale) * 0.5f;
-            path.quadTo(cx, cy, mx, my);
+            strokePath.quadTo(cx, cy, mx, my);
         }
         PointF last = stroke.get(stroke.size() - 1);
-        path.lineTo(originX + last.x * scale, originY + (originPageHeight - last.y) * scale);
-        canvas.drawPath(path, strokePaint);
+        strokePath.lineTo(originX + last.x * scale, originY + (originPageHeight - last.y) * scale);
+        canvas.drawPath(strokePath, strokePaint);
     }
 
     private void drawTextAnnotation(Canvas canvas, Annotation a) {

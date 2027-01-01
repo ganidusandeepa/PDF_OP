@@ -3,26 +3,30 @@ package com.pdfop.app;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.pdf.PdfRenderer;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.ParcelFileDescriptor;
-import android.util.LruCache;
 import android.widget.ImageView;
 
-import java.io.File;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy;
+import com.bumptech.glide.request.RequestOptions;
 
-/** Renders and caches page thumbnails for the library and page panels. */
+import java.io.File;
+
+/**
+ * Renders PDF page thumbnails. Glide handles request deduplication, view
+ * recycling cancellation, lifecycle pausing and memory caching; this class
+ * provides the PdfRenderer-backed model loader plumbing and render helper.
+ */
 public final class ThumbnailLoader {
-    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(32 * 1024 * 1024) {
-        @Override
-        protected int sizeOf(String key, Bitmap value) {
-            return value.getByteCount();
-        }
-    };
-    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2);
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final int THUMB_WIDTH = 360;
+    private static final RequestOptions OPTIONS = new RequestOptions()
+            .diskCacheStrategy(DiskCacheStrategy.NONE)
+            .dontTransform()
+            .dontAnimate()
+            .downsample(DownsampleStrategy.NONE)
+            .placeholder(android.R.color.white)
+            .error(android.R.color.white);
 
     private ThumbnailLoader() {
     }
@@ -32,25 +36,25 @@ public final class ThumbnailLoader {
     }
 
     public static void loadPage(File file, int pageIndex, String key, ImageView target) {
-        target.setTag(key);
-        Bitmap cached = CACHE.get(key);
-        if (cached != null && !cached.isRecycled()) {
-            target.setImageBitmap(cached);
+        if (target == null) return;
+        target.setBackgroundColor(Color.WHITE);
+        if (file == null || !file.isFile()) {
+            try {
+                Glide.with(target).clear(target);
+            } catch (Throwable ignored) {
+            }
+            target.setImageDrawable(null);
             return;
         }
-        target.setImageDrawable(null);
-        target.setBackgroundColor(Color.WHITE);
-        EXECUTOR.execute(() -> {
-            Bitmap bmp = renderPage(file, pageIndex, 360);
-            if (bmp != null) CACHE.put(key, bmp);
-            MAIN.post(() -> {
-                if (bmp == null) return;
-                Object tag = target.getTag();
-                if (key.equals(tag)) {
-                    target.setImageBitmap(bmp);
-                }
-            });
-        });
+        try {
+            Glide.with(target)
+                    .asBitmap()
+                    .load(new PdfPageModel(file, pageIndex, THUMB_WIDTH, key))
+                    .apply(OPTIONS)
+                    .into(target);
+        } catch (Throwable ignored) {
+            target.setImageDrawable(null);
+        }
     }
 
     public static Bitmap render(File file, int targetWidth) {

@@ -62,6 +62,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.gms.tasks.Tasks;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.button.MaterialButton;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
@@ -420,7 +421,7 @@ public class ViewerActivity extends AppCompatActivity {
             finish();
             return;
         }
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.save_changes_title)
                 .setMessage(R.string.save_changes_message)
                 .setPositiveButton(R.string.save, (dialog, which) -> saveThen(true, this::finish))
@@ -832,7 +833,7 @@ public class ViewerActivity extends AppCompatActivity {
     }
 
     private void confirmDeletePage(int pageIndex) {
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.delete_page_confirm_title)
                 .setMessage(getString(R.string.delete_page_confirm_message, pageIndex + 1))
                 .setPositiveButton(R.string.delete, (dialog, which) -> applyPageOp("delete", pageIndex))
@@ -1127,7 +1128,7 @@ public class ViewerActivity extends AppCompatActivity {
         container.setPadding(padH, padV, padH, 0);
         container.addView(input, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(existing == null ? R.string.add_text_note : R.string.edit_text_note)
                 .setView(container)
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -1163,31 +1164,24 @@ public class ViewerActivity extends AppCompatActivity {
         canvas.setPageTextRects(null);
         io.execute(() -> {
             if (token != contentToken) return;
-            String textJson = "[]";
-            String imageJson = "[]";
+            String contentJson = "{}";
             try {
-                textJson = app.getEngine().getPageTextElements(source, page);
+                contentJson = app.getEngine().getPageContent(source, page);
             } catch (Throwable ignored) {
             }
             if (token != contentToken) return;
-            try {
-                imageJson = app.getEngine().getPageImages(source, page);
-            } catch (Throwable ignored) {
-            }
-            if (token != contentToken) return;
-            final String tj = textJson;
-            final String ij = imageJson;
+            final String cj = contentJson;
             runOnUiThread(() -> {
                 if (token != contentToken || isFinishing() || isDestroyed()) return;
                 if (page != canvas.getCurrentPage()) return;
                 try {
-                    textElements = new JSONArray(tj);
+                    JSONObject content = new JSONObject(cj);
+                    JSONArray text = content.optJSONArray("text");
+                    JSONArray images = content.optJSONArray("images");
+                    textElements = text == null ? new JSONArray() : text;
+                    imageElements = images == null ? new JSONArray() : images;
                 } catch (Exception e) {
                     textElements = new JSONArray();
-                }
-                try {
-                    imageElements = new JSONArray(ij);
-                } catch (Exception e) {
                     imageElements = new JSONArray();
                 }
                 List<float[]> rects = new ArrayList<>();
@@ -1299,7 +1293,7 @@ public class ViewerActivity extends AppCompatActivity {
         container.setPadding(padH, padV, padH, 0);
         container.addView(input, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.edit_pdf_text)
                 .setView(container)
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -1391,7 +1385,7 @@ public class ViewerActivity extends AppCompatActivity {
                 getString(R.string.download_image),
                 getString(R.string.remove_image)
         };
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.image_edit_title)
                 .setItems(actions, (dialog, which) -> {
                     if (which == 0) {
@@ -1494,7 +1488,7 @@ public class ViewerActivity extends AppCompatActivity {
             }
         });
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.resize_image)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.resize_image, null)
@@ -1981,7 +1975,7 @@ public class ViewerActivity extends AppCompatActivity {
             toast(getString(R.string.no_form_fields));
             return;
         }
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.form_fields_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -2018,7 +2012,7 @@ public class ViewerActivity extends AppCompatActivity {
     /* --- OCR ---------------------------------------------------------- */
 
     private void showOcrDialog() {
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.ocr_title)
                 .setMessage(R.string.ocr_prompt)
                 .setPositiveButton(R.string.ocr_all_pages, (d, w) -> runOcr(true))
@@ -2160,7 +2154,7 @@ public class ViewerActivity extends AppCompatActivity {
         toSpin.setAdapter(languageAdapter());
         toSpin.setSelection(1);
         col.addView(toSpin);
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.translate_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.translate_run, (d, w) ->
@@ -2269,7 +2263,7 @@ public class ViewerActivity extends AppCompatActivity {
         view.setTextColor(Themes.color(this, R.attr.pdfInk));
         ScrollView scroll = new ScrollView(this);
         scroll.addView(view);
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.translate_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.translate_copy, (d, w) -> {
@@ -2294,7 +2288,7 @@ public class ViewerActivity extends AppCompatActivity {
         CheckBox skip = new CheckBox(this);
         skip.setText(R.string.skip_first_page);
         col.addView(skip);
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.header_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -2345,7 +2339,7 @@ public class ViewerActivity extends AppCompatActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         pos.setAdapter(adapter);
         col.addView(pos);
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.page_numbers_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -2385,7 +2379,7 @@ public class ViewerActivity extends AppCompatActivity {
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         EditText color = labeledInput(col, getString(R.string.watermark_color), "#94a3b8",
                 InputType.TYPE_CLASS_TEXT);
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.watermark_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -2436,7 +2430,7 @@ public class ViewerActivity extends AppCompatActivity {
 
     private void confirmCompress() {
         final long before = file.length();
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.compress_title)
                 .setMessage(getString(R.string.compress_confirm, formatSize(before)))
                 .setPositiveButton(R.string.compress, (d, w) -> {
@@ -2461,7 +2455,7 @@ public class ViewerActivity extends AppCompatActivity {
                 getString(R.string.protect_with_password),
                 getString(R.string.remove_password)
         };
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.protect_title)
                 .setItems(actions, (d, which) -> {
                     if (which == 0) promptProtect();
@@ -2476,7 +2470,7 @@ public class ViewerActivity extends AppCompatActivity {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText confirm = labeledInput(col, getString(R.string.confirm_password), "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.protect_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.protect_title, (d, w) -> {
@@ -2535,7 +2529,7 @@ public class ViewerActivity extends AppCompatActivity {
         LinearLayout col = dialogColumn();
         EditText pw = labeledInput(col, getString(R.string.password), "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.remove_password)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.ok, (d, w) -> unprotectUri(uri, pw.getText().toString()))
@@ -2756,7 +2750,7 @@ public class ViewerActivity extends AppCompatActivity {
             row.addView(remove);
             col.addView(row);
         }
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.bookmarks_title)
                 .setView(scrollWrap(col))
                 .setNegativeButton(R.string.close, null)
@@ -2773,7 +2767,7 @@ public class ViewerActivity extends AppCompatActivity {
         container.setPadding(padH, FormatUtils.dp(this, 8), padH, 0);
         container.addView(input, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        GlassUI.showAlert(new AlertDialog.Builder(this)
+        GlassUI.showAlert(new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.bookmarks_title)
                 .setView(container)
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -2900,7 +2894,7 @@ public class ViewerActivity extends AppCompatActivity {
         clear.setText(R.string.signature_clear);
         clear.setOnClickListener(v -> pad.clearPad());
         col.addView(clear);
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.signature_title)
                 .setView(scrollWrap(col))
                 .setPositiveButton(R.string.place_signature, null)

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T13:37:53Z",
+  "generatedAt": "2027-01-01T06:47:36Z",
   "patches": [
     {
       "name": "PDF-OP-Android-from-1053-to-1055.patch.gz",
@@ -40,6 +40,14 @@
       "url": "https://pdf-op-releases.pages.dev/patches/PDF-OP-Android-from-1061-to-1063.patch.gz",
       "sha256": "734300c26127a2156a19575030072e3389069009b0315a14fb71983f9497425a",
       "size": 3954024
+    },
+    {
+      "name": "PDF-OP-Android-from-1063-to-1065.patch.gz",
+      "from": 1063,
+      "to": 1065,
+      "url": "https://pdf-op-releases.pages.dev/patches/PDF-OP-Android-from-1063-to-1065.patch.gz",
+      "sha256": "7adf6dde0303f4890a3dbf08c1fa02aefad43037d8c81df2a206ec1860ec33e6",
+      "size": 3693026
     }
   ]
 }

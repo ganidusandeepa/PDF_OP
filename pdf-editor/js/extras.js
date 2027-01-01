@@ -556,6 +556,13 @@
 
   /* ---------- Accessibility & settings ---------- */
   const ACCENTS = ['#2563eb', '#4f46e5', '#7c3aed', '#0d9488', '#16a34a', '#e11d48', '#ea580c', '#475569'];
+  const THEME_OPTIONS = [
+    ['light', 'Light'], ['dark', 'Dark'], ['system', 'System'],
+    ['sepia', 'Sepia'], ['sakura', 'Sakura'], ['mint', 'Mint'], ['lavender', 'Lavender'], ['arctic', 'Arctic'], ['sunset', 'Sunset'],
+    ['midnight', 'Midnight'], ['ocean', 'Ocean'], ['nord', 'Nord'], ['forest', 'Forest'], ['ember', 'Ember'], ['royal', 'Royal'], ['anime', 'Anime'], ['cyber', 'Cyber'], ['espresso', 'Espresso'],
+  ];
+  const THEME_CLASSES = THEME_OPTIONS.map(([id]) => id).filter((id) => id !== 'light' && id !== 'dark' && id !== 'system');
+  const DARK_THEMES = ['dark', 'midnight', 'ocean', 'nord', 'forest', 'ember', 'royal', 'anime', 'cyber', 'espresso'];
 
   function hexToRgb(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
@@ -575,14 +582,14 @@
     if (t === 'system') {
       try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
     }
-    return (t === 'dark' || t === 'midnight' || t === 'ocean' || t === 'anime' || t === 'forest' || t === 'ember' || t === 'nord' || t === 'royal') ? 'dark' : 'light';
+    return DARK_THEMES.indexOf(t) !== -1 ? 'dark' : 'light';
   }
 
   function applyTheme() {
     const t = state.settings.theme || 'light';
     const dark = effectiveTheme() === 'dark';
     document.body.classList.toggle('dark', dark);
-    ['sepia', 'sakura', 'midnight', 'ocean', 'nord', 'forest', 'ember', 'royal', 'anime'].forEach((n) => document.body.classList.toggle('theme-' + n, t === n));
+    THEME_CLASSES.forEach((n) => document.body.classList.toggle('theme-' + n, t === n));
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
     const btn = document.getElementById('btn-theme');
     if (btn) {
@@ -685,7 +692,7 @@
     /* --- Appearance --- */
     const appearance = el('div');
     const themeSeg = el('div', { class: 'seg wrap' });
-    [['light', 'Light'], ['dark', 'Dark'], ['system', 'System'], ['sepia', 'Sepia'], ['sakura', 'Sakura'], ['midnight', 'Midnight'], ['ocean', 'Ocean'], ['nord', 'Nord'], ['forest', 'Forest'], ['ember', 'Ember'], ['royal', 'Royal'], ['anime', 'Anime']].forEach(([val, label]) => {
+    THEME_OPTIONS.forEach(([val, label]) => {
       const b = el('button', { text: label, class: (state.settings.theme || 'light') === val ? 'active' : '', onclick: () => {
         state.settings.theme = val;
         applySettings();

@@ -35,6 +35,20 @@
 </script>
 </head>
 <body>
+<script>
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('pdfe.settings') || '{}');
+    var t = s.theme || 'light';
+    var darkThemes = ['dark', 'midnight', 'ocean', 'nord', 'forest', 'ember', 'royal', 'anime', 'cyber', 'espresso'];
+    var dark = t === 'system' ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) : darkThemes.indexOf(t) !== -1;
+    var cls = dark ? ['dark'] : [];
+    if (t !== 'light' && t !== 'dark' && t !== 'system') cls.push('theme-' + t);
+    document.body.className = cls.join(' ');
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  } catch (e) {}
+})();
+</script>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
   <symbol id="i-select" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.8L10 19z"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-1V4.5a1.5 1.5 0 013 0V11m0-1V6a1.5 1.5 0 013 0v7m0-2a1.5 1.5 0 013 0v5a6 6 0 01-6 6h-1.5a6 6 0 01-6-6v-4a1.5 1.5 0 013 0"/></symbol>

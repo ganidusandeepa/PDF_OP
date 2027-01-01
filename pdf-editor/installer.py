@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PDF OP installer and uninstaller.
 
-Built with PyInstaller as PDF-OP-Setup.exe (embeds PDF-OP.exe).
+Built with PyInstaller as PDF-OP-Setup.exe (embeds PDF-OP.exe). Uses a Tk
+interface when available and native Windows dialogs otherwise.
 Installs per-user to %LOCALAPPDATA%\\Programs\\PDF OP, creates Desktop
 and Start Menu shortcuts, and registers an uninstall entry in Settings > Apps.
 The same executable, copied to the install folder as "Uninstall PDF OP.exe",
@@ -15,7 +16,10 @@ import subprocess
 import sys
 import threading
 import time
-import winreg
+try:
+    import winreg
+except ImportError:
+    winreg = None
 
 APP_NAME = "PDF OP"
 APP_EXE = "PDF OP.exe"
@@ -23,6 +27,22 @@ UNINSTALLER = "Uninstall PDF OP.exe"
 VERSION = "1.3.0"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFStudio"
 CREATE_NO_WINDOW = 0x08000000
+MB_OK = 0x0
+MB_OKCANCEL = 0x1
+MB_YESNO = 0x4
+MB_ICONERROR = 0x10
+MB_ICONQUESTION = 0x20
+MB_ICONINFORMATION = 0x40
+IDOK = 1
+IDYES = 6
+
+
+def _message_box(text, title, flags):
+    try:
+        import ctypes
+        return ctypes.windll.user32.MessageBoxW(None, text, title, flags)
+    except Exception:
+        return IDOK
 
 
 def resource(name):
@@ -213,13 +233,42 @@ def schedule_cleanup(target_dir):
             pass
 
 
+def run_installer_fallback():
+    if _message_box(
+        f"Install {APP_NAME} {VERSION} for your user account?\n\n"
+        f"{install_dir()}\n\n"
+        "Adds Desktop and Start Menu shortcuts. No administrator rights needed.",
+        f"{APP_NAME} Setup",
+        MB_OKCANCEL | MB_ICONQUESTION,
+    ) != IDOK:
+        return None
+    try:
+        exe = do_install()
+    except Exception as exc:
+        _message_box(f"Installation failed.\n\n{exc}", f"{APP_NAME} Setup", MB_OK | MB_ICONERROR)
+        return None
+    if _message_box(
+        f"{APP_NAME} is installed.\n\nLaunch it now?",
+        f"{APP_NAME} Setup",
+        MB_YESNO | MB_ICONINFORMATION,
+    ) == IDYES:
+        try:
+            subprocess.Popen([exe], cwd=os.path.dirname(exe))
+        except Exception:
+            pass
+    return exe
+
+
 def run_installer_ui():
     import queue
-    import tkinter as tk
-    from tkinter import ttk
+    try:
+        import tkinter as tk
+        from tkinter import ttk
+        root = tk.Tk()
+    except Exception:
+        return run_installer_fallback()
 
     q = queue.Queue()
-    root = tk.Tk()
     root.title("PDF OP Setup")
     root.configure(bg="#f1f5f9")
     root.resizable(False, False)
@@ -318,13 +367,37 @@ def run_installer_ui():
     root.mainloop()
 
 
+def run_uninstaller_fallback():
+    if _message_box(
+        f"Remove {APP_NAME} from your computer?",
+        f"Uninstall {APP_NAME}",
+        MB_OKCANCEL | MB_ICONQUESTION,
+    ) != IDOK:
+        return None
+    remove_data = _message_box(
+        f"Also delete your {APP_NAME} data (reviews, e-signatures, captures, settings)?",
+        f"Uninstall {APP_NAME}",
+        MB_YESNO | MB_ICONQUESTION,
+    ) == IDYES
+    try:
+        target_dir = do_uninstall(remove_data)
+    except Exception as exc:
+        _message_box(f"Uninstall failed.\n\n{exc}", f"Uninstall {APP_NAME}", MB_OK | MB_ICONERROR)
+        return None
+    _message_box(f"{APP_NAME} has been removed.", f"Uninstall {APP_NAME}", MB_OK | MB_ICONINFORMATION)
+    return target_dir
+
+
 def run_uninstaller_ui():
     import queue
-    import tkinter as tk
-    from tkinter import ttk
+    try:
+        import tkinter as tk
+        from tkinter import ttk
+        root = tk.Tk()
+    except Exception:
+        return run_uninstaller_fallback()
 
     q = queue.Queue()
-    root = tk.Tk()
     root.title("Uninstall PDF OP")
     root.configure(bg="#f1f5f9")
     root.resizable(False, False)

@@ -15,6 +15,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
@@ -41,6 +42,7 @@ import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -117,7 +119,9 @@ public class ViewerActivity extends AppCompatActivity {
     private TextView progressText;
     private View progressOverlay;
     private View optionsBar;
+    private HorizontalScrollView optionsScroll;
     private LinearLayout optionsContent;
+    private Runnable optionsFadeUpdate;
     private LinearLayout toolBar;
     private final Map<String, View> toolViews = new HashMap<>();
     private View undoView;
@@ -212,10 +216,15 @@ public class ViewerActivity extends AppCompatActivity {
         progressOverlay = findViewById(R.id.viewer_progress);
         progressText = findViewById(R.id.viewer_progress_text);
         optionsBar = findViewById(R.id.options_bar);
+        optionsScroll = findViewById(R.id.options_scroll);
         optionsContent = findViewById(R.id.options_content);
         toolBar = findViewById(R.id.tool_bar);
-        View toolScroll = findViewById(R.id.tool_scroll);
-        if (toolScroll != null) toolScroll.setClipToOutline(true);
+        optionsFadeUpdate = setupToolFade(optionsScroll);
+        HorizontalScrollView toolScroll = findViewById(R.id.tool_scroll);
+        if (toolScroll != null) {
+            toolScroll.setClipToOutline(true);
+            setupToolFade(toolScroll);
+        }
         canvas = findViewById(R.id.pdf_canvas);
         updateTitle();
 
@@ -458,6 +467,42 @@ public class ViewerActivity extends AppCompatActivity {
     /* Toolbar and options                                                */
     /* ------------------------------------------------------------------ */
 
+    /**
+     * Fade the trailing edge of the scrolling tool strip into the bar surface
+     * when more tools sit off-screen, so the next item never reads as clipped.
+     */
+    private Runnable setupToolFade(HorizontalScrollView scroll) {
+        int surface = Themes.color(this, R.attr.pdfSurface);
+        int rgb = surface & 0x00FFFFFF;
+        GradientDrawable fade = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.TRANSPARENT, Color.TRANSPARENT,
+                        (140 << 24) | rgb, (216 << 24) | rgb,
+                        (250 << 24) | rgb, (255 << 24) | rgb});
+        fade.setShape(GradientDrawable.RECTANGLE);
+        fade.setGradientType(GradientDrawable.LINEAR_GRADIENT);
+        float corner = 28f * getResources().getDisplayMetrics().density;
+        fade.setCornerRadii(new float[]{0f, 0f, corner, corner,
+                corner, corner, 0f, 0f});
+        fade.setColors(new int[]{Color.TRANSPARENT, Color.TRANSPARENT,
+                        (140 << 24) | rgb, (216 << 24) | rgb,
+                        (250 << 24) | rgb, (255 << 24) | rgb},
+                new float[]{0f, 0.936f, 0.946f, 0.962f, 0.982f, 1f});
+        Runnable update = () -> {
+            boolean needed = scroll.canScrollHorizontally(1);
+            Drawable current = scroll.getForeground();
+            if (needed) {
+                if (current != fade) scroll.setForeground(fade);
+            } else if (current == fade) {
+                scroll.setForeground(null);
+            }
+        };
+        scroll.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY)
+                -> update.run());
+        scroll.post(update);
+        return update;
+    }
+
     private void buildToolBar() {
         toolBar.removeAllViews();
         toolViews.clear();
@@ -546,6 +591,7 @@ public class ViewerActivity extends AppCompatActivity {
         }
         optionsBar.setVisibility(View.VISIBLE);
         optionsContent.removeAllViews();
+        if (optionsFadeUpdate != null) optionsScroll.post(optionsFadeUpdate);
 
         if ("editText".equals(currentTool) || "image".equals(currentTool)) {
             TextView hint = new TextView(this);
@@ -556,6 +602,7 @@ public class ViewerActivity extends AppCompatActivity {
             int padV = FormatUtils.dp(this, 6);
             hint.setPadding(FormatUtils.dp(this, 6), padV, FormatUtils.dp(this, 6), padV);
             optionsContent.addView(hint);
+            if (optionsFadeUpdate != null) optionsScroll.post(optionsFadeUpdate);
             return;
         }
 
@@ -598,6 +645,7 @@ public class ViewerActivity extends AppCompatActivity {
                         updateOptionsBar();
                     });
         }
+        if (optionsFadeUpdate != null) optionsScroll.post(optionsFadeUpdate);
     }
 
     private View makeSwatch(int color, boolean selected, Runnable onClick) {
@@ -682,7 +730,7 @@ public class ViewerActivity extends AppCompatActivity {
         recycler.setLayoutManager(new GridLayoutManager(this, 3));
         pagesAdapter = new PagesAdapter();
         recycler.setAdapter(pagesAdapter);
-        MaterialButton actionsBtn = view.findViewById(R.id.btn_page_actions);
+        TextView actionsBtn = view.findViewById(R.id.btn_page_actions);
         actionsBtn.setOnClickListener(this::showPageActionsMenu);
         pagesSheet.setOnDismissListener(dialog -> {
             pagesSheet = null;
@@ -858,7 +906,7 @@ public class ViewerActivity extends AppCompatActivity {
         View view = LayoutInflater.from(this).inflate(R.layout.sheet_search, null);
         sheet.setContentView(view);
         EditText input = view.findViewById(R.id.search_doc_input);
-        MaterialButton searchBtn = view.findViewById(R.id.btn_do_search);
+        TextView searchBtn = view.findViewById(R.id.btn_do_search);
         TextView status = view.findViewById(R.id.search_status);
         LinearLayout results = view.findViewById(R.id.search_results);
         Runnable doSearch = () -> {

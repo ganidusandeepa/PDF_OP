@@ -35,20 +35,26 @@
             android:textSize="22sp"
             android:textStyle="bold" />
 
-        <com.google.android.material.button.MaterialButton
+        <TextView
             android:id="@+id/btn_page_actions"
-            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:tag="glass:button"
             android:text="@string/page_actions"
-            app:cornerRadius="16dp" />
+            android:textColor="?attr/pdfBrand"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/pages_recycler"
         android:layout_width="match_parent"
-        android:layout_height="420dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:clipToPadding="false"
         android:overScrollMode="never" />

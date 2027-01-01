@@ -47,6 +47,7 @@ public class LiquidGlassDrawable extends Drawable {
     public static final int STYLE_SELECTED = 16;
     public static final int STYLE_DANGER = 17;
     public static final int STYLE_SWATCH = 18;
+    public static final int STYLE_TOOL = 19;
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint backdropPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -85,6 +86,7 @@ public class LiquidGlassDrawable extends Drawable {
     private final boolean ambient;
     private final boolean brandFill;
     private final boolean selectedTint;
+    private final boolean selectionOnly;
     private final boolean tileTint;
     private final boolean danger;
     private final int glassStrong;
@@ -166,6 +168,7 @@ public class LiquidGlassDrawable extends Drawable {
                 || style == STYLE_PROGRESS;
         brandFill = style == STYLE_FAB;
         selectedTint = style == STYLE_SELECTED;
+        selectionOnly = style == STYLE_TOOL;
         tileTint = style == STYLE_TILE;
         danger = style == STYLE_DANGER;
         fillFactor = fillFactorFor(style);
@@ -230,6 +233,8 @@ public class LiquidGlassDrawable extends Drawable {
                 return 14f;
             case STYLE_SWATCH:
                 return -1f;
+            case STYLE_TOOL:
+                return 16f;
             default:
                 return 26f;
         }
@@ -275,6 +280,8 @@ public class LiquidGlassDrawable extends Drawable {
             case STYLE_CIRCLE:
             case STYLE_SWATCH:
                 return 0.9f;
+            case STYLE_TOOL:
+                return 0.94f;
             default:
                 return 0.97f;
         }
@@ -531,6 +538,11 @@ public class LiquidGlassDrawable extends Drawable {
         if (usesBackdrop) {
             if (explicitBackdrop != null) {
                 liveCapture = explicitBackdrop;
+                if (host != null) {
+                    host.getLocationOnScreen(hostLoc);
+                    hostX = hostLoc[0];
+                    hostY = hostLoc[1];
+                }
             } else if (host != null) {
                 liveCapture = GlassBackdrop.captureFor(host);
                 host.getLocationOnScreen(hostLoc);
@@ -594,6 +606,11 @@ public class LiquidGlassDrawable extends Drawable {
             cacheCanvas = new Canvas(cacheBitmap);
         }
         cacheBitmap.eraseColor(Color.TRANSPARENT);
+        if (selectionOnly && !selected) {
+            // Selection-only surfaces stay invisible until chosen; touch
+            // feedback is still drawn live on top of the transparent cache.
+            return;
+        }
         Canvas c = cacheCanvas;
         c.save();
         if (!uniform) {
@@ -676,7 +693,8 @@ public class LiquidGlassDrawable extends Drawable {
         rimRect.set(rect.left + totalInset, rect.top + totalInset,
                 rect.right - totalInset, rect.bottom - totalInset);
         float rimRadius = Math.max(0f, radius - totalInset);
-        edgeGlowPaint.setColor(withAlpha(selectedTint ? brand : Color.WHITE,
+        edgeGlowPaint.setColor(withAlpha(
+                selectedTint || (selectionOnly && selected) ? brand : Color.WHITE,
                 Math.round((dark ? 120 : 170) * pressProgress)));
         if (uniform) {
             canvas.drawRoundRect(rimRect, rimRadius, rimRadius, edgeGlowPaint);

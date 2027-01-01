@@ -61,6 +61,7 @@ public class ToolsFragment extends Fragment {
                 if (i % 4 == 0) {
                     row = new LinearLayout(requireContext());
                     row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setBaselineAligned(false);
                     row.setLayoutParams(new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT));

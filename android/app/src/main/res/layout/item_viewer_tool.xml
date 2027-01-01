@@ -11,7 +11,7 @@
     android:orientation="vertical"
     android:paddingTop="8dp"
     android:paddingBottom="8dp"
-    android:tag="glass:button;radius=16">
+    android:tag="glass:tool">
 
     <ImageView
         android:id="@+id/tool_icon"
@@ -22,10 +22,11 @@
 
     <TextView
         android:id="@+id/tool_label"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:fontFamily="sans-serif-medium"
+        android:gravity="center_horizontal"
         android:singleLine="true"
         android:textColor="?attr/pdfInk"
         android:textSize="11sp" />

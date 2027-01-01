@@ -185,7 +185,7 @@ public class SettingsFragment extends Fragment {
             row.setPadding(padH, padV, padH, padV);
             row.setClickable(true);
             row.setFocusable(true);
-            GlassUI.enhance(row, LiquidGlassDrawable.STYLE_ROW);
+            GlassUI.enhance(row, LiquidGlassDrawable.STYLE_TOOL);
             GlassUI.setSelectedGlass(row, selected);
 
             View swatch = new View(requireContext());

@@ -171,65 +171,95 @@
                 android:paddingEnd="12dp"
                 android:paddingBottom="100dp" />
 
-            <LinearLayout
+            <ScrollView
                 android:id="@+id/empty_view"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginBottom="88dp"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="28dp"
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="none"
                 android:visibility="gone">
 
-                <FrameLayout
-                    android:layout_width="84dp"
-                    android:layout_height="84dp"
-                    android:background="@drawable/bg_icon_tile"
-                    android:tag="glass:tile">
-
-                    <ImageView
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_pdf"
-                        app:tint="?attr/pdfBrand" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/empty_title"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:fontFamily="sans-serif"
-                    android:text="@string/empty_title"
-                    android:textColor="?attr/pdfInk"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/empty_subtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:gravity="center"
-                    android:lineSpacingExtra="3dp"
-                    android:maxWidth="300dp"
-                    android:text="@string/empty_subtitle"
-                    android:textColor="?attr/pdfInkMuted"
-                    android:textSize="14sp" />
+                    android:orientation="vertical"
+                    android:paddingStart="28dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="28dp"
+                    android:paddingBottom="72dp">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/empty_action"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:tag="glass:button"
-                    android:text="@string/import_pdf"
-                    app:cornerRadius="18dp"
-                    app:icon="@drawable/ic_folder" />
-            </LinearLayout>
+                    <FrameLayout
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:tag="glass:tile">
+
+                        <ImageView
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_pdf"
+                            app:tint="?attr/pdfBrand" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/empty_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="sans-serif"
+                        android:text="@string/empty_title"
+                        android:textColor="?attr/pdfInk"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/empty_subtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:lineSpacingExtra="3dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:text="@string/empty_subtitle"
+                        android:textColor="?attr/pdfInkMuted"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:id="@+id/empty_action"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp"
+                        android:tag="glass:button">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_folder"
+                            app:tint="?attr/pdfBrand" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/import_pdf"
+                            android:textColor="?attr/pdfBrand"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
         </FrameLayout>
     </LinearLayout>
 

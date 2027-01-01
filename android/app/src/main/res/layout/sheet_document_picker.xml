@@ -73,14 +73,31 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-    <com.google.android.material.button.MaterialButton
+    <LinearLayout
         android:id="@+id/picker_import"
-        style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:layout_marginTop="10dp"
-        android:tag="glass:button"
-        android:text="@string/import_pdf"
-        app:cornerRadius="18dp"
-        app:icon="@drawable/ic_folder" />
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:tag="glass:button">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_folder"
+            app:tint="?attr/pdfBrand" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/import_pdf"
+            android:textColor="?attr/pdfBrand"
+            android:textSize="14sp" />
+    </LinearLayout>
 </LinearLayout>

@@ -14,6 +14,7 @@ import android.view.animation.OvershootInterpolator;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.util.Locale;
@@ -121,6 +122,8 @@ public final class GlassUI {
                 return LiquidGlassDrawable.STYLE_DANGER;
             case "swatch":
                 return LiquidGlassDrawable.STYLE_SWATCH;
+            case "tool":
+                return LiquidGlassDrawable.STYLE_TOOL;
             default:
                 return LiquidGlassDrawable.STYLE_CARD;
         }
@@ -200,6 +203,11 @@ public final class GlassUI {
     public static void styleSheet(BottomSheetDialog sheet, Activity activity, View content) {
         if (sheet == null) return;
         try {
+            BottomSheetBehavior<android.widget.FrameLayout> behavior = sheet.getBehavior();
+            if (behavior != null) {
+                behavior.setSkipCollapsed(true);
+                behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            }
             View sheetView = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (sheetView != null) {
                 sheetView.setBackgroundColor(Color.TRANSPARENT);

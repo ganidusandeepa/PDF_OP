@@ -36,7 +36,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/cancel"
                     android:padding="10dp"
-                    android:tag="glass:circle"
+                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_arrow_back"
                     app:tint="?attr/pdfInk" />
 
@@ -53,56 +53,56 @@
 
                 <ImageButton
                     android:id="@+id/btn_search"
-                    android:layout_width="48dp"
+                    android:layout_width="44dp"
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/search_in_document"
-                    android:padding="12dp"
-                    android:tag="glass:circle"
+                    android:padding="10dp"
+                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_search"
                     app:tint="?attr/pdfInk" />
 
                 <ImageButton
                     android:id="@+id/btn_pages"
-                    android:layout_width="48dp"
+                    android:layout_width="44dp"
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/pages"
-                    android:padding="12dp"
-                    android:tag="glass:circle"
+                    android:padding="10dp"
+                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_pages"
                     app:tint="?attr/pdfInk" />
 
                 <ImageButton
                     android:id="@+id/btn_save"
-                    android:layout_width="48dp"
+                    android:layout_width="44dp"
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/save"
-                    android:padding="12dp"
-                    android:tag="glass:circle"
+                    android:padding="10dp"
+                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_save"
                     app:tint="?attr/pdfInk" />
 
                 <ImageButton
                     android:id="@+id/btn_editor"
-                    android:layout_width="48dp"
+                    android:layout_width="44dp"
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/open_full_editor"
-                    android:padding="12dp"
-                    android:tag="glass:circle"
+                    android:padding="10dp"
+                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_open_new"
                     app:tint="?attr/pdfInk" />
 
                 <ImageButton
                     android:id="@+id/btn_more"
-                    android:layout_width="48dp"
+                    android:layout_width="44dp"
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/all_tools"
-                    android:padding="12dp"
-                    android:tag="glass:circle"
+                    android:padding="10dp"
+                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_more_vert"
                     app:tint="?attr/pdfInk" />
             </LinearLayout>
@@ -133,7 +133,8 @@
                 android:paddingEnd="14dp"
                 android:paddingBottom="7dp"
                 android:textColor="?attr/pdfInk"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                android:visibility="gone" />
         </FrameLayout>
 
         <LinearLayout
@@ -155,6 +156,7 @@
             android:visibility="gone">
 
             <HorizontalScrollView
+                android:id="@+id/options_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:overScrollMode="never"

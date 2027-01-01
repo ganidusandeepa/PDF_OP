@@ -63,14 +63,20 @@
             android:textColorHint="?attr/pdfInkMuted"
             android:textSize="14sp" />
 
-        <com.google.android.material.button.MaterialButton
+        <TextView
             android:id="@+id/btn_do_search"
-            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
+            android:layout_height="40dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:tag="glass:button"
-            android:text="@string/search_action" />
+            android:text="@string/search_action"
+            android:textColor="?attr/pdfBrand"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <TextView

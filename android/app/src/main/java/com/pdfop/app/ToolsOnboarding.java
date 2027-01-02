@@ -1,16 +1,18 @@
 package com.pdfop.app;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,9 +22,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
-
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 
 /**
  * First-launch quick tour that spotlights the Tools tab with a pulsing ring
@@ -98,17 +100,13 @@ public final class ToolsOnboarding {
                     prefs, onDismiss), 70);
         });
 
-        final boolean[] positionPending = {false};
-        overlay.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (positionPending[0]) return;
-            positionPending[0] = true;
-            overlay.post(() -> {
-                positionPending[0] = false;
-                if (overlay.getParent() != null) {
-                    positionSpotlight(activity, overlay, anchor[0], nav, spotlight, card.root);
-                }
-            });
-        });
+        View.OnLayoutChangeListener reposition = (v, l, t, r, b, ol, ot, or, ob) -> {
+            if (overlay.getParent() != null) {
+                positionSpotlight(activity, overlay, anchor[0], nav, spotlight, card.root);
+            }
+        };
+        overlay.addOnLayoutChangeListener(reposition);
+        nav.addOnLayoutChangeListener(reposition);
         overlay.addView(card.root);
         content.addView(overlay, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -203,11 +201,16 @@ public final class ToolsOnboarding {
             View child = group.getChildAt(i);
             if (child instanceof ViewGroup && child.getVisibility() == View.VISIBLE
                     && child.getWidth() > 0 && child.getHeight() > 0) {
-                ViewGroup card = (ViewGroup) child;
-                if (card.getChildCount() > 0 && card.getChildAt(0) instanceof ViewGroup) {
-                    return card.getChildAt(0);
+                ViewGroup outer = (ViewGroup) child;
+                ViewGroup content = outer;
+                if (child instanceof MaterialCardView && outer.getChildCount() > 0
+                        && outer.getChildAt(0) instanceof ViewGroup) {
+                    content = (ViewGroup) outer.getChildAt(0);
                 }
-                return child;
+                if (content.getChildCount() > 0) {
+                    return content.getChildAt(0);
+                }
+                return outer;
             }
         }
         return null;
@@ -232,43 +235,54 @@ public final class ToolsOnboarding {
         int navTop = navLoc[1] - overlayLoc[1];
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) card.getLayoutParams();
         if (lp != null) {
-            int bottom = Math.max(dp(activity, 18), overlayHeight - navTop + dp(activity, 16));
+            int bottom = dp(activity, 22);
+            if (navTop > 0 && navTop < overlayHeight) {
+                bottom = Math.max(dp(activity, 18), overlayHeight - navTop + dp(activity, 14));
+            }
             boolean changed = lp.bottomMargin != bottom;
             if (changed) {
                 lp.bottomMargin = bottom;
                 card.setLayoutParams(lp);
             }
             if (card instanceof CardScrollView) {
-                int available = overlayHeight - bottom - dp(activity, 8);
-                ((CardScrollView) card).setMaxHeight(Math.max(dp(activity, 120), available));
+                int available = overlayHeight - bottom - dp(activity, 16);
+                ((CardScrollView) card).setMaxHeight(Math.max(dp(activity, 140), available));
             }
         }
     }
 
     private static void finish(Activity activity, FrameLayout overlay, SpotlightView spotlight,
                                SharedPreferences prefs, Runnable onDismiss, boolean openTools) {
-        if (overlay.getParent() == null) return;
+        if (overlay == null || overlay.getParent() == null) return;
         prefs.edit().putBoolean(KEY_SEEN, true).remove(KEY_STEP).apply();
         if (spotlight != null) spotlight.stop();
-        overlay.animate().alpha(0f).setDuration(170).withEndAction(() -> {
-            ViewGroup parent = (ViewGroup) overlay.getParent();
-            if (parent != null) parent.removeView(overlay);
+        Runnable cleanup = () -> {
+            if (overlay.getParent() instanceof ViewGroup) {
+                ((ViewGroup) overlay.getParent()).removeView(overlay);
+            }
             if (openTools && !activity.isFinishing() && !activity.isDestroyed()) {
                 BottomNavigationView nav = activity.findViewById(R.id.bottom_nav);
                 if (nav != null) nav.setSelectedItemId(R.id.nav_tools);
             }
             if (onDismiss != null) onDismiss.run();
-        }).start();
+        };
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            cleanup.run();
+            return;
+        }
+        overlay.animate().cancel();
+        overlay.animate().alpha(0f).setDuration(170).withEndAction(cleanup).start();
     }
 
     private static final class Card {
         CardScrollView root;
+        MaterialCardView surface;
         LinearLayout content;
         TextView badge;
         TextView title;
         TextView body;
-        TextView skip;
-        TextView open;
+        MaterialButton skip;
+        MaterialButton open;
     }
 
     private static final class CardScrollView extends android.widget.ScrollView {
@@ -299,22 +313,28 @@ public final class ToolsOnboarding {
         int onBrand = Themes.color(activity, com.google.android.material.R.attr.colorOnPrimary);
         Card holder = new Card();
 
+        MaterialCardView surface = new MaterialCardView(activity);
+        holder.surface = surface;
+        surface.setCardBackgroundColor(Themes.color(activity,
+                com.google.android.material.R.attr.colorSurfaceContainerHigh));
+        surface.setRadius(dp(activity, 28));
+        surface.setCardElevation(dp(activity, 8));
+        surface.setStrokeWidth(0);
+
         LinearLayout card = new LinearLayout(activity);
         holder.content = card;
         card.setOrientation(LinearLayout.VERTICAL);
-        LiquidGlassDrawable glass = GlassUI.enhance(card, LiquidGlassDrawable.STYLE_DIALOG);
-        if (glass != null) {
-            glass.setBackdrop(GlassBackdrop.capture(activity));
-        }
         int padH = dp(activity, 22);
         int padV = dp(activity, 20);
         card.setPadding(padH, padV, padH, padV);
+        surface.addView(card, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         CardScrollView scroll = new CardScrollView(activity);
         holder.root = scroll;
         scroll.setFillViewport(false);
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(card, new android.widget.ScrollView.LayoutParams(
+        scroll.addView(surface, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView badge = new TextView(activity);
@@ -358,13 +378,13 @@ public final class ToolsOnboarding {
         actionsLp.topMargin = dp(activity, 18);
         actions.setLayoutParams(actionsLp);
 
-        TextView skip = makeButton(activity, activity.getString(R.string.onboarding_skip),
-                0x00000000, ink, 0x337A8699, false);
+        MaterialButton skip = makeButton(activity, activity.getString(R.string.onboarding_skip),
+                ink, brand, onBrand, false);
         holder.skip = skip;
         actions.addView(skip);
 
-        TextView open = makeButton(activity, activity.getString(R.string.onboarding_show_tools),
-                brand, onBrand, 0, true);
+        MaterialButton open = makeButton(activity, activity.getString(R.string.onboarding_show_tools),
+                ink, brand, onBrand, true);
         holder.open = open;
         LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -375,23 +395,22 @@ public final class ToolsOnboarding {
         return holder;
     }
 
-    private static TextView makeButton(Activity activity, String label, int fill, int textColor,
-                                       int stroke, boolean bold) {
-        TextView button = new TextView(activity);
+    private static MaterialButton makeButton(Activity activity, String label, int ink,
+                                             int brand, int onBrand, boolean filled) {
+        MaterialButton button = new MaterialButton(activity);
         button.setText(label);
-        button.setTextColor(textColor);
-        button.setTextSize(14);
-        button.setGravity(Gravity.CENTER);
+        button.setAllCaps(false);
+        button.setTextSize(14f);
         button.setSingleLine(true);
-        button.setClickable(true);
-        button.setFocusable(true);
-        button.setTypeface(Typeface.create("sans-serif-medium",
-                bold ? Typeface.BOLD : Typeface.NORMAL));
-        int padH = dp(activity, 20);
-        int padV = dp(activity, 11);
-        button.setPadding(padH, padV, padH, padV);
-        GlassUI.enhance(button, bold
-                ? LiquidGlassDrawable.STYLE_FAB : LiquidGlassDrawable.STYLE_BUTTON);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        if (filled) {
+            button.setTextColor(onBrand);
+            button.setBackgroundTintList(ColorStateList.valueOf(brand));
+        } else {
+            button.setTextColor(ink);
+            button.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+            button.setRippleColor(ColorStateList.valueOf(0x337A8699));
+        }
         return button;
     }
 
@@ -417,6 +436,7 @@ public final class ToolsOnboarding {
         private final int brand;
         private ValueAnimator animator;
         private float pulse;
+        private boolean pulsing;
 
         SpotlightView(Context context) {
             super(context);
@@ -443,21 +463,35 @@ public final class ToolsOnboarding {
 
         void start() {
             stop();
+            pulsing = true;
             animator = ValueAnimator.ofFloat(0f, 1f);
-            animator.setDuration(1500);
-            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setDuration(1200);
+            animator.setRepeatCount(3);
+            animator.setRepeatMode(ValueAnimator.RESTART);
             animator.setInterpolator(new LinearInterpolator());
             animator.addUpdateListener(a -> {
                 pulse = (float) a.getAnimatedValue();
                 invalidate();
             });
+            animator.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (animator != null) {
+                        pulsing = false;
+                        pulse = 0f;
+                        invalidate();
+                    }
+                }
+            });
             animator.start();
         }
 
         void stop() {
+            pulsing = false;
             if (animator != null) {
-                animator.cancel();
+                ValueAnimator running = animator;
                 animator = null;
+                running.cancel();
             }
         }
 
@@ -481,20 +515,23 @@ public final class ToolsOnboarding {
             canvas.drawPath(scrimPath, dimPaint);
 
             // Expanding pulse rings around the highlighted tab.
-            for (int i = 0; i < 2; i++) {
-                float p = (pulse + i * 0.5f) % 1f;
-                float spread = dp(22) * p;
-                pulseRect.set(hole.left - spread, hole.top - spread,
-                        hole.right + spread, hole.bottom + spread);
-                float r = pulseRect.height() / 2f;
-                pulsePaint.setAlpha((int) (170 * (1f - p)));
-                canvas.drawRoundRect(pulseRect, r, r, pulsePaint);
+            if (pulsing) {
+                for (int i = 0; i < 2; i++) {
+                    float p = (pulse + i * 0.5f) % 1f;
+                    float spread = dp(22) * p;
+                    pulseRect.set(hole.left - spread, hole.top - spread,
+                            hole.right + spread, hole.bottom + spread);
+                    float r = pulseRect.height() / 2f;
+                    pulsePaint.setAlpha((int) (170 * (1f - p)));
+                    canvas.drawRoundRect(pulseRect, r, r, pulsePaint);
+                }
             }
             canvas.drawRoundRect(hole, radius, radius, borderPaint);
 
             // Bouncing arrow pointing down at the Tools tab.
             float cx = hole.centerX();
-            float bounce = (float) Math.sin(pulse * Math.PI * 2f) * dp(5);
+            float bounce = pulsing
+                    ? (float) Math.sin(pulse * Math.PI * 2f) * dp(5) : 0f;
             float tipY = hole.top - dp(12) + bounce;
             float half = dp(9);
             float body = dp(13);
@@ -503,7 +540,8 @@ public final class ToolsOnboarding {
             arrowPath.lineTo(cx - half, tipY - body);
             arrowPath.lineTo(cx + half, tipY - body);
             arrowPath.close();
-            arrowPaint.setAlpha((int) (220 - 40 * ((float) Math.cos(pulse * Math.PI * 2f))));
+            arrowPaint.setAlpha(pulsing
+                    ? (int) (220 - 40 * ((float) Math.cos(pulse * Math.PI * 2f))) : 220);
             canvas.drawPath(arrowPath, arrowPaint);
         }
 

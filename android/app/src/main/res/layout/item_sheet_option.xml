@@ -9,14 +9,12 @@
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp"
-    android:tag="glass:row">
+    android:padding="12dp">
 
     <FrameLayout
         android:layout_width="46dp"
         android:layout_height="46dp"
-        android:background="@drawable/bg_icon_tile"
-        android:tag="glass:tile">
+        android:background="@drawable/bg_icon_tile">
 
         <ImageView
             android:id="@+id/option_icon"
@@ -24,7 +22,7 @@
             android:layout_height="22dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
-            app:tint="?attr/pdfBrand" />
+            app:tint="?attr/colorPrimary" />
     </FrameLayout>
 
     <LinearLayout
@@ -39,7 +37,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:textColor="?attr/pdfInk"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="15sp" />
 
         <TextView
@@ -47,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:textColor="?attr/pdfInkMuted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -57,5 +55,5 @@
         android:layout_height="20dp"
         android:contentDescription="@null"
         android:src="@drawable/ic_chevron_right"
-        app:tint="?attr/pdfInkMuted" />
+        app:tint="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

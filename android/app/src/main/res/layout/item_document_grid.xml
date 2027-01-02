@@ -6,92 +6,92 @@
     android:orientation="vertical"
     android:padding="6dp">
 
-    <LinearLayout
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_root"
+        style="@style/Widget.PDFStudio.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_card"
         android:clickable="true"
-        android:elevation="1dp"
         android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
-        android:orientation="vertical"
-        android:padding="9dp"
-        android:tag="glass:card">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="172dp"
-            android:background="@drawable/bg_thumb"
-            android:tag="glass:tile">
-
-            <ImageView
-                android:id="@+id/doc_thumb"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/open"
-                android:padding="2dp"
-                android:scaleType="fitCenter" />
-
-            <ImageButton
-                android:id="@+id/doc_favorite"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_gravity="top|end"
-                android:layout_margin="8dp"
-                android:background="@drawable/bg_circle"
-                android:contentDescription="@string/favorite"
-                android:elevation="2dp"
-                android:padding="8dp"
-                android:src="@drawable/ic_star_border"
-                android:tag="glass:circle"
-                app:tint="?attr/pdfInkMuted" />
-        </FrameLayout>
+        app:cardCornerRadius="24dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:padding="9dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="172dp"
+                android:background="@drawable/bg_thumb">
+
+                <ImageView
+                    android:id="@+id/doc_thumb"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/open"
+                    android:padding="2dp"
+                    android:scaleType="fitCenter" />
+
+                <ImageButton
+                    android:id="@+id/doc_favorite"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="8dp"
+                    android:background="@drawable/bg_circle"
+                    android:contentDescription="@string/favorite"
+                    android:elevation="2dp"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_star_border"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+            </FrameLayout>
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/doc_title"
-                    android:layout_width="match_parent"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
-                    android:maxLines="2"
-                    android:textColor="?attr/pdfInk"
-                    android:textSize="14sp" />
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/doc_meta"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:textColor="?attr/pdfInkMuted"
-                    android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/doc_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="2"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/doc_meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/doc_more"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/all_tools"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_more_vert"
+                    app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
-
-            <ImageButton
-                android:id="@+id/doc_more"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/all_tools"
-                android:padding="5dp"
-                android:src="@drawable/ic_more_vert"
-                android:tag="glass:circle"
-                app:tint="?attr/pdfInkMuted" />
         </LinearLayout>
-    </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 </LinearLayout>

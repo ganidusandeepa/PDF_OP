@@ -117,9 +117,7 @@ public class DocumentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
         DocHolder(@NonNull View itemView) {
             super(itemView);
-            GlassUI.enhanceTree(itemView);
             card = itemView.findViewById(R.id.card_root);
-            card.setClipToOutline(true);
             thumb = itemView.findViewById(R.id.doc_thumb);
             title = itemView.findViewById(R.id.doc_title);
             meta = itemView.findViewById(R.id.doc_meta);

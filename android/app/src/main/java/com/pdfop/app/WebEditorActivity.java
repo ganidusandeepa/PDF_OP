@@ -68,8 +68,6 @@ public class WebEditorActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_web_editor);
         Themes.applyWindow(this);
-        GlassUI.install(this);
-        GlassUI.enhanceTree(findViewById(android.R.id.content));
 
         docId = getIntent().getStringExtra(EXTRA_DOC_ID);
         toolId = getIntent().getStringExtra(EXTRA_TOOL);

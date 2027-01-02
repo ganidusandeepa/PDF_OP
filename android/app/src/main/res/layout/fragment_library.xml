@@ -43,11 +43,9 @@
                 android:layout_marginStart="4dp"
                 android:background="@drawable/bg_icon_button"
                 android:contentDescription="@string/sort_name"
-                android:elevation="1dp"
                 android:padding="12dp"
                 android:src="@drawable/ic_sort"
-                android:tag="glass:icon"
-                app:tint="?attr/pdfInk" />
+                app:tint="?attr/colorOnSurface" />
 
             <ImageButton
                 android:id="@+id/btn_view"
@@ -56,11 +54,9 @@
                 android:layout_marginStart="6dp"
                 android:background="@drawable/bg_icon_button"
                 android:contentDescription="@string/list_view"
-                android:elevation="1dp"
                 android:padding="12dp"
                 android:src="@drawable/ic_list"
-                android:tag="glass:icon"
-                app:tint="?attr/pdfInk" />
+                app:tint="?attr/colorOnSurface" />
         </LinearLayout>
 
         <LinearLayout
@@ -70,19 +66,17 @@
             android:layout_marginTop="12dp"
             android:layout_marginEnd="20dp"
             android:background="@drawable/bg_search"
-            android:elevation="1dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="4dp"
-            android:tag="glass:search">
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp">
 
             <ImageView
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_search"
-                app:tint="?attr/pdfInkMuted" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <EditText
                 android:id="@+id/search_input"
@@ -97,8 +91,8 @@
                 android:paddingStart="10dp"
                 android:paddingEnd="4dp"
                 android:singleLine="true"
-                android:textColor="?attr/pdfInk"
-                android:textColorHint="?attr/pdfInkMuted"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
 
             <ImageButton
@@ -110,48 +104,47 @@
                 android:padding="13dp"
                 android:src="@drawable/ic_close"
                 android:visibility="gone"
-                app:tint="?attr/pdfInkMuted" />
+                app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
+            android:clipToPadding="false"
             android:overScrollMode="never"
+            android:paddingStart="20dp"
+            android:paddingEnd="12dp"
             android:scrollbars="none">
 
-            <LinearLayout
+            <com.google.android.material.chip.ChipGroup
                 android:id="@+id/filter_row"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="20dp"
-                android:paddingEnd="12dp">
+                app:chipSpacingHorizontal="8dp"
+                app:singleLine="true"
+                app:singleSelection="true">
 
-                <TextView
+                <com.google.android.material.chip.Chip
                     android:id="@+id/filter_all"
-                    style="@style/FilterPill"
-                    android:tag="glass:pill"
+                    style="@style/Widget.PDFStudio.FilterChip"
                     android:text="@string/filter_all" />
 
-                <TextView
+                <com.google.android.material.chip.Chip
                     android:id="@+id/filter_pdfs"
-                    style="@style/FilterPill"
-                    android:tag="glass:pill"
+                    style="@style/Widget.PDFStudio.FilterChip"
                     android:text="@string/filter_pdfs" />
 
-                <TextView
+                <com.google.android.material.chip.Chip
                     android:id="@+id/filter_notes"
-                    style="@style/FilterPill"
-                    android:tag="glass:pill"
+                    style="@style/Widget.PDFStudio.FilterChip"
                     android:text="@string/filter_notes" />
 
-                <TextView
+                <com.google.android.material.chip.Chip
                     android:id="@+id/filter_favorites"
-                    style="@style/FilterPill"
-                    android:tag="glass:pill"
+                    style="@style/Widget.PDFStudio.FilterChip"
                     android:text="@string/filter_favorites" />
-            </LinearLayout>
+            </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
 
         <FrameLayout
@@ -167,7 +160,7 @@
                 android:clipToPadding="false"
                 android:overScrollMode="never"
                 android:paddingStart="12dp"
-                android:paddingTop="4dp"
+                android:paddingTop="6dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="100dp" />
 
@@ -193,8 +186,7 @@
                     <FrameLayout
                         android:layout_width="64dp"
                         android:layout_height="64dp"
-                        android:background="@drawable/bg_icon_tile"
-                        android:tag="glass:tile">
+                        android:background="@drawable/bg_icon_tile">
 
                         <ImageView
                             android:layout_width="30dp"
@@ -202,7 +194,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_pdf"
-                            app:tint="?attr/pdfBrand" />
+                            app:tint="?attr/colorPrimary" />
                     </FrameLayout>
 
                     <TextView
@@ -212,7 +204,7 @@
                         android:layout_marginTop="12dp"
                         android:fontFamily="sans-serif"
                         android:text="@string/empty_title"
-                        android:textColor="?attr/pdfInk"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="20sp"
                         android:textStyle="bold" />
 
@@ -226,38 +218,17 @@
                         android:paddingStart="4dp"
                         android:paddingEnd="4dp"
                         android:text="@string/empty_subtitle"
-                        android:textColor="?attr/pdfInkMuted"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="14sp" />
 
-                    <LinearLayout
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/empty_action"
+                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="12dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:orientation="horizontal"
-                        android:paddingStart="18dp"
-                        android:paddingEnd="18dp"
-                        android:tag="glass:button">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_folder"
-                            app:tint="?attr/pdfBrand" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/import_pdf"
-                            android:textColor="?attr/pdfBrand"
-                            android:textSize="14sp" />
-                    </LinearLayout>
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/import_pdf"
+                        app:icon="@drawable/ic_folder" />
                 </LinearLayout>
             </ScrollView>
         </FrameLayout>
@@ -269,11 +240,9 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:elevation="8dp"
-        android:tag="glass:fab"
         android:text="@string/new_document"
         android:textColor="?attr/colorOnPrimary"
-        app:backgroundTint="?attr/pdfBrand"
+        app:backgroundTint="?attr/colorPrimary"
         app:icon="@drawable/ic_add"
         app:iconTint="?attr/colorOnPrimary"
         app:shapeAppearanceOverlay="@style/ShapeAppearance.PDFStudio.Pill" />

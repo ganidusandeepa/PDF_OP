@@ -4,6 +4,7 @@
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_weight="1"
+    android:background="?attr/selectableItemBackgroundBorderless"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_horizontal"
@@ -11,14 +12,12 @@
     android:paddingStart="4dp"
     android:paddingTop="8dp"
     android:paddingEnd="4dp"
-    android:paddingBottom="8dp"
-    android:tag="glass:tool">
+    android:paddingBottom="8dp">
 
     <FrameLayout
         android:layout_width="54dp"
         android:layout_height="54dp"
-        android:background="@drawable/bg_icon_tile"
-        android:tag="glass:tile">
+        android:background="@drawable/bg_icon_tile">
 
         <ImageView
             android:id="@+id/tool_icon"
@@ -26,7 +25,7 @@
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
-            app:tint="?attr/pdfBrand" />
+            app:tint="?attr/colorPrimary" />
     </FrameLayout>
 
     <TextView
@@ -39,6 +38,6 @@
         android:gravity="center_horizontal|top"
         android:maxLines="2"
         android:minLines="2"
-        android:textColor="?attr/pdfInk"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="11sp" />
 </LinearLayout>

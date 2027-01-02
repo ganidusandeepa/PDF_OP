@@ -1,6 +1,7 @@
 package com.pdfop.app;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -21,6 +22,8 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
@@ -53,11 +56,11 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
     private ImageButton clearSearch;
     private ImageButton sortButton;
     private ImageButton viewButton;
-    private LinearLayout filterRow;
-    private TextView filterAll;
-    private TextView filterPdfs;
-    private TextView filterNotes;
-    private TextView filterFavorites;
+    private ChipGroup filterRow;
+    private Chip filterAll;
+    private Chip filterPdfs;
+    private Chip filterNotes;
+    private Chip filterFavorites;
     private RecyclerView recycler;
     private View emptyView;
     private TextView emptyTitle;
@@ -106,7 +109,6 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        GlassUI.enhanceTree(view);
         titleView = view.findViewById(R.id.library_title);
         subtitleView = view.findViewById(R.id.library_subtitle);
         searchInput = view.findViewById(R.id.search_input);
@@ -126,7 +128,9 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
 
         adapter = new DocumentAdapter(requireContext(), this);
         adapter.setGrid(grid);
-        recycler.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        recycler.setLayoutManager(grid
+                ? new GridLayoutManager(requireContext(), 2)
+                : new LinearLayoutManager(requireContext()));
         recycler.setAdapter(adapter);
 
         titleView.setText(favoritesOnly ? R.string.favorites_title : R.string.home_title);
@@ -155,6 +159,7 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
         });
         clearSearch.setOnClickListener(v -> searchInput.setText(""));
 
+        filterRow.setSelectionRequired(true);
         filterAll.setOnClickListener(v -> setFilter("all"));
         filterPdfs.setOnClickListener(v -> setFilter("pdfs"));
         filterNotes.setOnClickListener(v -> setFilter("notes"));
@@ -166,6 +171,15 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
         View fab = view.findViewById(R.id.fab_new);
         fab.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).showNewSheet();
+        });
+        view.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            Rect visible = new Rect();
+            view.getWindowVisibleDisplayFrame(visible);
+            int screenHeight = view.getRootView().getHeight();
+            boolean imeVisible = screenHeight > 0
+                    && screenHeight - visible.bottom > screenHeight * 0.15f;
+            int target = imeVisible ? View.GONE : View.VISIBLE;
+            if (fab.getVisibility() != target) fab.setVisibility(target);
         });
         emptyAction.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).pickPdf();
@@ -196,19 +210,14 @@ public class LibraryFragment extends Fragment implements DocumentAdapter.Listene
     }
 
     private void updateFilterPills() {
-        stylePill(filterAll, "all".equals(filter));
-        stylePill(filterPdfs, "pdfs".equals(filter));
-        stylePill(filterNotes, "notes".equals(filter));
-        stylePill(filterFavorites, "favorites".equals(filter));
+        setChipChecked(filterAll, "all".equals(filter));
+        setChipChecked(filterPdfs, "pdfs".equals(filter));
+        setChipChecked(filterNotes, "notes".equals(filter));
+        setChipChecked(filterFavorites, "favorites".equals(filter));
     }
 
-    private void stylePill(TextView pill, boolean selected) {
-        if (pill == null) return;
-        if (GlassUI.drawableOf(pill) == null) {
-            GlassUI.enhance(pill, LiquidGlassDrawable.STYLE_PILL);
-        }
-        GlassUI.setSelectedGlass(pill, selected);
-        pill.setTextColor(Themes.color(requireContext(), selected ? R.attr.pdfBrandDark : R.attr.pdfInk));
+    private void setChipChecked(Chip chip, boolean checked) {
+        if (chip != null && chip.isChecked() != checked) chip.setChecked(checked);
     }
 
     private void toggleView() {

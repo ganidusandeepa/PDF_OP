@@ -9,14 +9,12 @@
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="10dp"
-    android:tag="glass:row">
+    android:padding="10dp">
 
     <FrameLayout
         android:layout_width="46dp"
         android:layout_height="60dp"
-        android:background="@drawable/bg_thumb"
-        android:tag="glass:tile">
+        android:background="@drawable/bg_thumb">
 
         <ImageView
             android:id="@+id/pick_thumb"
@@ -40,7 +38,7 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:textColor="?attr/pdfInk"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="15sp" />
 
         <TextView
@@ -48,7 +46,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:textColor="?attr/pdfInkMuted"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -57,5 +55,5 @@
         android:layout_height="20dp"
         android:contentDescription="@null"
         android:src="@drawable/ic_chevron_right"
-        app:tint="?attr/pdfInkMuted" />
+        app:tint="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

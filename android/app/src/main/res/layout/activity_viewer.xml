@@ -21,13 +21,12 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:background="@drawable/bg_glass_bar"
+                android:background="@drawable/bg_toolbar"
                 android:elevation="6dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="0dp"
-                android:paddingEnd="0dp"
-                android:tag="glass:bar">
+                android:paddingEnd="0dp">
 
                 <ImageButton
                     android:id="@+id/btn_back"
@@ -36,9 +35,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/cancel"
                     android:padding="10dp"
-                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_arrow_back"
-                    app:tint="?attr/pdfInk" />
+                    app:tint="?attr/colorOnSurface" />
 
                 <TextView
                     android:id="@+id/viewer_title"
@@ -48,7 +46,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:singleLine="true"
-                    android:textColor="?attr/pdfInk"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="17sp" />
 
                 <ImageButton
@@ -58,9 +56,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/search_in_document"
                     android:padding="10dp"
-                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_search"
-                    app:tint="?attr/pdfInk" />
+                    app:tint="?attr/colorOnSurface" />
 
                 <ImageButton
                     android:id="@+id/btn_pages"
@@ -69,9 +66,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/pages"
                     android:padding="10dp"
-                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_pages"
-                    app:tint="?attr/pdfInk" />
+                    app:tint="?attr/colorOnSurface" />
 
                 <ImageButton
                     android:id="@+id/btn_save"
@@ -80,9 +76,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/save"
                     android:padding="10dp"
-                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_save"
-                    app:tint="?attr/pdfInk" />
+                    app:tint="?attr/colorOnSurface" />
 
                 <ImageButton
                     android:id="@+id/btn_editor"
@@ -91,9 +86,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/open_full_editor"
                     android:padding="10dp"
-                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_open_new"
-                    app:tint="?attr/pdfInk" />
+                    app:tint="?attr/colorOnSurface" />
 
                 <ImageButton
                     android:id="@+id/btn_more"
@@ -102,9 +96,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/all_tools"
                     android:padding="10dp"
-                    android:tag="glass:tool;radius=24"
                     android:src="@drawable/ic_more_vert"
-                    app:tint="?attr/pdfInk" />
+                    app:tint="?attr/colorOnSurface" />
             </LinearLayout>
         </FrameLayout>
 
@@ -124,15 +117,14 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_pill"
+                android:background="@drawable/bg_page_indicator"
                 android:elevation="4dp"
-                android:tag="glass:pill"
                 android:fontFamily="sans-serif-medium"
                 android:paddingStart="14dp"
                 android:paddingTop="7dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="7dp"
-                android:textColor="?attr/pdfInk"
+                android:textColor="?attr/colorOnSurfaceInverse"
                 android:textSize="12sp"
                 android:visibility="gone" />
         </FrameLayout>
@@ -152,7 +144,6 @@
             android:paddingTop="6dp"
             android:paddingEnd="8dp"
             android:paddingBottom="6dp"
-            android:tag="glass:bar"
             android:visibility="gone">
 
             <HorizontalScrollView
@@ -180,7 +171,6 @@
             android:layout_marginBottom="12dp"
             android:background="@drawable/bg_glass_bar"
             android:elevation="6dp"
-            android:tag="glass:bar"
             android:overScrollMode="never"
             android:scrollbars="none">
 
@@ -212,7 +202,6 @@
             android:layout_gravity="center"
             android:background="@drawable/bg_progress_card"
             android:elevation="16dp"
-            android:tag="glass:progress"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="26dp">
@@ -220,7 +209,7 @@
             <ProgressBar
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                android:indeterminateTint="?attr/pdfBrand" />
+                android:indeterminateTint="?attr/colorPrimary" />
 
             <TextView
                 android:id="@+id/viewer_progress_text"
@@ -229,7 +218,7 @@
                 android:layout_marginTop="12dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/loading"
-                android:textColor="?attr/pdfInk"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp" />
         </LinearLayout>
     </FrameLayout>

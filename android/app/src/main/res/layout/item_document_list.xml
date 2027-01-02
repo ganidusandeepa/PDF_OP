@@ -6,83 +6,83 @@
     android:orientation="vertical"
     android:padding="6dp">
 
-    <LinearLayout
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_root"
+        style="@style/Widget.PDFStudio.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_card"
         android:clickable="true"
-        android:elevation="1dp"
         android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp"
-        android:tag="glass:card">
-
-        <FrameLayout
-            android:layout_width="54dp"
-            android:layout_height="72dp"
-            android:background="@drawable/bg_thumb"
-            android:tag="glass:tile">
-
-            <ImageView
-                android:id="@+id/doc_thumb"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/open"
-                android:padding="2dp"
-                android:scaleType="fitCenter" />
-        </FrameLayout>
+        app:cardCornerRadius="24dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="12dp">
 
-            <TextView
-                android:id="@+id/doc_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:textColor="?attr/pdfInk"
-                android:textSize="15sp" />
+            <FrameLayout
+                android:layout_width="54dp"
+                android:layout_height="72dp"
+                android:background="@drawable/bg_thumb">
 
-            <TextView
-                android:id="@+id/doc_meta"
-                android:layout_width="match_parent"
+                <ImageView
+                    android:id="@+id/doc_thumb"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/open"
+                    android:padding="2dp"
+                    android:scaleType="fitCenter" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="?attr/pdfInkMuted"
-                android:textSize="12sp" />
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/doc_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/doc_meta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/doc_favorite"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/favorite"
+                android:padding="8dp"
+                android:src="@drawable/ic_star_border"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <ImageButton
+                android:id="@+id/doc_more"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/all_tools"
+                android:padding="8dp"
+                android:src="@drawable/ic_more_vert"
+                app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/doc_favorite"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/favorite"
-            android:padding="8dp"
-            android:src="@drawable/ic_star_border"
-            android:tag="glass:circle"
-            app:tint="?attr/pdfInkMuted" />
-
-        <ImageButton
-            android:id="@+id/doc_more"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/all_tools"
-            android:padding="8dp"
-            android:src="@drawable/ic_more_vert"
-            android:tag="glass:circle"
-            app:tint="?attr/pdfInkMuted" />
-    </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 </LinearLayout>

@@ -8,8 +8,7 @@
     android:paddingStart="18dp"
     android:paddingTop="10dp"
     android:paddingEnd="18dp"
-    android:paddingBottom="24dp"
-    android:tag="glass:sheet;interactive=false">
+    android:paddingBottom="24dp">
 
     <View
         android:layout_width="40dp"
@@ -23,8 +22,9 @@
         android:layout_marginStart="4dp"
         android:layout_marginTop="18dp"
         android:fontFamily="sans-serif"
+        android:letterSpacing="-0.01"
         android:text="@string/search_in_document"
-        android:textColor="?attr/pdfInk"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="22sp"
         android:textStyle="bold" />
 
@@ -36,15 +36,14 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="14dp"
-        android:paddingEnd="4dp"
-        android:tag="glass:search">
+        android:paddingEnd="4dp">
 
         <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_search"
-            app:tint="?attr/pdfInkMuted" />
+            app:tint="?attr/colorOnSurfaceVariant" />
 
         <EditText
             android:id="@+id/search_doc_input"
@@ -59,24 +58,21 @@
             android:paddingStart="10dp"
             android:paddingEnd="4dp"
             android:singleLine="true"
-            android:textColor="?attr/pdfInk"
-            android:textColorHint="?attr/pdfInkMuted"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_do_search"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:tag="glass:button"
+            android:layout_height="wrap_content"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
             android:text="@string/search_action"
-            android:textColor="?attr/pdfBrand"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            android:insetBottom="0dp"
+            android:insetTop="0dp" />
     </LinearLayout>
 
     <TextView
@@ -84,7 +80,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:textColor="?attr/pdfInkMuted"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp" />
 
     <ScrollView

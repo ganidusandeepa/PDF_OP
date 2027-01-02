@@ -202,7 +202,7 @@ public final class GlassUI {
         if (drawable != null) drawable.setSelectedGlass(selected);
     }
 
-    /** Style a BottomSheetDialog's window and content as a blurred glass sheet. */
+    /** Style a BottomSheetDialog's window as a plain Material 3 modal sheet. */
     public static void styleSheet(BottomSheetDialog sheet, Activity activity, View content) {
         if (sheet == null) return;
         try {
@@ -219,17 +219,6 @@ public final class GlassUI {
             if (window != null) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
                 window.setDimAmount(0.36f);
-            }
-            if (content != null) {
-                LiquidGlassDrawable drawable = drawableOf(content);
-                if (drawable == null) {
-                    drawable = enhance(content, LiquidGlassDrawable.STYLE_SHEET);
-                }
-                if (drawable != null) {
-                    drawable.setBackdrop(GlassBackdrop.capture(activity));
-                    drawable.setBlurEnabled(true);
-                    content.setClipToOutline(true);
-                }
             }
         } catch (Throwable ignored) {
         }
@@ -260,15 +249,14 @@ public final class GlassUI {
         }
     }
 
-    /** Show an AlertDialog with the liquid-glass surface. */
+    /** Show a plain Material 3 AlertDialog. Update dialogs keep their own glass panel. */
     public static AlertDialog showAlert(AlertDialog dialog, Activity activity) {
         if (dialog == null) return null;
         dialog.show();
-        styleAlertDialog(dialog, activity);
         return dialog;
     }
 
-    /** Build and show an AlertDialog with the liquid-glass surface. */
+    /** Build and show a plain Material 3 AlertDialog. */
     public static AlertDialog showAlert(AlertDialog.Builder builder, Activity activity) {
         if (builder == null) return null;
         AlertDialog dialog = builder.create();

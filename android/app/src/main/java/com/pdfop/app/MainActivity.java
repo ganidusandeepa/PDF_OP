@@ -76,8 +76,6 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         Themes.applyWindow(this);
-        GlassUI.install(this);
-        GlassUI.enhanceTree(findViewById(android.R.id.content));
         bottomNav = findViewById(R.id.bottom_nav);
         bottomNav.setClipToOutline(true);
         progressOverlay = findViewById(R.id.progress_overlay);
@@ -273,7 +271,6 @@ public class MainActivity extends AppCompatActivity {
                     sheet.dismiss();
                     pickPdfForTool("editor", getString(R.string.full_editor));
                 });
-        GlassUI.enhanceTree(view);
         sheet.show();
         GlassUI.styleSheet(sheet, this, view);
     }
@@ -281,7 +278,6 @@ public class MainActivity extends AppCompatActivity {
     private void addSheetOption(LayoutInflater inflater, LinearLayout parent, int iconRes,
                                 int titleRes, int subtitleRes, Runnable onClick) {
         View row = inflater.inflate(R.layout.item_sheet_option, parent, false);
-        GlassUI.enhanceTree(row);
         ImageView icon = row.findViewById(R.id.option_icon);
         icon.setImageResource(iconRes);
         TextView title = row.findViewById(R.id.option_title);
@@ -523,7 +519,6 @@ public class MainActivity extends AppCompatActivity {
                     sheet.dismiss();
                     pickDocumentForCloudExport();
                 });
-        GlassUI.enhanceTree(view);
         sheet.show();
         GlassUI.styleSheet(sheet, this, view);
     }

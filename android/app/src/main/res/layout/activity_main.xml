@@ -20,21 +20,21 @@
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="14dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="8dp">
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="12dp">
 
             <com.google.android.material.bottomnavigation.BottomNavigationView
                 android:id="@+id/bottom_nav"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_nav_surface"
+                android:clipToOutline="true"
+                android:elevation="6dp"
                 android:minHeight="72dp"
-                android:background="@drawable/bg_glass_bar"
-                android:elevation="12dp"
-                android:paddingTop="4dp"
-                android:tag="glass:nav"
-                android:paddingBottom="4dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 app:itemIconSize="23dp"
                 app:itemIconTint="@color/nav_item_color"
                 app:itemTextColor="@color/nav_item_color"
@@ -58,7 +58,6 @@
             android:layout_gravity="center"
             android:background="@drawable/bg_progress_card"
             android:elevation="16dp"
-            android:tag="glass:progress"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="26dp">
@@ -66,7 +65,7 @@
             <ProgressBar
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                android:indeterminateTint="?attr/pdfBrand" />
+                android:indeterminateTint="?attr/colorPrimary" />
 
             <TextView
                 android:id="@+id/progress_text"
@@ -75,7 +74,7 @@
                 android:layout_marginTop="12dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/loading"
-                android:textColor="?attr/pdfInk"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp" />
         </LinearLayout>
     </FrameLayout>

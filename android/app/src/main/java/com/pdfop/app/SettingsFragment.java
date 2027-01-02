@@ -8,6 +8,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.transition.AutoTransition;
 import android.transition.TransitionManager;
 import android.view.Gravity;
@@ -20,6 +21,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 
@@ -48,7 +50,6 @@ public class SettingsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        GlassUI.enhanceTree(view);
         PdfStudioApplication app = PdfStudioApplication.get(requireContext());
         themeGroup = view.findViewById(R.id.theme_group);
         customizePanel = view.findViewById(R.id.customize_panel);
@@ -70,19 +71,16 @@ public class SettingsFragment extends Fragment {
         updateCustomizeHeader();
 
         View defaultAppRow = view.findViewById(R.id.row_default_app);
-        defaultAppRow.setClipToOutline(true);
         defaultAppRow.setOnClickListener(v -> {
             if (getActivity() != null) ToolLauncher.openDefaultAppSettings(getActivity());
         });
 
         View updatesRow = view.findViewById(R.id.row_check_updates);
-        updatesRow.setClipToOutline(true);
         updatesRow.setOnClickListener(v -> {
             if (getActivity() != null) UpdateManager.checkAndPrompt(getActivity());
         });
 
         View clearButton = view.findViewById(R.id.btn_clear_library);
-        clearButton.setClipToOutline(true);
         clearButton.setOnClickListener(v -> {
             Activity activity = getActivity();
             if (activity == null) return;
@@ -161,7 +159,7 @@ public class SettingsFragment extends Fragment {
             gd.setShape(GradientDrawable.OVAL);
             gd.setColor(option.swatch);
             gd.setStroke(Math.max(1, FormatUtils.dp(requireContext(), 1)),
-                    Themes.color(requireContext(), R.attr.pdfDivider));
+                    Themes.color(requireContext(), R.attr.pdfInkMuted));
             customizeSwatch.setBackground(gd);
         }
     }
@@ -185,15 +183,20 @@ public class SettingsFragment extends Fragment {
             row.setPadding(padH, padV, padH, padV);
             row.setClickable(true);
             row.setFocusable(true);
-            GlassUI.enhance(row, LiquidGlassDrawable.STYLE_TOOL);
-            GlassUI.setSelectedGlass(row, selected);
+            row.setBackgroundResource(R.drawable.bg_theme_row);
+            row.setSelected(selected);
+            TypedValue ripple = new TypedValue();
+            if (requireContext().getTheme().resolveAttribute(
+                    android.R.attr.selectableItemBackground, ripple, true)) {
+                row.setForeground(ContextCompat.getDrawable(requireContext(), ripple.resourceId));
+            }
 
             View swatch = new View(requireContext());
             GradientDrawable gd = new GradientDrawable();
             gd.setShape(GradientDrawable.OVAL);
             gd.setColor(option.swatch);
             gd.setStroke(Math.max(1, FormatUtils.dp(requireContext(), 1)),
-                    Themes.color(requireContext(), R.attr.pdfDivider));
+                    Themes.color(requireContext(), R.attr.pdfInkMuted));
             swatch.setBackground(gd);
             LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(size, size);
             swLp.setMarginEnd(FormatUtils.dp(requireContext(), 12));

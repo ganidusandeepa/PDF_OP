@@ -10,9 +10,8 @@
         android:id="@+id/page_card"
         android:layout_width="match_parent"
         android:layout_height="150dp"
-        android:background="@drawable/bg_page_normal"
-        android:padding="6dp"
-        android:tag="glass:page">
+        android:background="@drawable/bg_page_selector"
+        android:padding="6dp">
 
         <ImageView
             android:id="@+id/page_thumb"
@@ -28,6 +27,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="?attr/pdfInkMuted"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 </LinearLayout>

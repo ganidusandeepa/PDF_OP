@@ -14,10 +14,12 @@
         <item name="colorSurfaceVariant">@color/surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/ink_muted</item>
         <item name="colorOutline">@color/divider</item>
+        <item name="colorSurfaceContainerLowest">@color/surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/surface_container_low</item>
         <item name="colorSurfaceContainer">@color/surface_container</item>
-        <item name="colorSurfaceContainerLow">@color/surface_container</item>
-        <item name="colorSurfaceContainerHigh">@color/surface_container</item>
-        <item name="colorSurfaceContainerHighest">@color/surface_variant</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_container_highest</item>
+        <item name="colorOutlineVariant">@color/card_stroke</item>
         <item name="android:colorBackground">@color/surface</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/surface</item>
@@ -56,33 +58,45 @@
         <item name="cornerSize">50%</item>
     </style>
 
-    <style name="FilterPill">
+    <style name="ShapeAppearance.PDFStudio.Icon" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Widget.PDFStudio.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="cardElevation">1dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="rippleColor">?attr/colorControlHighlight</item>
+    </style>
+
+    <style name="Widget.PDFStudio.Card.Outlined" parent="Widget.PDFStudio.Card">
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <style name="Widget.PDFStudio.FilterChip" parent="Widget.Material3.Chip.Filter">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginEnd">8dp</item>
-        <item name="android:background">@drawable/bg_pill</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
-        <item name="android:foreground">?attr/selectableItemBackgroundBorderless</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingTop">9dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingBottom">9dp</item>
-        <item name="android:textColor">?attr/pdfInk</item>
         <item name="android:textSize">13sp</item>
+        <item name="chipMinHeight">38dp</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipStrokeColor">?attr/colorOutline</item>
     </style>
 
     <style name="SettingsSection">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginTop">26dp</item>
         <item name="android:layout_marginBottom">10dp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:letterSpacing">0.09</item>
+        <item name="android:letterSpacing">0.08</item>
         <item name="android:textAllCaps">true</item>
-        <item name="android:textColor">?attr/pdfInkMuted</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
@@ -90,17 +104,17 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:letterSpacing">-0.02</item>
-        <item name="android:textColor">?attr/pdfInk</item>
-        <item name="android:textSize">30sp</item>
+        <item name="android:letterSpacing">-0.025</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">32sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="PageSubtitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">4dp</item>
-        <item name="android:textColor">?attr/pdfInkMuted</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:textSize">14sp</item>
     </style>
 
@@ -117,11 +131,13 @@
         <item name="colorOnSurface">#2B2118</item>
         <item name="colorSurfaceVariant">#F4EAD6</item>
         <item name="colorOnSurfaceVariant">#7A6A55</item>
+        <item name="colorOutlineVariant">#D8C6A6</item>
         <item name="colorOutline">#E0D2B8</item>
         <item name="colorSurfaceContainer">#FBF4E6</item>
-        <item name="colorSurfaceContainerLow">#FBF4E6</item>
-        <item name="colorSurfaceContainerHigh">#FBF4E6</item>
-        <item name="colorSurfaceContainerHighest">#F4EAD6</item>
+        <item name="colorSurfaceContainerLowest">#FDFAF4</item>
+        <item name="colorSurfaceContainerLow">#FCF7EC</item>
+        <item name="colorSurfaceContainerHigh">#F8F0E1</item>
+        <item name="colorSurfaceContainerHighest">#F6EDDC</item>
         <item name="android:colorBackground">#EFE4CF</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#EFE4CF</item>
@@ -160,11 +176,13 @@
         <item name="colorOnSurface">#3D1F2B</item>
         <item name="colorSurfaceVariant">#FFF5F8</item>
         <item name="colorOnSurfaceVariant">#9A6B7C</item>
+        <item name="colorOutlineVariant">#F3C6D6</item>
         <item name="colorOutline">#F6D5E0</item>
         <item name="colorSurfaceContainer">#FFFFFF</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
         <item name="colorSurfaceContainerLow">#FFFFFF</item>
-        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
-        <item name="colorSurfaceContainerHighest">#FFF5F8</item>
+        <item name="colorSurfaceContainerHigh">#FFFCFD</item>
+        <item name="colorSurfaceContainerHighest">#FFF9FA</item>
         <item name="android:colorBackground">#FFF1F5</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#FFF1F5</item>
@@ -203,11 +221,13 @@
         <item name="colorOnSurface">#0B2B1F</item>
         <item name="colorSurfaceVariant">#E6F7EF</item>
         <item name="colorOnSurfaceVariant">#4F7A68</item>
+        <item name="colorOutlineVariant">#C2E6D5</item>
         <item name="colorOutline">#CBEBDD</item>
         <item name="colorSurfaceContainer">#FFFFFF</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
         <item name="colorSurfaceContainerLow">#FFFFFF</item>
-        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
-        <item name="colorSurfaceContainerHighest">#E6F7EF</item>
+        <item name="colorSurfaceContainerHigh">#FBFEFD</item>
+        <item name="colorSurfaceContainerHighest">#F7FDFA</item>
         <item name="android:colorBackground">#EEFAF4</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#EEFAF4</item>
@@ -246,11 +266,13 @@
         <item name="colorOnSurface">#241B3A</item>
         <item name="colorSurfaceVariant">#EFE9FF</item>
         <item name="colorOnSurfaceVariant">#6B5B8E</item>
+        <item name="colorOutlineVariant">#D7CBF0</item>
         <item name="colorOutline">#E1D8F7</item>
         <item name="colorSurfaceContainer">#FFFFFF</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
         <item name="colorSurfaceContainerLow">#FFFFFF</item>
-        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
-        <item name="colorSurfaceContainerHighest">#EFE9FF</item>
+        <item name="colorSurfaceContainerHigh">#FDFCFF</item>
+        <item name="colorSurfaceContainerHighest">#FAF9FF</item>
         <item name="android:colorBackground">#F5F1FF</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#F5F1FF</item>
@@ -289,11 +311,13 @@
         <item name="colorOnSurface">#0C2A3A</item>
         <item name="colorSurfaceVariant">#E4F2FA</item>
         <item name="colorOnSurfaceVariant">#52758A</item>
+        <item name="colorOutlineVariant">#C0DDEC</item>
         <item name="colorOutline">#CDE6F4</item>
         <item name="colorSurfaceContainer">#FFFFFF</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
         <item name="colorSurfaceContainerLow">#FFFFFF</item>
-        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
-        <item name="colorSurfaceContainerHighest">#E4F2FA</item>
+        <item name="colorSurfaceContainerHigh">#FBFDFE</item>
+        <item name="colorSurfaceContainerHighest">#F7FBFE</item>
         <item name="android:colorBackground">#EEF7FC</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#EEF7FC</item>
@@ -332,11 +356,13 @@
         <item name="colorOnSurface">#3A1D0E</item>
         <item name="colorSurfaceVariant">#FFE9D9</item>
         <item name="colorOnSurfaceVariant">#8B5A3C</item>
+        <item name="colorOutlineVariant">#F3C7A6</item>
         <item name="colorOutline">#FAD8BF</item>
         <item name="colorSurfaceContainer">#FFFFFF</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
         <item name="colorSurfaceContainerLow">#FFFFFF</item>
-        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
-        <item name="colorSurfaceContainerHighest">#FFE9D9</item>
+        <item name="colorSurfaceContainerHigh">#FFFCFA</item>
+        <item name="colorSurfaceContainerHighest">#FFFAF6</item>
         <item name="android:colorBackground">#FFF3EA</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#FFF3EA</item>
@@ -375,11 +401,13 @@
         <item name="colorOnSurface">#E8EDF5</item>
         <item name="colorSurfaceVariant">#111722</item>
         <item name="colorOnSurfaceVariant">#7C8AA0</item>
+        <item name="colorOutlineVariant">#1C2433</item>
         <item name="colorOutline">#1C2433</item>
         <item name="colorSurfaceContainer">#0B0F17</item>
-        <item name="colorSurfaceContainerLow">#0B0F17</item>
-        <item name="colorSurfaceContainerHigh">#0B0F17</item>
-        <item name="colorSurfaceContainerHighest">#111722</item>
+        <item name="colorSurfaceContainerLowest">#020308</item>
+        <item name="colorSurfaceContainerLow">#070A11</item>
+        <item name="colorSurfaceContainerHigh">#0F141E</item>
+        <item name="colorSurfaceContainerHighest">#141A26</item>
         <item name="android:colorBackground">#05070C</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#05070C</item>
@@ -418,11 +446,13 @@
         <item name="colorOnSurface">#E3F1F8</item>
         <item name="colorSurfaceVariant">#143042</item>
         <item name="colorOnSurfaceVariant">#7FA3B8</item>
+        <item name="colorOutlineVariant">#1D3D52</item>
         <item name="colorOutline">#1D3D52</item>
         <item name="colorSurfaceContainer">#0F2230</item>
-        <item name="colorSurfaceContainerLow">#0F2230</item>
-        <item name="colorSurfaceContainerHigh">#0F2230</item>
-        <item name="colorSurfaceContainerHighest">#143042</item>
+        <item name="colorSurfaceContainerLowest">#050D13</item>
+        <item name="colorSurfaceContainerLow">#0C1B27</item>
+        <item name="colorSurfaceContainerHigh">#122838</item>
+        <item name="colorSurfaceContainerHighest">#163044</item>
         <item name="android:colorBackground">#0A1620</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#0A1620</item>
@@ -461,11 +491,13 @@
         <item name="colorOnSurface">#ECEFF4</item>
         <item name="colorSurfaceVariant">#353C4A</item>
         <item name="colorOnSurfaceVariant">#8F9BB0</item>
+        <item name="colorOutlineVariant">#3B4252</item>
         <item name="colorOutline">#3B4252</item>
         <item name="colorSurfaceContainer">#2E3440</item>
-        <item name="colorSurfaceContainerLow">#2E3440</item>
-        <item name="colorSurfaceContainerHigh">#2E3440</item>
-        <item name="colorSurfaceContainerHighest">#353C4A</item>
+        <item name="colorSurfaceContainerLowest">#1B1F27</item>
+        <item name="colorSurfaceContainerLow">#282E39</item>
+        <item name="colorSurfaceContainerHigh">#343B48</item>
+        <item name="colorSurfaceContainerHighest">#3A4252</item>
         <item name="android:colorBackground">#242933</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#242933</item>
@@ -504,11 +536,13 @@
         <item name="colorOnSurface">#E6F5EC</item>
         <item name="colorSurfaceVariant">#112B1F</item>
         <item name="colorOnSurfaceVariant">#7FA992</item>
+        <item name="colorOutlineVariant">#1A3B2A</item>
         <item name="colorOutline">#1A3B2A</item>
         <item name="colorSurfaceContainer">#0C1F16</item>
-        <item name="colorSurfaceContainerLow">#0C1F16</item>
-        <item name="colorSurfaceContainerHigh">#0C1F16</item>
-        <item name="colorSurfaceContainerHighest">#112B1F</item>
+        <item name="colorSurfaceContainerLowest">#030A06</item>
+        <item name="colorSurfaceContainerLow">#091911</item>
+        <item name="colorSurfaceContainerHigh">#0F251B</item>
+        <item name="colorSurfaceContainerHighest">#133023</item>
         <item name="android:colorBackground">#07130D</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#07130D</item>
@@ -547,11 +581,13 @@
         <item name="colorOnSurface">#FBEADF</item>
         <item name="colorSurfaceVariant">#2F1A10</item>
         <item name="colorOnSurfaceVariant">#B08A74</item>
+        <item name="colorOutlineVariant">#422416</item>
         <item name="colorOutline">#422416</item>
         <item name="colorSurfaceContainer">#24130B</item>
-        <item name="colorSurfaceContainerLow">#24130B</item>
-        <item name="colorSurfaceContainerHigh">#24130B</item>
-        <item name="colorSurfaceContainerHighest">#2F1A10</item>
+        <item name="colorSurfaceContainerLowest">#0F0805</item>
+        <item name="colorSurfaceContainerLow">#1E1009</item>
+        <item name="colorSurfaceContainerHigh">#2A170E</item>
+        <item name="colorSurfaceContainerHighest">#311B11</item>
         <item name="android:colorBackground">#180D08</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#180D08</item>
@@ -590,11 +626,13 @@
         <item name="colorOnSurface">#ECEBFF</item>
         <item name="colorSurfaceVariant">#18183A</item>
         <item name="colorOnSurfaceVariant">#8F8BB8</item>
+        <item name="colorOutlineVariant">#262650</item>
         <item name="colorOutline">#262650</item>
         <item name="colorSurfaceContainer">#11112B</item>
-        <item name="colorSurfaceContainerLow">#11112B</item>
-        <item name="colorSurfaceContainerHigh">#11112B</item>
-        <item name="colorSurfaceContainerHighest">#18183A</item>
+        <item name="colorSurfaceContainerLowest">#050513</item>
+        <item name="colorSurfaceContainerLow">#0D0D24</item>
+        <item name="colorSurfaceContainerHigh">#151538</item>
+        <item name="colorSurfaceContainerHighest">#1B1B46</item>
         <item name="android:colorBackground">#0A0A1F</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#0A0A1F</item>
@@ -633,11 +671,13 @@
         <item name="colorOnSurface">#F6ECFF</item>
         <item name="colorSurfaceVariant">#261744</item>
         <item name="colorOnSurfaceVariant">#A58CC4</item>
+        <item name="colorOutlineVariant">#3A2560</item>
         <item name="colorOutline">#3A2560</item>
         <item name="colorSurfaceContainer">#1D1133</item>
-        <item name="colorSurfaceContainerLow">#1D1133</item>
-        <item name="colorSurfaceContainerHigh">#1D1133</item>
-        <item name="colorSurfaceContainerHighest">#261744</item>
+        <item name="colorSurfaceContainerLowest">#0B0616</item>
+        <item name="colorSurfaceContainerLow">#180E2C</item>
+        <item name="colorSurfaceContainerHigh">#23143E</item>
+        <item name="colorSurfaceContainerHighest">#2B1950</item>
         <item name="android:colorBackground">#140B24</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#140B24</item>
@@ -676,11 +716,13 @@
         <item name="colorOnSurface">#E6F7FF</item>
         <item name="colorSurfaceVariant">#101B30</item>
         <item name="colorOnSurfaceVariant">#7A93B0</item>
+        <item name="colorOutlineVariant">#1B2C47</item>
         <item name="colorOutline">#1B2C47</item>
         <item name="colorSurfaceContainer">#0B1322</item>
-        <item name="colorSurfaceContainerLow">#0B1322</item>
-        <item name="colorSurfaceContainerHigh">#0B1322</item>
-        <item name="colorSurfaceContainerHighest">#101B30</item>
+        <item name="colorSurfaceContainerLowest">#03060B</item>
+        <item name="colorSurfaceContainerLow">#08101C</item>
+        <item name="colorSurfaceContainerHigh">#0E1829</item>
+        <item name="colorSurfaceContainerHighest">#122036</item>
         <item name="android:colorBackground">#060B14</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#060B14</item>
@@ -719,11 +761,13 @@
         <item name="colorOnSurface">#F5EDE6</item>
         <item name="colorSurfaceVariant">#281D17</item>
         <item name="colorOnSurfaceVariant">#B39C8B</item>
+        <item name="colorOutlineVariant">#3A2A20</item>
         <item name="colorOutline">#3A2A20</item>
         <item name="colorSurfaceContainer">#1E1612</item>
-        <item name="colorSurfaceContainerLow">#1E1612</item>
-        <item name="colorSurfaceContainerHigh">#1E1612</item>
-        <item name="colorSurfaceContainerHighest">#281D17</item>
+        <item name="colorSurfaceContainerLowest">#0B0806</item>
+        <item name="colorSurfaceContainerLow">#18120F</item>
+        <item name="colorSurfaceContainerHigh">#241A15</item>
+        <item name="colorSurfaceContainerHighest">#2B1F19</item>
         <item name="android:colorBackground">#140F0C</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#140F0C</item>

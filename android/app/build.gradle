@@ -11,7 +11,7 @@ def releaseKeystore = System.getenv("PDFSTUDIO_KEYSTORE")
 def buildPythonCommand = System.getenv("PDFSTUDIO_BUILD_PYTHON") ?: "python3"
 def pdfBuildNumber = { ->
     def env = System.getenv("PDFSTUDIO_BUILD_NUMBER")
-    if (env != null && env.trim().isNotEmpty()) {
+    if (env != null && !env.trim().isEmpty()) {
         return Integer.parseInt(env.trim())
     }
     try {

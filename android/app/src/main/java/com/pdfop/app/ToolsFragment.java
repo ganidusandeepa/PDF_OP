@@ -13,6 +13,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.card.MaterialCardView;
+
 import java.util.List;
 
 /** Grid of every PDF OP tool, grouped into sections. */
@@ -46,14 +48,20 @@ public class ToolsFragment extends Fragment {
                     FormatUtils.dp(requireContext(), 2), headerBottom);
             container.addView(header);
 
+            MaterialCardView cardView = new MaterialCardView(requireContext());
+            cardView.setRadius(FormatUtils.dp(requireContext(), 24));
+            cardView.setCardElevation(FormatUtils.dp(requireContext(), 1));
+            cardView.setCardBackgroundColor(Themes.color(requireContext(),
+                    com.google.android.material.R.attr.colorSurfaceContainerLow));
             LinearLayout card = new LinearLayout(requireContext());
             card.setOrientation(LinearLayout.VERTICAL);
-            GlassUI.enhance(card, LiquidGlassDrawable.STYLE_CARD);
             card.setPadding(cardPad, cardPad, cardPad, cardPad);
+            cardView.addView(card, new android.widget.FrameLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             cardLp.bottomMargin = sectionGap;
-            container.addView(card, cardLp);
+            container.addView(cardView, cardLp);
 
             LinearLayout row = null;
             List<ToolLauncher.Tool> tools = section.tools;
@@ -69,7 +77,6 @@ public class ToolsFragment extends Fragment {
                 }
                 ToolLauncher.Tool tool = tools.get(i);
                 View item = inflater.inflate(R.layout.item_tool, row, false);
-                GlassUI.enhanceTree(item);
                 ImageView icon = item.findViewById(R.id.tool_icon);
                 icon.setImageResource(tool.iconRes);
                 icon.setImageTintList(android.content.res.ColorStateList.valueOf(

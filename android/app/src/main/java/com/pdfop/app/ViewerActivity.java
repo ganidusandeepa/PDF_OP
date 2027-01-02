@@ -197,8 +197,6 @@ public class ViewerActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_viewer);
         Themes.applyWindow(this);
-        GlassUI.install(this);
-        GlassUI.enhanceTree(findViewById(android.R.id.content));
 
         app = PdfStudioApplication.get(this);
         repo = app.getRepository();
@@ -473,7 +471,8 @@ public class ViewerActivity extends AppCompatActivity {
      * when more tools sit off-screen, so the next item never reads as clipped.
      */
     private Runnable setupToolFade(HorizontalScrollView scroll) {
-        int surface = Themes.color(this, R.attr.pdfSurface);
+        int surface = Themes.color(this,
+                com.google.android.material.R.attr.colorSurfaceContainerHigh);
         int rgb = surface & 0x00FFFFFF;
         GradientDrawable fade = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
@@ -482,7 +481,7 @@ public class ViewerActivity extends AppCompatActivity {
                         (250 << 24) | rgb, (255 << 24) | rgb});
         fade.setShape(GradientDrawable.RECTANGLE);
         fade.setGradientType(GradientDrawable.LINEAR_GRADIENT);
-        float corner = 28f * getResources().getDisplayMetrics().density;
+        float corner = 24f * getResources().getDisplayMetrics().density;
         fade.setCornerRadii(new float[]{0f, 0f, corner, corner,
                 corner, corner, 0f, 0f});
         fade.setColors(new int[]{Color.TRANSPARENT, Color.TRANSPARENT,
@@ -521,7 +520,6 @@ public class ViewerActivity extends AppCompatActivity {
 
     private void addToolButton(LayoutInflater inflater, String id, int labelRes, int iconRes) {
         View item = inflater.inflate(R.layout.item_viewer_tool, toolBar, false);
-        GlassUI.enhanceTree(item);
         ImageView icon = item.findViewById(R.id.tool_icon);
         TextView label = item.findViewById(R.id.tool_label);
         icon.setImageResource(iconRes);
@@ -534,7 +532,6 @@ public class ViewerActivity extends AppCompatActivity {
     private View addActionButton(LayoutInflater inflater, int labelRes, int iconRes,
                                  View.OnClickListener click) {
         View item = inflater.inflate(R.layout.item_viewer_tool, toolBar, false);
-        GlassUI.enhanceTree(item);
         ImageView icon = item.findViewById(R.id.tool_icon);
         TextView label = item.findViewById(R.id.tool_label);
         icon.setImageResource(iconRes);
@@ -564,8 +561,7 @@ public class ViewerActivity extends AppCompatActivity {
             View item = toolViews.get(id);
             if (item == null) continue;
             boolean selected = id.equals(currentTool);
-            GlassUI.enhanceTree(item);
-            GlassUI.setSelectedGlass(item, selected);
+            item.setSelected(selected);
             ImageView icon = item.findViewById(R.id.tool_icon);
             TextView label = item.findViewById(R.id.tool_label);
             icon.setImageTintList(ColorStateList.valueOf(selected ? blue : ink));
@@ -655,8 +651,8 @@ public class ViewerActivity extends AppCompatActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
         lp.setMarginEnd(FormatUtils.dp(this, 4));
         frame.setLayoutParams(lp);
-        GlassUI.enhance(frame, LiquidGlassDrawable.STYLE_SWATCH);
-        GlassUI.setSelectedGlass(frame, selected);
+        frame.setBackgroundResource(R.drawable.bg_swatch);
+        frame.setSelected(selected);
         int pad = FormatUtils.dp(this, 4);
         frame.setPadding(pad, pad, pad, pad);
         View dot = new View(this);
@@ -701,8 +697,8 @@ public class ViewerActivity extends AppCompatActivity {
             pill.setText(labels[i]);
             pill.setTextSize(13f);
             pill.setTextColor(selected ? Themes.color(this, R.attr.pdfBrand) : Themes.color(this, R.attr.pdfInk));
-            GlassUI.enhance(pill, LiquidGlassDrawable.STYLE_PILL);
-            GlassUI.setSelectedGlass(pill, selected);
+            pill.setBackgroundResource(R.drawable.bg_pill_selector);
+            pill.setSelected(selected);
             pill.setOnClickListener(v -> onPick.accept(width));
             optionsContent.addView(pill);
         }
@@ -737,7 +733,6 @@ public class ViewerActivity extends AppCompatActivity {
             pagesSheet = null;
             pagesAdapter = null;
         });
-        GlassUI.enhanceTree(view);
         pagesSheet.show();
         GlassUI.styleSheet(pagesSheet, this, view);
     }
@@ -748,14 +743,13 @@ public class ViewerActivity extends AppCompatActivity {
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View v = LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.item_page_thumb, parent, false);
-            GlassUI.enhanceTree(v);
             return new Holder(v);
         }
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             boolean selected = position == canvas.getCurrentPage();
-            GlassUI.setSelectedGlass(holder.card, selected);
+            holder.card.setSelected(selected);
             holder.number.setText(String.valueOf(position + 1));
             holder.number.setTextColor(selected
                     ? Themes.color(ViewerActivity.this, R.attr.pdfBrand)
@@ -940,7 +934,6 @@ public class ViewerActivity extends AppCompatActivity {
             }
             return false;
         });
-        GlassUI.enhanceTree(view);
         sheet.show();
         GlassUI.styleSheet(sheet, this, view);
         input.requestFocus();
@@ -986,7 +979,7 @@ public class ViewerActivity extends AppCompatActivity {
             row.setLayoutParams(lp);
             int pad = FormatUtils.dp(this, 10);
             row.setPadding(pad, pad, pad, pad);
-            GlassUI.enhance(row, LiquidGlassDrawable.STYLE_ROW);
+            row.setBackgroundResource(R.drawable.bg_row_item);
             String header = getString(R.string.search_result_page, pageIndex + 1);
             SpannableString span = new SpannableString(header + "\n" + snippets.get(i));
             span.setSpan(new StyleSpan(Typeface.BOLD), 0, header.length(),

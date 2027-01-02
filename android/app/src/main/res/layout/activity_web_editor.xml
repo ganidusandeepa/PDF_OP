@@ -20,15 +20,14 @@
         android:elevation="16dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="26dp"
-        android:tag="glass:progress">
+        android:padding="26dp">
 
         <ProgressBar
             android:id="@+id/progress"
             style="?android:attr/progressBarStyleLarge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:indeterminateTint="?attr/pdfBrand" />
+            android:indeterminateTint="?attr/colorPrimary" />
     </LinearLayout>
 
     <TextView
@@ -43,7 +42,6 @@
         android:gravity="center"
         android:lineSpacingExtra="4dp"
         android:padding="24dp"
-        android:tag="glass:card;interactive=false"
         android:textColor="?attr/pdfDanger"
         android:textSize="14sp"
         android:visibility="gone" />

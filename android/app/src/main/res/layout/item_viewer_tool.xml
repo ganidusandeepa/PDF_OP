@@ -4,21 +4,20 @@
     android:layout_width="60dp"
     android:layout_height="wrap_content"
     android:layout_marginEnd="2dp"
-    android:background="?attr/selectableItemBackgroundBorderless"
+    android:background="@drawable/bg_tool_item"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center"
     android:orientation="vertical"
     android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:tag="glass:tool">
+    android:paddingBottom="8dp">
 
     <ImageView
         android:id="@+id/tool_icon"
         android:layout_width="23dp"
         android:layout_height="23dp"
         android:contentDescription="@null"
-        app:tint="?attr/pdfInk" />
+        app:tint="?attr/colorOnSurface" />
 
     <TextView
         android:id="@+id/tool_label"
@@ -28,6 +27,6 @@
         android:fontFamily="sans-serif-medium"
         android:gravity="center_horizontal"
         android:singleLine="true"
-        android:textColor="?attr/pdfInk"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="11sp" />
 </LinearLayout>

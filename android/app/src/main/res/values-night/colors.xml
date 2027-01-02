@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_blue">#6EA8FF</color>
-    <color name="brand_blue_dark">#A8CCFF</color>
-    <color name="brand_blue_soft">#1B3358</color>
-    <color name="surface">#0B111A</color>
-    <color name="surface_container">#131C29</color>
-    <color name="surface_variant">#1B2738</color>
-    <color name="ink">#F1F5FA</color>
-    <color name="ink_muted">#94A3B8</color>
-    <color name="divider">#263449</color>
-    <color name="viewer_bg">#070C13</color>
-    <color name="card_stroke">#27364B</color>
+    <color name="brand_blue">#A9C7FF</color>
+    <color name="brand_blue_dark">#D3E3FF</color>
+    <color name="brand_blue_soft">#1F3A63</color>
+    <color name="surface">#0D1117</color>
+    <color name="surface_container_lowest">#080B10</color>
+    <color name="surface_container_low">#131922</color>
+    <color name="surface_container">#18202B</color>
+    <color name="surface_container_high">#202A37</color>
+    <color name="surface_container_highest">#293443</color>
+    <color name="surface_variant">#2B3647</color>
+    <color name="ink">#EDF2F9</color>
+    <color name="ink_muted">#9BA7B8</color>
+    <color name="divider">#334155</color>
+    <color name="viewer_bg">#070B11</color>
+    <color name="card_stroke">#263244</color>
     <color name="favorite">#FBBF24</color>
     <color name="danger">#F87171</color>
     <color name="success">#34D399</color>
